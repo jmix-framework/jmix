@@ -17,8 +17,14 @@
 package io.jmix.flowui.component.stepper;
 
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.ComponentEvent;
+import com.vaadin.flow.component.ComponentEventListener;
+import com.vaadin.flow.shared.Registration;
+import io.jmix.core.common.util.Preconditions;
 import io.jmix.flowui.component.ComponentContainer;
 import io.jmix.flowui.component.UiComponentUtils;
+import io.jmix.flowui.component.validation.ValidationErrors;
+import io.jmix.flowui.fragment.Fragment;
 import io.jmix.flowui.fragment.FragmentUtils;
 import io.jmix.flowui.kit.component.HasSubParts;
 import io.jmix.flowui.kit.component.stepper.JmixStepper;
@@ -61,6 +67,206 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
 
     protected void autowireDependencies() {
         viewValidation = applicationContext.getBean(ViewValidation.class);
+    }
+
+    /**
+     * Completes the current step and selects the next visible step. Does nothing on the last visible step.
+     */
+    public void next() {
+        nextInternal(false);
+    }
+
+    /**
+     * Selects the previous visible step without a check. Does nothing on the first visible step.
+     */
+    public void back() {
+        StepperStep current = getSelectedStep();
+        if (current == null) {
+            return;
+        }
+
+        StepperStep previous = findPreviousVisibleStep(current);
+        if (previous != null) {
+            setSelectedStepInternal(previous, false);
+        }
+    }
+
+    /**
+     * Completes the last visible step and fires {@link FinishEvent}. Called on an earlier step, first runs the
+     * series of Next up to the last visible step, so the event fires only when every remaining step passes its
+     * check.
+     */
+    public void finish() {
+        StepperStep last = findLastVisibleStep();
+        if (last == null || getSelectedStep() == null || !moveForwardTo(last, false)) {
+            return;
+        }
+
+        // A listener of the completion may have shown a step after the last one
+        if (completeStep(last, null, false) && findLastVisibleStep() == last) {
+            fireEvent(new FinishEvent(this, false));
+        }
+    }
+
+    /**
+     * Selects a step. Backward it is one transition without a check. Forward it runs the series of Next up to the
+     * step and stops at the first step that fails its check.
+     *
+     * @param step a visible step of this stepper
+     */
+    public void setSelectedStep(StepperStep step) {
+        Preconditions.checkNotNullArgument(step);
+        if (!steps.contains(step)) {
+            throw new IllegalArgumentException("The step is not added to this stepper");
+        }
+
+        if (!step.isVisible()) {
+            throw new IllegalArgumentException("A hidden step cannot be selected");
+        }
+
+        StepperStep current = getSelectedStep();
+        if (current == step) {
+            return;
+        }
+
+        // Without a selected step there is nothing to complete
+        if (current == null || steps.indexOf(step) < steps.indexOf(current)) {
+            setSelectedStepInternal(step, false);
+        } else {
+            moveForwardTo(step, false);
+        }
+    }
+
+    /**
+     * Adds a listener for {@link BeforeStepCompleteEvent}, fired before a step is completed.
+     *
+     * @param listener the listener to add
+     * @return a registration for removing the listener
+     */
+    public Registration addBeforeStepCompleteListener(ComponentEventListener<BeforeStepCompleteEvent> listener) {
+        return addListener(BeforeStepCompleteEvent.class, listener);
+    }
+
+    /**
+     * Adds a listener for {@link StepChangeEvent}, fired after the selected step changes.
+     *
+     * @param listener the listener to add
+     * @return a registration for removing the listener
+     */
+    public Registration addStepChangeListener(ComponentEventListener<StepChangeEvent> listener) {
+        return addListener(StepChangeEvent.class, listener);
+    }
+
+    /**
+     * Adds a listener for {@link FinishEvent}, fired after the last step is completed.
+     *
+     * @param listener the listener to add
+     * @return a registration for removing the listener
+     */
+    public Registration addFinishListener(ComponentEventListener<FinishEvent> listener) {
+        return addListener(FinishEvent.class, listener);
+    }
+
+    @NullMarked
+    @Override
+    protected void onStepClick(StepClickEvent event) {
+        StepperStep step = event.getStep();
+        StepperStep current = getSelectedStep();
+        if (step == null || current == null || step == current || !step.isVisible()) {
+            return;
+        }
+
+        int index = steps.indexOf(step);
+        if (index < steps.indexOf(current)) {
+            setSelectedStepInternal(step, event.isFromClient());
+        } else if (furthestReachedStep != null && index <= steps.indexOf(furthestReachedStep)) {
+            moveForwardTo(step, event.isFromClient());
+        }
+    }
+
+    @NullMarked
+    @Override
+    protected void onSelectedStepChanged(@Nullable StepperStep fromStep, @Nullable StepperStep toStep,
+                                         boolean fromClient) {
+        fireEvent(new StepChangeEvent(this, fromStep, toStep, fromClient));
+    }
+
+    protected boolean nextInternal(boolean fromClient) {
+        StepperStep current = getSelectedStep();
+        if (current == null) {
+            return false;
+        }
+
+        StepperStep next = findNextVisibleStep(current);
+        if (next == null || !completeStep(current, next, fromClient)) {
+            return false;
+        }
+
+        // A listener of the completion may have shown or hidden steps
+        next = findNextVisibleStep(current);
+        if (next == null) {
+            return false;
+        }
+
+        setSelectedStepInternal(next, fromClient);
+        return true;
+    }
+
+    /**
+     * Runs Next hop by hop until the target step is selected.
+     *
+     * @return {@code true} if the target step is selected, {@code false} if a hop was refused or a listener moved
+     * the selection back or past the target
+     */
+    protected boolean moveForwardTo(StepperStep target, boolean fromClient) {
+        while (getSelectedStep() != target) {
+            int before = steps.indexOf(getSelectedStep());
+            if (!nextInternal(fromClient)) {
+                return false;
+            }
+
+            int after = steps.indexOf(getSelectedStep());
+            if (after <= before || after > steps.indexOf(target)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    protected boolean completeStep(StepperStep step, @Nullable StepperStep nextStep, boolean fromClient) {
+        if (!validateStep(step)) {
+            return false;
+        }
+
+        BeforeStepCompleteEvent event = new BeforeStepCompleteEvent(this, fromClient, step, nextStep);
+        fireEvent(event);
+        return !event.isStepCompletePrevented();
+    }
+
+    protected boolean validateStep(StepperStep step) {
+        Component content = step.getContent();
+        if (content == null) {
+            return true;
+        }
+
+        // validateUiComponents(Component) checks only the descendants, the content may be a single field;
+        // a fragment is no container for isContainer(), but getComponents() can walk it
+        List<Component> components = new ArrayList<>();
+        components.add(content);
+        if (UiComponentUtils.isContainer(content) || content instanceof Fragment<?>) {
+            components.addAll(UiComponentUtils.getComponents(content));
+        }
+
+        ValidationErrors errors = viewValidation.validateUiComponents(components);
+        if (errors.isEmpty()) {
+            return true;
+        }
+
+        viewValidation.showValidationErrors(errors);
+        viewValidation.focusProblemComponent(errors);
+
+        return false;
     }
 
     @NullMarked
@@ -113,5 +319,101 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
         return UiComponentUtils.findFragment(this) == null
                 ? UiComponentUtils::sameId
                 : FragmentUtils::sameId;
+    }
+
+    /**
+     * Fired before a step is completed: before the user leaves it forward, and on finish. Not fired on the way
+     * back. Prevent it to keep the user on the step.
+     */
+    public static class BeforeStepCompleteEvent extends ComponentEvent<Stepper> {
+
+        protected final StepperStep step;
+        @Nullable
+        protected final StepperStep nextStep;
+
+        protected boolean stepCompletePrevented = false;
+
+        public BeforeStepCompleteEvent(Stepper source, boolean fromClient,
+                                       StepperStep step, @Nullable StepperStep nextStep) {
+            super(source, fromClient);
+            this.step = step;
+            this.nextStep = nextStep;
+        }
+
+        /**
+         * @return the step being completed
+         */
+        public StepperStep getStep() {
+            return step;
+        }
+
+        /**
+         * @return the step that follows, or {@code null} on finish
+         */
+        @Nullable
+        public StepperStep getNextStep() {
+            return nextStep;
+        }
+
+        /**
+         * Keeps the user on the step.
+         */
+        public void preventStepComplete() {
+            stepCompletePrevented = true;
+        }
+
+        /**
+         * @return {@code true} if a listener kept the user on the step
+         */
+        public boolean isStepCompletePrevented() {
+            return stepCompletePrevented;
+        }
+    }
+
+    /**
+     * Fired after the selected step changes: on navigation, once per step a forward jump passes; when the first
+     * visible step gets selected; when the selected step is hidden or removed. The selection of the first step
+     * happens while the view's XML is loaded, before {@code @Subscribe} handlers are attached, so read the
+     * initial step with {@link Stepper#getSelectedStep()}.
+     */
+    public static class StepChangeEvent extends ComponentEvent<Stepper> {
+
+        @Nullable
+        protected final StepperStep fromStep;
+        @Nullable
+        protected final StepperStep toStep;
+
+        public StepChangeEvent(Stepper source, @Nullable StepperStep fromStep, @Nullable StepperStep toStep,
+                               boolean fromClient) {
+            super(source, fromClient);
+            this.fromStep = fromStep;
+            this.toStep = toStep;
+        }
+
+        /**
+         * @return the previously selected step, or {@code null} if no step was selected
+         */
+        @Nullable
+        public StepperStep getFromStep() {
+            return fromStep;
+        }
+
+        /**
+         * @return the selected step, or {@code null} if no step is visible any more
+         */
+        @Nullable
+        public StepperStep getToStep() {
+            return toStep;
+        }
+    }
+
+    /**
+     * Fired after the last step is completed.
+     */
+    public static class FinishEvent extends ComponentEvent<Stepper> {
+
+        public FinishEvent(Stepper source, boolean fromClient) {
+            super(source, fromClient);
+        }
     }
 }

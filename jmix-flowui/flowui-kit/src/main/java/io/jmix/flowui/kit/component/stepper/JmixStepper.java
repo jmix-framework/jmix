@@ -97,7 +97,7 @@ public class JmixStepper extends Component implements HasSize, HasStyle, HasThem
         attachContent(step);
 
         if (selectedStep == null && step.isVisible()) {
-            setSelectedStepInternal(step);
+            setSelectedStepInternal(step, false);
         } else {
             updateContent();
             updateStepStates();
@@ -128,7 +128,7 @@ public class JmixStepper extends Component implements HasSize, HasStyle, HasThem
         detachContent(step.getContent());
 
         if (selected) {
-            replaceSelectedStep(step, replacement);
+            setSelectedStepInternal(replacement, false);
         } else {
             updateStepStates();
         }
@@ -161,7 +161,14 @@ public class JmixStepper extends Component implements HasSize, HasStyle, HasThem
         getElement().setProperty("orientation", orientation.getValue());
     }
 
-    protected void setSelectedStepInternal(@Nullable StepperStep step) {
+    /**
+     * Selects a step without any check and calls {@link #onSelectedStepChanged} if the selection changed.
+     *
+     * @param step       the step to select, or {@code null} if no step is visible
+     * @param fromClient whether the user caused the change in the header
+     */
+    protected void setSelectedStepInternal(@Nullable StepperStep step, boolean fromClient) {
+        StepperStep fromStep = selectedStep;
         selectedStep = step;
 
         if (step != null
@@ -171,23 +178,30 @@ public class JmixStepper extends Component implements HasSize, HasStyle, HasThem
 
         updateContent();
         updateStepStates();
+
+        if (fromStep != step) {
+            onSelectedStepChanged(fromStep, step, fromClient);
+        }
     }
 
     /**
-     * Replaces the selected step after it has been hidden or removed.
+     * Called after every change of the selected step. Does nothing on this level: subclasses fire their
+     * events here.
      *
-     * @param oldStep the hidden or removed step
-     * @param newStep the step to select, or {@code null} if no step is visible
+     * @param fromStep   the previously selected step, or {@code null} if no step was selected
+     * @param toStep     the selected step, or {@code null} if no step is visible any more
+     * @param fromClient whether the user caused the change in the header
      */
-    protected void replaceSelectedStep(StepperStep oldStep, @Nullable StepperStep newStep) {
-        setSelectedStepInternal(newStep);
+    protected void onSelectedStepChanged(@Nullable StepperStep fromStep, @Nullable StepperStep toStep,
+                                         boolean fromClient) {
+        // No events on this level
     }
 
     protected void onStepVisibilityChanged(StepperStep step) {
         if (step == selectedStep && !step.isVisible()) {
-            replaceSelectedStep(step, findReplacementStep(step));
+            setSelectedStepInternal(findReplacementStep(step), false);
         } else if (selectedStep == null && step.isVisible()) {
-            setSelectedStepInternal(findFirstVisibleStep());
+            setSelectedStepInternal(findFirstVisibleStep(), false);
         } else {
             updateStepStates();
         }

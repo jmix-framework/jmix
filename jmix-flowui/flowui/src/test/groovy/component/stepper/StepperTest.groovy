@@ -1,0 +1,345 @@
+/*
+ * Copyright 2026 Haulmont.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package component.stepper
+
+import com.vaadin.flow.component.ComponentUtil
+import component.stepper.view.StepperFragmentStepView
+import component.stepper.view.StepperTestView
+import io.jmix.flowui.UiComponents
+import io.jmix.flowui.component.stepper.Stepper
+import io.jmix.flowui.kit.component.stepper.JmixStepper
+import io.jmix.flowui.kit.component.stepper.StepperStep
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.SpringBootTest
+import test_support.spec.FlowuiTestSpecification
+
+@SpringBootTest
+class StepperTest extends FlowuiTestSpecification {
+
+    @Autowired
+    UiComponents uiComponents
+
+    StepperTestView view
+    List<String> events = []
+
+    @Override
+    void setup() {
+        registerViewBasePackages("component.stepper.view")
+        view = navigateToView(StepperTestView)
+        view.wizard.addBeforeStepCompleteListener {
+            events << "complete:${id(it.step)}>${it.nextStep == null ? 'none' : id(it.nextStep)}".toString()
+        }
+        view.wizard.addStepChangeListener {
+            events << "change:${id(it.fromStep)}>${id(it.toStep)}:${it.fromClient}".toString()
+        }
+        view.wizard.addFinishListener { events << "finish" }
+    }
+
+    def "Next keeps the user on a step whose field is invalid"() {
+        when: "The required name is empty"
+        view.wizard.next()
+
+        then: "The step is not completed"
+        view.wizard.selectedStep.is(view.accountStep)
+        events.isEmpty()
+
+        when: "The name is filled"
+        view.nameField.value = "Alice"
+        view.wizard.next()
+
+        then: "The step is completed and the next one selected"
+        view.wizard.selectedStep.is(view.addressStep)
+        events == ["complete:accountStep>addressStep", "change:accountStep>addressStep:false"]
+    }
+
+    def "Next checks a step whose content is a single field"() {
+        given: "The address step is current and its only field is required and empty"
+        reachAddressStep()
+        view.cityField.required = true
+
+        when:
+        view.wizard.next()
+
+        then:
+        view.wizard.selectedStep.is(view.addressStep)
+    }
+
+    def "Next checks the fields of a step whose content is a fragment"() {
+        given: "A stepper whose first step is a fragment with a required empty field"
+        def wizard = navigateToView(StepperFragmentStepView).fragmentWizard
+
+        when:
+        wizard.next()
+
+        then:
+        wizard.selectedStep.is(wizard.steps[0])
+    }
+
+    def "Preventing BeforeStepCompleteEvent keeps the user on the step"() {
+        given:
+        view.nameField.value = "Alice"
+        view.wizard.addBeforeStepCompleteListener { it.preventStepComplete() }
+
+        when:
+        view.wizard.next()
+
+        then:
+        view.wizard.selectedStep.is(view.accountStep)
+        events == ["complete:accountStep>addressStep"]
+    }
+
+    def "Finish on the last step completes it and fires FinishEvent"() {
+        given:
+        reachStep(view.confirmStep)
+        events.clear()
+
+        when:
+        view.wizard.finish()
+
+        then:
+        events == ["complete:confirmStep>none", "finish"]
+    }
+
+    def "Finish on an earlier step runs the series of Next and stops at the first failing step"() {
+        given: "The name is filled, the city is required and empty"
+        view.nameField.value = "Alice"
+        view.cityField.required = true
+
+        when:
+        view.wizard.finish()
+
+        then: "The series stops on the address step and nothing finishes"
+        view.wizard.selectedStep.is(view.addressStep)
+        !events.contains("finish")
+
+        when: "The city is filled"
+        view.cityField.value = "Samara"
+        events.clear()
+        view.wizard.finish()
+
+        then: "Every remaining step is completed, then the stepper finishes"
+        view.wizard.selectedStep.is(view.confirmStep)
+        events == ["complete:addressStep>optionsStep", "change:addressStep>optionsStep:false",
+                   "complete:optionsStep>confirmStep", "change:optionsStep>confirmStep:false",
+                   "complete:confirmStep>none", "finish"]
+    }
+
+    def "Back runs no check and fires no BeforeStepCompleteEvent"() {
+        given: "The address step is current and its field is invalid"
+        reachAddressStep()
+        view.cityField.required = true
+        events.clear()
+
+        when:
+        view.wizard.back()
+
+        then:
+        view.wizard.selectedStep.is(view.accountStep)
+        events == ["change:addressStep>accountStep:false"]
+    }
+
+    def "A header click forward runs the series of Next and stops at the first failing step"() {
+        given: "The user reached the last step and went back to the first one"
+        reachStep(view.confirmStep)
+        clickHeader(view.accountStep)
+        view.cityField.required = true
+        events.clear()
+
+        when: "The user clicks the header of the last step"
+        clickHeader(view.confirmStep)
+
+        then: "The series stops on the address step: its field check fails before any event"
+        view.wizard.selectedStep.is(view.addressStep)
+        events == ["complete:accountStep>addressStep", "change:accountStep>addressStep:true"]
+    }
+
+    def "The furthest reached step limits header clicks but not setSelectedStep"() {
+        given:
+        view.nameField.value = "Alice"
+
+        when: "The user clicks a step that was never reached"
+        clickHeader(view.optionsStep)
+
+        then:
+        view.wizard.selectedStep.is(view.accountStep)
+
+        when: "The developer selects it"
+        view.wizard.setSelectedStep(view.optionsStep)
+
+        then: "The series of Next reaches it"
+        view.wizard.selectedStep.is(view.optionsStep)
+        events.findAll { it.startsWith("change:") } ==
+                ["change:accountStep>addressStep:false", "change:addressStep>optionsStep:false"]
+    }
+
+    def "Forged header clicks change nothing"() {
+        given:
+        reachAddressStep()
+        view.optionsStep.visible = false
+        events.clear()
+
+        when: "Clicks for the current step, a hidden step, an unreached step and an index out of range"
+        clickHeader(view.addressStep)
+        clickHeader(view.optionsStep)
+        clickHeader(view.confirmStep)
+        clickIndex(42)
+
+        then:
+        view.wizard.selectedStep.is(view.addressStep)
+        events.isEmpty()
+    }
+
+    def "Next and Back skip a hidden step"() {
+        given:
+        view.nameField.value = "Alice"
+        view.addressStep.visible = false
+
+        when:
+        view.wizard.next()
+
+        then:
+        view.wizard.selectedStep.is(view.optionsStep)
+
+        when:
+        view.wizard.back()
+
+        then:
+        view.wizard.selectedStep.is(view.accountStep)
+    }
+
+    def "Hiding the current step selects a neighbour and fires StepChangeEvent"() {
+        when: "The current step is the first visible one"
+        view.accountStep.visible = false
+
+        then: "The next visible step is selected"
+        view.wizard.selectedStep.is(view.addressStep)
+        events == ["change:accountStep>addressStep:false"]
+    }
+
+    def "setSelectedStep rejects a hidden step"() {
+        given:
+        view.optionsStep.visible = false
+
+        when:
+        view.wizard.setSelectedStep(view.optionsStep)
+
+        then:
+        thrown(IllegalArgumentException)
+    }
+
+    def "StepChangeEvent reports every change of the selected step, also from and to no step"() {
+        given: "A stepper without steps and a listener"
+        def stepper = uiComponents.create(Stepper)
+        List<String> changes = []
+        stepper.addStepChangeListener { changes << "${id(it.fromStep)}>${id(it.toStep)}".toString() }
+        def first = step("first")
+        def second = step("second")
+
+        when: "Steps are added, the current one is hidden, then the last visible one, then one is shown again"
+        stepper.add(first)
+        stepper.add(second)
+        first.visible = false
+        second.visible = false
+        first.visible = true
+
+        then:
+        changes == ["none>first", "first>second", "second>none", "none>first"]
+    }
+
+    def "A step hidden while the previous one is completed is skipped"() {
+        given: "Leaving the account step hides the address step"
+        view.nameField.value = "Alice"
+        view.wizard.addBeforeStepCompleteListener {
+            if (it.step.is(view.accountStep)) {
+                view.addressStep.visible = false
+            }
+        }
+
+        when:
+        view.wizard.next()
+
+        then:
+        view.wizard.selectedStep.is(view.optionsStep)
+    }
+
+    def "Finish does not finish when completing the last step shows a step after it"() {
+        given: "The last step is current and the confirm step is hidden"
+        view.nameField.value = "Alice"
+        view.confirmStep.visible = false
+        view.wizard.setSelectedStep(view.optionsStep)
+        view.wizard.addBeforeStepCompleteListener {
+            if (it.step.is(view.optionsStep)) {
+                view.confirmStep.visible = true
+            }
+        }
+        events.clear()
+
+        when: "Completing the options step shows the confirm step again"
+        view.wizard.finish()
+
+        then:
+        !events.contains("finish")
+    }
+
+    def "A listener that moves the selection back does not make a forward jump loop"() {
+        given: "A listener sends the user back whenever the options step is reached"
+        view.nameField.value = "Alice"
+        int changes = 0
+        view.wizard.addStepChangeListener {
+            if (++changes > 20) {
+                throw new IllegalStateException("The forward jump does not stop")
+            }
+            if (it.toStep.is(view.optionsStep)) {
+                view.wizard.back()
+            }
+        }
+
+        when:
+        view.wizard.setSelectedStep(view.confirmStep)
+
+        then: "The jump stops where the listener left the user"
+        view.wizard.selectedStep.is(view.addressStep)
+    }
+
+    void reachAddressStep() {
+        view.nameField.value = "Alice"
+        view.wizard.next()
+    }
+
+    void reachStep(StepperStep step) {
+        view.nameField.value = "Alice"
+        view.wizard.setSelectedStep(step)
+    }
+
+    void clickHeader(StepperStep step) {
+        clickIndex(view.wizard.steps.indexOf(step))
+    }
+
+    void clickIndex(int index) {
+        ComponentUtil.fireEvent(view.wizard, new JmixStepper.StepClickEvent(view.wizard, true, index))
+    }
+
+    StepperStep step(String id) {
+        def step = uiComponents.create(StepperStep)
+        step.id = id
+        step
+    }
+
+    static String id(StepperStep step) {
+        step == null ? "none" : step.id.orElse("")
+    }
+}

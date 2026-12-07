@@ -22,6 +22,6 @@ import io.jmix.flowui.kit.component.stepper.StepperStep;
 class TestStepper extends JmixStepper {
 
     void select(StepperStep step) {
-        setSelectedStepInternal(step);
+        setSelectedStepInternal(step, false);
     }
 }

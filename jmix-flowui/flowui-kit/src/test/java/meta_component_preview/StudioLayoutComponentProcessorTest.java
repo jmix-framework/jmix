@@ -29,6 +29,8 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.splitlayout.SplitLayout;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
+import io.jmix.flowui.kit.component.stepper.JmixStepper;
+import io.jmix.flowui.kit.component.stepper.StepperStep;
 import io.jmix.flowui.kit.meta.component.preview.processor.StudioLayoutComponentProcessor;
 import org.junit.jupiter.api.Test;
 
@@ -37,6 +39,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StudioLayoutComponentProcessorTest {
@@ -197,5 +200,41 @@ class StudioLayoutComponentProcessorTest {
         assertTrue(processor.removeChild(layout, child));
 
         assertTrue(layout.getChildren().noneMatch(component -> component == child));
+    }
+
+    @Test
+    void testStepperAcceptsStepsAndStepAcceptsContent() {
+        JmixStepper stepper = new JmixStepper();
+        StepperStep first = new StepperStep();
+        StepperStep second = new StepperStep();
+        Div content = new Div();
+
+        assertTrue(processor.isSupported(stepper));
+        assertTrue(processor.addChild(stepper, second, -1));
+        assertTrue(processor.addChild(stepper, first, 0));
+        assertFalse(processor.addChild(stepper, new Div(), -1));
+        assertEquals(List.of(first, second), stepper.getSteps());
+
+        assertTrue(processor.isSupported(first));
+        assertTrue(processor.addChild(first, content, -1));
+        assertSame(content, first.getContent());
+
+        assertTrue(processor.removeChild(first, content));
+        assertNull(first.getContent());
+        assertTrue(processor.removeChild(stepper, second));
+        assertEquals(List.of(first), stepper.getSteps());
+    }
+
+    @Test
+    void testStepperMovesAStepAddedAgain() {
+        JmixStepper stepper = new JmixStepper();
+        StepperStep first = new StepperStep();
+        StepperStep second = new StepperStep();
+        stepper.add(first);
+        stepper.add(second);
+
+        assertTrue(processor.addChild(stepper, second, 0));
+
+        assertEquals(List.of(second, first), stepper.getSteps());
     }
 }

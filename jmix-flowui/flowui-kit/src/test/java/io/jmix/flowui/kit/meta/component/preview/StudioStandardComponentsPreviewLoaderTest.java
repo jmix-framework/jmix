@@ -24,6 +24,7 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import io.jmix.flowui.kit.component.stepper.JmixStepper;
 import io.jmix.flowui.kit.component.usermenu.ActionUserMenuItem;
 import io.jmix.flowui.kit.component.usermenu.JmixUserMenu;
 import io.jmix.flowui.kit.component.usermenu.TextUserMenuItem;
@@ -103,6 +104,38 @@ class StudioStandardComponentsPreviewLoaderTest {
     void testFragmentWithViewSchemaInstantiatesPlaceholderImage() {
         Element fragment = element("fragment", VIEW_NS);
         assertInstanceOf(Image.class, loader.load(fragment, element("view")));
+    }
+
+    @Test
+    void testFragmentContentStepperGetsItsStepsAndTheirContent() {
+        String descriptor = """
+                <fragment xmlns="http://jmix.io/schema/flowui/fragment">
+                    <content>
+                        <stepper id="wizard">
+                            <actions>
+                                <action id="nextAction" type="stepper_next"/>
+                            </actions>
+                            <step id="firstStep" label="First">
+                                <vbox id="firstStepBox"/>
+                            </step>
+                            <step id="secondStep" label="Second"/>
+                        </stepper>
+                    </content>
+                </fragment>
+                """;
+        FakeEnv environment = new FakeEnv() {
+            @Override
+            public String resolveFragmentDescriptor(String fragmentClassFqn) {
+                return descriptor;
+            }
+        };
+        Element fragment = element("fragment", VIEW_NS);
+        fragment.addAttribute("class", "com.company.WizardFragment");
+
+        JmixStepper stepper = (JmixStepper) loader.load(fragment, element("view"), environment);
+
+        assertEquals(2, stepper.getSteps().size());
+        assertInstanceOf(VerticalLayout.class, stepper.getSteps().get(0).getContent());
     }
 
     // ---- userMenu: fallback items / setUser ----

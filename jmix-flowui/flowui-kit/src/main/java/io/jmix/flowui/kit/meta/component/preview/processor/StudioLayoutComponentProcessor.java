@@ -27,11 +27,14 @@ import com.vaadin.flow.component.orderedlayout.Scroller;
 import com.vaadin.flow.component.splitlayout.SplitLayout;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
+import io.jmix.flowui.kit.component.stepper.JmixStepper;
+import io.jmix.flowui.kit.component.stepper.StepperStep;
 import io.jmix.flowui.kit.meta.component.preview.StudioPreviewChildProcessor;
 
 /**
  * Studio preview processor for generic layout containers: {@link Scroller}, {@link SplitLayout},
- * {@link Accordion}, {@link Tabs}, and any other {@link HasComponents}.
+ * {@link Accordion}, {@link Tabs}, {@link JmixStepper} and its {@link StepperStep}s, and any other
+ * {@link HasComponents}.
  */
 public class StudioLayoutComponentProcessor implements StudioPreviewChildProcessor {
 
@@ -42,6 +45,8 @@ public class StudioLayoutComponentProcessor implements StudioPreviewChildProcess
                 || parent instanceof Accordion
                 || parent instanceof Tabs
                 || parent instanceof NativeDetails
+                || parent instanceof JmixStepper
+                || parent instanceof StepperStep
                 || parent instanceof HasComponents;
     }
 
@@ -84,6 +89,26 @@ public class StudioLayoutComponentProcessor implements StudioPreviewChildProcess
                 return true;
             }
             return false;
+        }
+
+        if (parent instanceof JmixStepper stepper) {
+            if (child instanceof StepperStep step) {
+                // Adding a step again moves it, as HasComponents does with a child
+                if (stepper.getSteps().contains(step)) {
+                    stepper.remove(step);
+                }
+
+                int size = stepper.getSteps().size();
+                stepper.add(step, index < 0 ? size : Math.min(index, size));
+                return true;
+            }
+
+            return false;
+        }
+
+        if (parent instanceof StepperStep step) {
+            step.setContent(child);
+            return true;
         }
 
         if (parent instanceof HasComponents hasComponents) {
@@ -147,6 +172,24 @@ public class StudioLayoutComponentProcessor implements StudioPreviewChildProcess
                 tabs.remove(tab);
                 return true;
             }
+            return false;
+        }
+
+        if (parent instanceof JmixStepper stepper) {
+            if (child instanceof StepperStep step && stepper.getSteps().contains(step)) {
+                stepper.remove(step);
+                return true;
+            }
+
+            return false;
+        }
+
+        if (parent instanceof StepperStep step) {
+            if (step.getContent() == child) {
+                step.setContent(null);
+                return true;
+            }
+
             return false;
         }
 

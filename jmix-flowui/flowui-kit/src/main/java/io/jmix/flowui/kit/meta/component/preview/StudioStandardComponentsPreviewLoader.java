@@ -95,6 +95,7 @@ import com.vaadin.flow.component.upload.Upload;
 import com.vaadin.flow.component.virtuallist.VirtualList;
 import com.vaadin.flow.data.provider.HasListDataView;
 import io.jmix.flowui.kit.action.BaseAction;
+import io.jmix.flowui.kit.component.ComponentUtils;
 import io.jmix.flowui.kit.component.HasActions;
 import io.jmix.flowui.kit.component.button.JmixButton;
 import io.jmix.flowui.kit.component.checkbox.JmixSwitch;
@@ -474,6 +475,9 @@ final class StudioStandardComponentsPreviewLoader implements StudioPreviewCompon
             // Tab is not HasLabel: its label is the element text
             case StudioXmlElements.TAB ->
                     loadLocalizedString(element, "label", environment, ((Tab) component)::setLabel);
+            case StudioXmlElements.STEPPER -> loadEnum(element, JmixStepper.Orientation.class, "orientation",
+                    ((JmixStepper) component)::setOrientation);
+            case StudioXmlElements.STEP -> loadStepAttributes((StepperStep) component, element, environment);
             case StudioXmlElements.DETAILS, StudioXmlElements.ACCORDION_PANEL ->
                     loadDetailsAttributes((Details) component, element, environment);
             case StudioXmlElements.CARD -> loadCardAttributes((Card) component, element, environment);
@@ -620,6 +624,13 @@ final class StudioStandardComponentsPreviewLoader implements StudioPreviewCompon
     private void loadDetailsAttributes(Details details, Element element, StudioPreviewEnvironment environment) {
         loadLocalizedString(element, "summaryText", environment, details::setSummaryText);
         loadBoolean(element, "opened", details::setOpened);
+    }
+
+    private void loadStepAttributes(StepperStep step, Element element, StudioPreviewEnvironment environment) {
+        loadLocalizedString(element, "label", environment, step::setLabel);
+        loadLocalizedString(element, "description", environment, step::setDescription);
+        // The runtime icon comes from the icon attribute only: a child <icon> is the step content
+        loadString(element, "icon").ifPresent(icon -> parse(icon, ComponentUtils::parseIcon, step::setIcon));
     }
 
     private void loadCardAttributes(Card card, Element element, StudioPreviewEnvironment environment) {

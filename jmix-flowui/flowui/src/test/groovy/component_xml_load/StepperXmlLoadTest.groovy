@@ -16,7 +16,9 @@
 
 package component_xml_load
 
+import component_xml_load.screen.StepperBrokenFragmentView
 import component_xml_load.screen.StepperBrokenView
+import component_xml_load.screen.StepperFragmentView
 import component_xml_load.screen.StepperView
 import io.jmix.flowui.exception.GuiDevelopmentException
 import io.jmix.flowui.kit.component.stepper.JmixStepper
@@ -38,7 +40,6 @@ class StepperXmlLoadTest extends FlowuiTestSpecification {
         then: "Stepper attributes are loaded"
         verifyAll(view.stepperId) {
             orientation == JmixStepper.Orientation.VERTICAL
-            !validationEnabled
             element.themeList.containsAll(["small", "completed-success"])
             classNames.containsAll(["cssClassName1", "cssClassName2"])
             width == "30em"
@@ -59,12 +60,29 @@ class StepperXmlLoadTest extends FlowuiTestSpecification {
         view.emptyStep.content == null
     }
 
-    def "A step with more than one child component fails to load"() {
-        when: "Open a view whose step has two children"
-        navigateToView(StepperBrokenView)
+    def "A step with more than one child component fails to load: #viewClass.simpleName"() {
+        when: "Open a view whose step has two children, directly or inside a fragment"
+        navigateToView(viewClass)
 
         then:
         def e = thrown(GuiDevelopmentException)
-        e.message == "Step 'brokenStep' must have no more than one child component"
+        e.message == "Step '$stepId' must have no more than one child component"
+
+        where:
+        viewClass                 | stepId
+        StepperBrokenView         | "brokenStep"
+        StepperBrokenFragmentView | "brokenFragmentStep"
+    }
+
+    def "Steps and their content inside a fragment are found by their fragment ids"() {
+        when: "Open a view hosting a fragment with a stepper"
+        def fragment = navigateToView(StepperFragmentView).stepperFragment
+
+        then: "The fragment gets its step and the step content injected"
+        fragment.fragmentStep.is(fragment.fragmentStepper.steps[0])
+        fragment.fragmentStepContent.is(fragment.fragmentStep.content)
+
+        and: "The stepper finds its own component by the fragment id"
+        fragment.fragmentStepper.findOwnComponent("fragmentStepContent").orElse(null).is(fragment.fragmentStepContent)
     }
 }

@@ -112,6 +112,8 @@ import io.jmix.flowui.kit.component.pagination.JmixSimplePagination;
 import io.jmix.flowui.kit.component.richtexteditor.JmixRichTextEditor;
 import io.jmix.flowui.kit.component.sidepanellayout.JmixSidePanelLayout;
 import io.jmix.flowui.kit.component.sidepanellayout.JmixSidePanelLayoutCloser;
+import io.jmix.flowui.kit.component.stepper.JmixStepper;
+import io.jmix.flowui.kit.component.stepper.StepperStep;
 import io.jmix.flowui.kit.component.twincolumn.JmixTwinColumn;
 import io.jmix.flowui.kit.component.upload.AbstractSingleUploadField;
 import io.jmix.flowui.kit.component.upload.JmixFileStorageUploadField;
@@ -163,6 +165,8 @@ final class StudioStandardComponentsPreviewLoader implements StudioPreviewCompon
             Map.entry(StudioXmlElements.ACCORDION, Accordion::new),
             Map.entry(StudioXmlElements.ACCORDION_PANEL, AccordionPanel::new),
             Map.entry(StudioXmlElements.TAB_SHEET, TabSheet::new),
+            Map.entry(StudioXmlElements.STEPPER, JmixStepper::new),
+            Map.entry(StudioXmlElements.STEP, StepperStep::new),
             Map.entry(StudioXmlElements.TABS, Tabs::new),
             Map.entry(StudioXmlElements.TAB, Tab::new),
             Map.entry(StudioXmlElements.DETAILS, Details::new),

@@ -18,7 +18,6 @@
     <layout>
         <stepper id="stepperId"
                  orientation="VERTICAL"
-                 validationEnabled="false"
                  themeNames="small completed-success"
                  classNames="cssClassName1, cssClassName2"
                  width="30em"

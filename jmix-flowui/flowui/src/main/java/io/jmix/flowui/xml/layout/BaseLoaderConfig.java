@@ -47,6 +47,8 @@ public abstract class BaseLoaderConfig {
         loaders.put("accordionPanel", AccordionPanelLoader.class);
         loaders.put("scroller", ScrollerLoader.class);
         loaders.put("tabSheet", TabSheetLoader.class);
+        loaders.put("stepper", StepperLoader.class);
+        loaders.put("step", StepperLoader.StepLoader.class);
         loaders.put("tabs", TabsLoader.class);
         loaders.put("details", DetailsLoader.class);
         loaders.put("split", SplitLayoutLoader.class);

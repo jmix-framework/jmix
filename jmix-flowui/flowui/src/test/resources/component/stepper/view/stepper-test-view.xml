@@ -17,6 +17,11 @@
 <view xmlns="http://jmix.io/schema/flowui/view">
     <layout>
         <stepper id="wizard" width="100%">
+            <actions>
+                <action id="backAction" type="stepper_back"/>
+                <action id="nextAction" type="stepper_next"/>
+                <action id="finishAction" type="stepper_finish"/>
+            </actions>
             <step id="accountStep" label="Account">
                 <vbox id="accountBox">
                     <textField id="nameField" required="true"/>
@@ -32,5 +37,10 @@
                 <vbox id="confirmBox"/>
             </step>
         </stepper>
+        <hbox id="buttonsBox">
+            <button id="backButton" action="wizard.backAction"/>
+            <button id="nextButton" action="wizard.nextAction"/>
+            <button id="finishButton" action="wizard.finishAction"/>
+        </hbox>
     </layout>
 </view>

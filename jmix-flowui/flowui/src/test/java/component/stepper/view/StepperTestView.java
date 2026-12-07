@@ -19,6 +19,7 @@ package component.stepper.view;
 import com.vaadin.flow.router.Route;
 import io.jmix.flowui.component.stepper.Stepper;
 import io.jmix.flowui.component.textfield.TypedTextField;
+import io.jmix.flowui.kit.component.button.JmixButton;
 import io.jmix.flowui.kit.component.stepper.StepperStep;
 import io.jmix.flowui.view.StandardView;
 import io.jmix.flowui.view.ViewComponent;
@@ -44,4 +45,10 @@ public class StepperTestView extends StandardView {
     public TypedTextField<String> nameField;
     @ViewComponent
     public TypedTextField<String> cityField;
+    @ViewComponent
+    public JmixButton backButton;
+    @ViewComponent
+    public JmixButton nextButton;
+    @ViewComponent
+    public JmixButton finishButton;
 }

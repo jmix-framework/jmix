@@ -22,12 +22,15 @@ import io.jmix.flowui.kit.component.stepper.JmixStepper;
 import io.jmix.flowui.kit.component.stepper.StepperStep;
 import io.jmix.flowui.xml.layout.ComponentLoader;
 import io.jmix.flowui.xml.layout.loader.LayoutLoader;
+import io.jmix.flowui.xml.layout.support.ActionLoaderSupport;
 import io.jmix.flowui.xml.layout.support.IconLoaderSupport;
 import org.dom4j.Element;
 
 import java.util.List;
 
 public class StepperLoader extends AbstractContainerLoader<Stepper> {
+
+    protected ActionLoaderSupport actionLoaderSupport;
 
     @Override
     protected Stepper createComponent() {
@@ -59,6 +62,7 @@ public class StepperLoader extends AbstractContainerLoader<Stepper> {
         componentLoader().loadClassNames(resultComponent, element);
         componentLoader().loadSizeAttributes(resultComponent, element);
 
+        getActionLoaderSupport().loadActions(resultComponent, element);
         loadSubComponents();
     }
 
@@ -70,6 +74,14 @@ public class StepperLoader extends AbstractContainerLoader<Stepper> {
         }
 
         pendingLoadComponents.clear();
+    }
+
+    protected ActionLoaderSupport getActionLoaderSupport() {
+        if (actionLoaderSupport == null) {
+            actionLoaderSupport = applicationContext.getBean(ActionLoaderSupport.class, context);
+        }
+
+        return actionLoaderSupport;
     }
 
     public static class StepLoader extends AbstractContainerLoader<StepperStep> {

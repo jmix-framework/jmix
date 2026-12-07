@@ -26,6 +26,8 @@ import io.jmix.flowui.component.UiComponentUtils;
 import io.jmix.flowui.component.validation.ValidationErrors;
 import io.jmix.flowui.fragment.Fragment;
 import io.jmix.flowui.fragment.FragmentUtils;
+import io.jmix.flowui.kit.action.Action;
+import io.jmix.flowui.kit.component.HasActions;
 import io.jmix.flowui.kit.component.HasSubParts;
 import io.jmix.flowui.kit.component.stepper.JmixStepper;
 import io.jmix.flowui.kit.component.stepper.StepperStep;
@@ -48,11 +50,13 @@ import java.util.function.BiPredicate;
  * the steps and their state, owns the navigation between steps and checks a step before the user leaves it
  * forward. Buttons are placed by the developer and bound to the stepper's actions.
  */
-public class Stepper extends JmixStepper implements ComponentContainer, HasSubParts,
+public class Stepper extends JmixStepper implements ComponentContainer, HasSubParts, HasActions,
         ApplicationContextAware, InitializingBean {
 
     protected ApplicationContext applicationContext;
     protected ViewValidation viewValidation;
+
+    protected StepperActionsSupport actionsSupport;
 
     @NullMarked
     @Override
@@ -167,6 +171,27 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
         return addListener(FinishEvent.class, listener);
     }
 
+    @Override
+    public void addAction(Action action, int index) {
+        getActionsSupport().addAction(action, index);
+    }
+
+    @Override
+    public void removeAction(Action action) {
+        getActionsSupport().removeAction(action);
+    }
+
+    @Override
+    public Collection<Action> getActions() {
+        return getActionsSupport().getActions();
+    }
+
+    @Nullable
+    @Override
+    public Action getAction(String id) {
+        return getActionsSupport().getAction(id).orElse(null);
+    }
+
     @NullMarked
     @Override
     protected void onStepClick(StepClickEvent event) {
@@ -189,6 +214,16 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
     protected void onSelectedStepChanged(@Nullable StepperStep fromStep, @Nullable StepperStep toStep,
                                          boolean fromClient) {
         fireEvent(new StepChangeEvent(this, fromStep, toStep, fromClient));
+    }
+
+    /**
+     * Also refreshes the actions: which step is first or last can change with any step update.
+     */
+    @Override
+    protected void updateStepStates() {
+        super.updateStepStates();
+
+        getActions().forEach(Action::refreshState);
     }
 
     protected boolean nextInternal(boolean fromClient) {
@@ -319,6 +354,18 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
         return UiComponentUtils.findFragment(this) == null
                 ? UiComponentUtils::sameId
                 : FragmentUtils::sameId;
+    }
+
+    protected StepperActionsSupport getActionsSupport() {
+        if (actionsSupport == null) {
+            actionsSupport = createActionsSupport();
+        }
+
+        return actionsSupport;
+    }
+
+    protected StepperActionsSupport createActionsSupport() {
+        return new StepperActionsSupport(this);
     }
 
     /**

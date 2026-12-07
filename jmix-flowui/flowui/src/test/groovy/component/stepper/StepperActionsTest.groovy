@@ -83,6 +83,20 @@ class StepperActionsTest extends FlowuiTestSpecification {
         action.target == null
     }
 
+    def "An ActionPerformedEvent listener replaces the default behaviour of an action"() {
+        given:
+        boolean performed = false
+        view.wizard.getAction("nextAction").addActionPerformedListener { performed = true }
+        view.nameField.value = "Alice"
+
+        when:
+        view.nextButton.click()
+
+        then:
+        performed
+        view.wizard.selectedStep.is(view.accountStep)
+    }
+
     def "Buttons perform the actions"() {
         given:
         boolean finished = false

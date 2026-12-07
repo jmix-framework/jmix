@@ -200,7 +200,8 @@ interface StudioLayouts {
                                     qualifiedName = "vbox",
                                     path = "sidePanelBox",
                                     attributeInitializers = {
-                                            @AttributeInitializer(qualifiedName = "id", attributeValue = "sidePanelBox"),
+                                            @AttributeInitializer(qualifiedName = "id",
+                                                    attributeValue = "sidePanelBox"),
                                             @AttributeInitializer(qualifiedName = "width", attributeValue = "100%"),
                                             @AttributeInitializer(qualifiedName = "height", attributeValue = "100%")
                                     }
@@ -276,19 +277,23 @@ interface StudioLayouts {
                                     path = "backAction", parentPath = "actions", qualifiedName = "action",
                                     attributeInitializers = {
                                             @AttributeInitializer(qualifiedName = "id", attributeValue = "backAction"),
-                                            @AttributeInitializer(qualifiedName = "type", attributeValue = "stepper_back")
+                                            @AttributeInitializer(qualifiedName = "type",
+                                                    attributeValue = "stepper_back")
                                     }),
                             @ChildXmlElementInitializer(
                                     path = "nextAction", parentPath = "actions", qualifiedName = "action",
                                     attributeInitializers = {
                                             @AttributeInitializer(qualifiedName = "id", attributeValue = "nextAction"),
-                                            @AttributeInitializer(qualifiedName = "type", attributeValue = "stepper_next")
+                                            @AttributeInitializer(qualifiedName = "type",
+                                                    attributeValue = "stepper_next")
                                     }),
                             @ChildXmlElementInitializer(
                                     path = "finishAction", parentPath = "actions", qualifiedName = "action",
                                     attributeInitializers = {
-                                            @AttributeInitializer(qualifiedName = "id", attributeValue = "finishAction"),
-                                            @AttributeInitializer(qualifiedName = "type", attributeValue = "stepper_finish")
+                                            @AttributeInitializer(qualifiedName = "id",
+                                                    attributeValue = "finishAction"),
+                                            @AttributeInitializer(qualifiedName = "type",
+                                                    attributeValue = "stepper_finish")
                                     }),
                             @ChildXmlElementInitializer(
                                     path = "firstStep", qualifiedName = "step",
@@ -310,7 +315,8 @@ interface StudioLayouts {
                             @ChildXmlElementInitializer(
                                     path = "secondStepBox", parentPath = "secondStep", qualifiedName = "vbox",
                                     attributeInitializers = {
-                                            @AttributeInitializer(qualifiedName = "id", attributeValue = "secondStepBox")
+                                            @AttributeInitializer(qualifiedName = "id",
+                                                    attributeValue = "secondStepBox")
                                     })
                     }))
     JmixStepper stepper();

@@ -20,6 +20,8 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.HasStyle;
 import com.vaadin.flow.component.Tag;
 import com.vaadin.flow.component.dependency.JsModule;
+import com.vaadin.flow.dom.SignalBinding;
+import com.vaadin.flow.signals.Signal;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -138,6 +140,23 @@ public class StepperStep extends Component implements HasStyle {
         if (changed && stepper != null) {
             stepper.onStepVisibilityChanged(this);
         }
+    }
+
+    /**
+     * Binds the visibility of the step to a signal. The stepper follows the changes as it does for
+     * {@link #setVisible(boolean)}.
+     *
+     * @param visibleSignal the signal to bind
+     * @return the binding
+     */
+    @Override
+    public SignalBinding<Boolean> bindVisible(Signal<Boolean> visibleSignal) {
+        // The binding sets the visibility through the element, not through setVisible
+        return super.bindVisible(visibleSignal).onChange(context -> {
+            if (stepper != null) {
+                stepper.onStepVisibilityChanged(this);
+            }
+        });
     }
 
     /**

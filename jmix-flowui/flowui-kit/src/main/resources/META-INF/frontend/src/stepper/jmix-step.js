@@ -25,13 +25,14 @@ import {stepStyles} from './styles/jmix-step-base-styles.js';
 /**
  * `<jmix-step>` is the header item of a step in `<jmix-stepper>`.
  *
- * The server sets `label`, `description`, `number`, `state` and `last`; `<jmix-stepper>` sets `orientation`,
- * `collapsed` and the `theme` attribute. The step never changes its state by itself.
+ * The server sets `label`, `description`, `number`, `state`, `stateText` and `last`; `<jmix-stepper>` sets
+ * `orientation`, `collapsed`, `tabbable` and the `theme` attribute. The step never changes its state by itself.
+ * `stateText` is read by assistive technologies only, for example that the step is completed.
  *
  * Slots:
  * - `icon` — an icon shown in the indicator instead of the number and the check mark.
  *
- * Parts: `button`, `indicator`, `number`, `checkmark`, `text`, `label`, `description`, `connector`.
+ * Parts: `button`, `indicator`, `number`, `checkmark`, `text`, `label`, `description`, `state-text`, `connector`.
  *
  * State attributes: `state` (`current`, `completed`, `visited`, `unavailable`), `last`, `orientation`,
  * `collapsed`.
@@ -61,6 +62,13 @@ class JmixStep extends ThemableMixin(DirMixin(PolylitMixin(LumoInjectionMixin(Li
                 type: String,
                 value: 'unavailable',
                 reflectToAttribute: true
+            },
+            stateText: {
+                type: String
+            },
+            tabbable: {
+                type: Boolean,
+                value: false
             },
             last: {
                 type: Boolean,
@@ -92,13 +100,23 @@ class JmixStep extends ThemableMixin(DirMixin(PolylitMixin(LumoInjectionMixin(Li
         }
     }
 
+    updated(changedProperties) {
+        super.updated(changedProperties);
+
+        if (changedProperties.has('label') || changedProperties.has('description')) {
+            // The stepper checks again whether the labels fit in the header
+            this.dispatchEvent(new CustomEvent('jmix-step-text-changed', {bubbles: true}));
+        }
+    }
+
     render() {
         const current = this.state === 'current';
         return html`
             <div part="button" role="button"
-                 tabindex="${current ? 0 : -1}"
+                 tabindex="${this.tabbable ? 0 : -1}"
                  aria-current="${current ? 'step' : 'false'}"
-                 aria-disabled="${this.state === 'unavailable' ? 'true' : 'false'}">
+                 aria-disabled="${this.state === 'unavailable' ? 'true' : 'false'}"
+                 aria-label="${this.label || this.description ? nothing : this.__getFallbackLabel()}">
                 <span part="indicator" aria-hidden="true">
                     <slot name="icon" @slotchange="${this.__onIconSlotChange}"></slot>
                     ${this.__renderIndicatorContent()}
@@ -106,6 +124,7 @@ class JmixStep extends ThemableMixin(DirMixin(PolylitMixin(LumoInjectionMixin(Li
                 <span part="text">
                     <span part="label">${this.label}</span>
                     ${this.description ? html`<span part="description">${this.description}</span>` : nothing}
+                    ${this.stateText ? html`<span part="state-text">${this.stateText}</span>` : nothing}
                 </span>
             </div>
             <span part="connector" aria-hidden="true"></span>
@@ -120,6 +139,14 @@ class JmixStep extends ThemableMixin(DirMixin(PolylitMixin(LumoInjectionMixin(Li
         if (button) {
             button.focus(options);
         }
+    }
+
+    /**
+     * A step without a label and description is named by its number, so that it is not an unnamed button.
+     * @private
+     */
+    __getFallbackLabel() {
+        return [this.number, this.stateText].filter((part) => part).join(', ');
     }
 
     /** @private */

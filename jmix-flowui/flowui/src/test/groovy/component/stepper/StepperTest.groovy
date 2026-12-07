@@ -17,6 +17,7 @@
 package component.stepper
 
 import com.vaadin.flow.component.ComponentUtil
+import com.vaadin.flow.signals.local.ValueSignal
 import component.stepper.view.StepperFragmentStepView
 import component.stepper.view.StepperTestView
 import io.jmix.flowui.UiComponents
@@ -313,6 +314,54 @@ class StepperTest extends FlowuiTestSpecification {
 
         then: "The jump stops where the listener left the user"
         view.wizard.selectedStep.is(view.addressStep)
+    }
+
+    def "A backward header click reports that it came from the client"() {
+        given:
+        reachAddressStep()
+        events.clear()
+
+        when:
+        clickHeader(view.accountStep)
+
+        then:
+        events == ["change:addressStep>accountStep:true"]
+    }
+
+    def "setSelectedStep rejects a step of another stepper"() {
+        given:
+        def foreign = step("foreign")
+        uiComponents.create(Stepper).add(foreign)
+
+        when:
+        view.wizard.setSelectedStep(foreign)
+
+        then:
+        thrown(IllegalArgumentException)
+    }
+
+    def "Hiding the current step through a visibility signal selects a neighbour"() {
+        given: "The address step is current and its visibility is bound to a signal"
+        reachAddressStep()
+        def visible = new ValueSignal<Boolean>(true)
+        view.addressStep.bindVisible(visible)
+        events.clear()
+
+        when:
+        visible.set(false)
+
+        then:
+        view.wizard.selectedStep.is(view.accountStep)
+        events == ["change:addressStep>accountStep:false"]
+    }
+
+    def "A completed step carries a text that tells screen readers it is completed"() {
+        when:
+        reachAddressStep()
+
+        then:
+        view.accountStep.element.getProperty("stateText") == "Completed"
+        view.addressStep.element.getProperty("stateText", "") == ""
     }
 
     void reachAddressStep() {

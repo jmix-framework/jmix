@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import '@vaadin/component-base/src/styles/style-props.js';
 import {css} from 'lit';
 
 export const stepperStyles = css`
@@ -33,18 +34,25 @@ export const stepperStyles = css`
         flex-direction: row;
     }
 
+    /* Scrolls when even the collapsed row of steps does not fit */
     [part='header'] {
         display: flex;
         flex: none;
         align-items: flex-start;
         min-width: 0;
-        overflow: hidden;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: thin;
     }
 
+    /* At most half of the width; scrolls when the stepper is lower than its steps */
     :host([orientation='vertical']) [part='header'] {
         flex-direction: column;
+        flex: 0 1 auto;
         align-items: stretch;
-        overflow: visible;
+        max-width: 50%;
+        overflow-x: hidden;
+        overflow-y: auto;
     }
 
     [part='content'] {
@@ -56,6 +64,11 @@ export const stepperStyles = css`
         overflow: auto;
         box-sizing: border-box;
         padding: var(--jmix-stepper-content-padding, var(--vaadin-padding-m, 1rem));
+    }
+
+    /* The rest of the width, whichever step is current */
+    :host([orientation='vertical']) [part='content'] {
+        flex-basis: 0;
     }
 
     :host([theme~='no-padding']) [part='content'] {

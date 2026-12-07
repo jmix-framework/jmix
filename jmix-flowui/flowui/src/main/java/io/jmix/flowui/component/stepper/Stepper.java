@@ -20,6 +20,7 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentEvent;
 import com.vaadin.flow.component.ComponentEventListener;
 import com.vaadin.flow.shared.Registration;
+import io.jmix.core.Messages;
 import io.jmix.core.common.util.Preconditions;
 import io.jmix.flowui.component.ComponentContainer;
 import io.jmix.flowui.component.UiComponentUtils;
@@ -55,6 +56,7 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
 
     protected ApplicationContext applicationContext;
     protected ViewValidation viewValidation;
+    protected Messages messages;
 
     protected StepperActionsSupport actionsSupport;
 
@@ -71,6 +73,7 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
 
     protected void autowireDependencies() {
         viewValidation = applicationContext.getBean(ViewValidation.class);
+        messages = applicationContext.getBean(Messages.class);
     }
 
     /**
@@ -117,6 +120,7 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
      * step and stops at the first step that fails its check.
      *
      * @param step a visible step of this stepper
+     * @throws IllegalArgumentException if the step is not added to this stepper or is hidden
      */
     public void setSelectedStep(StepperStep step) {
         Preconditions.checkNotNullArgument(step);
@@ -207,6 +211,17 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
         } else if (furthestReachedStep != null && index <= steps.indexOf(furthestReachedStep)) {
             moveForwardTo(step, event.isFromClient());
         }
+    }
+
+    /**
+     * Tells assistive technologies which steps are completed. The current and unavailable steps are announced
+     * through the current-step and disabled attributes, and a visited step needs no text.
+     */
+    @NullMarked
+    @Nullable
+    @Override
+    protected String getStateText(StepperStep.State state) {
+        return state == StepperStep.State.COMPLETED ? messages.getMessage("stepper.step.completed") : null;
     }
 
     @NullMarked

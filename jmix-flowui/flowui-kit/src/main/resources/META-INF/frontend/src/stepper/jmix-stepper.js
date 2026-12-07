@@ -33,7 +33,13 @@ import './jmix-step.js';
  *
  * The component never changes the current step. A click, Enter or Space on a completed or visited step dispatches
  * `jmix-stepper-step-click` with `detail.index` — the index of the step among all `<jmix-step>` children — and
- * the server decides. Arrow keys move the focus between the steps that are not unavailable.
+ * the server decides. Arrow keys move the focus between the steps that are not unavailable; the header is a single
+ * tab stop, which follows the focused step and returns to the current step when the focus leaves the header.
+ *
+ * In horizontal orientation the labels of the steps other than the current one collapse when the row of steps does
+ * not fit, and the header scrolls the current step into view when even the collapsed row does not fit. In vertical
+ * orientation the column of steps takes at most half of the width and wraps long labels, and it scrolls the current
+ * step into view when the stepper is lower than its steps.
  *
  * Parts: `header`, `content`.
  *
@@ -73,9 +79,22 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
         return ['__updateSteps(orientation, _collapsed)'];
     }
 
+    constructor() {
+        super();
+
+        this.__stepObserver = new MutationObserver((records) => this.__onStepMutations(records));
+        this.addEventListener('jmix-step-text-changed', (event) => {
+            // A step of a nested stepper is not one of this header's steps
+            if (event.target.parentElement === this) {
+                this.__requestCollapseCheck();
+            }
+        });
+    }
+
     render() {
         return html`
-            <div part="header" role="list" @click="${this.__onClick}" @keydown="${this.__onKeyDown}">
+            <div part="header" role="list" @click="${this.__onClick}" @keydown="${this.__onKeyDown}"
+                 @focusout="${this.__onFocusOut}">
                 <slot name="steps" @slotchange="${this.__onStepsChange}"></slot>
             </div>
             <div part="content">
@@ -87,7 +106,10 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
     firstUpdated() {
         super.firstUpdated();
 
-        this.__resizeObserver = new ResizeObserver(() => this.__updateCollapsed());
+        this.__resizeObserver = new ResizeObserver(() => {
+            this.__updateCollapsed();
+            requestAnimationFrame(() => this.__scrollCurrentStepIntoView());
+        });
         this.__resizeObserver.observe(this.__getHeader());
 
         this.__themeObserver = new MutationObserver(() => this.__updateSteps());
@@ -103,6 +125,7 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
         if (this.__themeObserver) {
             this.__themeObserver.disconnect();
         }
+        this.__stepObserver.disconnect();
     }
 
     connectedCallback() {
@@ -114,6 +137,7 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
         if (this.__themeObserver) {
             this.__themeObserver.observe(this, {attributes: true, attributeFilter: ['theme']});
         }
+        this.__observeSteps();
     }
 
     /** @private */
@@ -131,10 +155,120 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
         return event.composedPath().find((node) => node.localName === 'jmix-step' && node.parentElement === this);
     }
 
+    /**
+     * Returns the step whose button is in the event path: a click on the connector is not a click on the step.
+     * @private
+     */
+    __findStepButtonTarget(event) {
+        const step = this.__findStep(event);
+        const button = event.composedPath().find((node) => node.getAttribute && node.getAttribute('part') === 'button');
+        return step && button && button.getRootNode().host === step ? step : undefined;
+    }
+
     /** @private */
     __onStepsChange() {
+        this.__observeSteps();
         this.__updateSteps();
+        this.__updateTabStops();
+        this.__requestCollapseCheck();
+    }
+
+    /** @private */
+    __observeSteps() {
+        this.__stepObserver.disconnect();
+        this.__getSteps().forEach((step) => this.__stepObserver.observe(step, {
+            attributes: true,
+            attributeFilter: ['hidden', 'state']
+        }));
+    }
+
+    /** @private */
+    __onStepMutations(records) {
+        if (records.some((record) => record.attributeName === 'hidden')) {
+            this.__requestCollapseCheck();
+        }
+
+        if (records.some((record) => record.attributeName === 'state')) {
+            this.__updateTabStops();
+            requestAnimationFrame(() => this.__scrollCurrentStepIntoView());
+        }
+    }
+
+    /**
+     * Makes the focused step the tab stop of the header, or the current step when the focus is elsewhere.
+     * @private
+     */
+    __updateTabStops() {
+        const steps = this.__getSteps().filter((step) => !step.hidden);
+        const target = steps.find((step) => step.matches(':focus-within'))
+            || steps.find((step) => step.state === 'current');
+        this.__getSteps().forEach((step) => {
+            step.tabbable = step === target;
+        });
+    }
+
+    /** @private */
+    __onFocusOut() {
+        // The focus has already left the step here, so the current step becomes the tab stop again,
+        // unless an arrow key moves the focus to another step right after
+        this.__updateTabStops();
+    }
+
+    /**
+     * Checks again whether the labels fit, after a step was added, hidden, shown or relabeled: the header's own
+     * size does not change then.
+     * @private
+     */
+    __requestCollapseCheck() {
+        if (this.__collapseCheckRequested) {
+            return;
+        }
+
+        this.__collapseCheckRequested = true;
+        Promise.resolve().then(() => {
+            this.__collapseCheckRequested = false;
+            return this.__checkCollapsed();
+        });
+    }
+
+    /** @private */
+    async __checkCollapsed() {
+        if (this.orientation !== 'horizontal') {
+            return;
+        }
+
+        if (this._collapsed) {
+            // Expand to measure the row the steps need now; the result is applied before the next paint
+            this._collapsed = false;
+            await this.updateComplete;
+            await Promise.all(this.__getSteps().map((step) => step.updateComplete));
+        }
+
         this.__updateCollapsed();
+        requestAnimationFrame(() => this.__scrollCurrentStepIntoView());
+    }
+
+    /** @private */
+    __scrollCurrentStepIntoView() {
+        const header = this.__getHeader();
+        const current = this.__getSteps().find((step) => !step.hidden && step.state === 'current');
+        if (!header || !current) {
+            return;
+        }
+
+        const headerRect = header.getBoundingClientRect();
+        const stepRect = current.getBoundingClientRect();
+        if (this.orientation === 'vertical') {
+            if (stepRect.top < headerRect.top) {
+                header.scrollBy({top: stepRect.top - headerRect.top});
+            } else if (stepRect.bottom > headerRect.bottom) {
+                header.scrollBy({top: stepRect.bottom - headerRect.bottom});
+            }
+        } else if (stepRect.left < headerRect.left) {
+            header.scrollBy({left: stepRect.left - headerRect.left});
+        } else if (stepRect.right > headerRect.right) {
+            header.scrollBy({left: stepRect.right - headerRect.right});
+        }
     }
 
     /** @private */
@@ -172,7 +306,7 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
 
     /** @private */
     __onClick(event) {
-        const step = this.__findStep(event);
+        const step = this.__findStepButtonTarget(event);
         if (step) {
             this.__requestStep(step);
         }
@@ -201,6 +335,7 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
         const index = focusable.indexOf(step);
         if (index >= 0) {
             focusable[(index + delta + focusable.length) % focusable.length].focus();
+            this.__updateTabStops();
         }
     }
 

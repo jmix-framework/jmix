@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import '@vaadin/component-base/src/styles/style-props.js';
 import {css} from 'lit';
 
 export const stepStyles = css`
@@ -28,7 +29,7 @@ export const stepStyles = css`
         --_connector-color: var(--jmix-stepper-connector-color, var(--vaadin-border-color-secondary));
 
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         flex: 1 0 auto;
         min-width: 0;
         box-sizing: border-box;
@@ -49,8 +50,9 @@ export const stepStyles = css`
     }
 
     [part='button'] {
+        position: relative;
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         gap: var(--vaadin-gap-s, 0.5rem);
         min-width: 0;
         padding: var(--vaadin-padding-xs, 0.25rem);
@@ -69,9 +71,10 @@ export const stepStyles = css`
         color: var(--vaadin-text-color-disabled);
     }
 
+    /* Inside the button: the horizontal header clips what sticks out of it */
     [part='button']:focus-visible {
         outline: var(--vaadin-focus-ring-width, 2px) solid var(--vaadin-focus-ring-color, currentColor);
-        outline-offset: 1px;
+        outline-offset: calc(var(--vaadin-focus-ring-width, 2px) * -1);
     }
 
     [part='indicator'] {
@@ -114,15 +117,24 @@ export const stepStyles = css`
         height: 1em;
     }
 
+    /* The first line of the text is centered on the indicator */
     [part='text'] {
         display: flex;
         flex-direction: column;
         min-width: 0;
+        padding-top: max(0px, calc((var(--_indicator-size) - 1lh) / 2));
     }
 
     [part='label'],
     [part='description'] {
         white-space: nowrap;
+    }
+
+    /* A column wraps them instead of growing wider */
+    :host([orientation='vertical']) [part='label'],
+    :host([orientation='vertical']) [part='description'] {
+        white-space: normal;
+        overflow-wrap: break-word;
     }
 
     :host([state='current']) [part='label'] {
@@ -134,12 +146,31 @@ export const stepStyles = css`
         color: var(--vaadin-text-color-secondary);
     }
 
-    :host([collapsed]:not([state='current'])) [part='text'] {
-        display: none;
+    :host([state='unavailable']) [part='description'] {
+        color: inherit;
     }
 
+    /* Hidden on screen, still in the accessible name of the step */
+    [part='state-text'],
+    :host([collapsed]:not([state='current'])) [part='text'] {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    /* Shrinks by the label only: keeps the padded indicator and the connector with its margins */
     :host([collapsed][state='current']) {
         flex-shrink: 1;
+        min-width: calc(var(--_indicator-size) + var(--vaadin-padding-xs, 0.25rem) * 2
+                + 1rem + var(--vaadin-gap-s, 0.5rem) * 2);
+    }
+
+    :host([collapsed][state='current'][last]) {
+        min-width: calc(var(--_indicator-size) + var(--vaadin-padding-xs, 0.25rem) * 2);
     }
 
     :host([collapsed][state='current']) [part='label'],
@@ -148,12 +179,18 @@ export const stepStyles = css`
         text-overflow: ellipsis;
     }
 
+    /* On the middle line of the indicator */
     [part='connector'] {
         flex: 1 1 auto;
         min-width: 1rem;
         height: 1px;
+        margin-top: calc(var(--vaadin-padding-xs, 0.25rem) + var(--_indicator-size) / 2 - 0.5px);
         margin-inline: var(--vaadin-gap-s, 0.5rem);
         background: var(--_connector-color);
+    }
+
+    :host([state='completed']) [part='connector'] {
+        background: var(--_accent-color);
     }
 
     :host([theme~='completed-success'][state='completed']) [part='connector'] {
@@ -180,21 +217,30 @@ export const stepStyles = css`
 
     @media (forced-colors: active) {
         [part='indicator'] {
+            /* The icon takes the colour of the indicator, not the CanvasText Vaadin gives icons */
+            --vaadin-icon-color: currentColor;
             border-color: CanvasText;
         }
 
         :host([state='current']) [part='indicator'],
         :host([state='completed']) [part='indicator'] {
+            /* Otherwise a Canvas backplate behind the number hides it */
+            forced-color-adjust: none;
             background: Highlight;
             color: HighlightText;
         }
 
-        [part='checkmark']::before {
-            forced-color-adjust: none;
-            background: HighlightText;
+        :host([state='unavailable']) [part='button'] {
+            color: GrayText;
         }
 
-        [part='connector'] {
+        :host([state='unavailable']) [part='indicator'] {
+            border-color: GrayText;
+        }
+
+        [part='connector'],
+        :host([state='completed']) [part='connector'],
+        :host([theme~='completed-success'][state='completed']) [part='connector'] {
             background: CanvasText;
         }
     }

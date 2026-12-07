@@ -17,6 +17,7 @@
 package component_xml_load
 
 import component_xml_load.screen.StepperBrokenFragmentView
+import component_xml_load.screen.StepperBrokenNoIdView
 import component_xml_load.screen.StepperBrokenView
 import component_xml_load.screen.StepperFragmentView
 import component_xml_load.screen.StepperView
@@ -66,12 +67,13 @@ class StepperXmlLoadTest extends FlowuiTestSpecification {
 
         then:
         def e = thrown(GuiDevelopmentException)
-        e.message == "Step '$stepId' must have no more than one child component"
+        e.message == message
 
         where:
-        viewClass                 | stepId
-        StepperBrokenView         | "brokenStep"
-        StepperBrokenFragmentView | "brokenFragmentStep"
+        viewClass                 | message
+        StepperBrokenView         | "Step 'brokenStep' must have no more than one child component"
+        StepperBrokenFragmentView | "Step 'brokenFragmentStep' must have no more than one child component"
+        StepperBrokenNoIdView     | "Step must have no more than one child component"
     }
 
     def "Steps and their content inside a fragment are found by their fragment ids"() {

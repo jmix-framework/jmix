@@ -19,6 +19,7 @@ package component_stepper;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.dom.Element;
+import io.jmix.flowui.kit.component.stepper.JmixStepper;
 import io.jmix.flowui.kit.component.stepper.StepperStep;
 import io.jmix.flowui.kit.component.stepper.StepperStep.State;
 import org.junit.jupiter.api.Test;
@@ -160,6 +161,58 @@ class JmixStepperTest {
 
         assertInactiveContent(a);
         assertActiveContent(b);
+    }
+
+    @Test
+    void setOrientation_sendsTheOrientationToTheClient() {
+        TestStepper stepper = new TestStepper();
+
+        stepper.setOrientation(JmixStepper.Orientation.VERTICAL);
+
+        assertEquals("vertical", stepper.getElement().getProperty("orientation"));
+    }
+
+    @Test
+    void removingFurthestReachedStep_keepsTheStepBeforeItReachable() {
+        TestStepper stepper = new TestStepper();
+        StepperStep a = step("a");
+        StepperStep b = step("b");
+        StepperStep c = step("c");
+        stepper.add(a);
+        stepper.add(b);
+        stepper.add(c);
+        stepper.select(c);
+        stepper.select(a);
+
+        stepper.remove(c);
+
+        assertEquals(State.VISITED, b.getState());
+    }
+
+    @Test
+    void replacingContent_attachesTheNewContentAndDetachesTheOldOne() {
+        TestStepper stepper = new TestStepper();
+        StepperStep a = stepWithContent("a");
+        StepperStep b = stepWithContent("b");
+        stepper.add(a);
+        stepper.add(b);
+        Component oldContent = b.getContent();
+        Div newContent = new Div();
+
+        b.setContent(newContent);
+
+        assertNotNull(oldContent);
+        assertFalse(stepper.getElement().getChildren().anyMatch(oldContent.getElement()::equals));
+        assertTrue(stepper.getElement().getChildren().anyMatch(newContent.getElement()::equals));
+        assertInactiveContent(b);
+    }
+
+    @Test
+    void add_stepOfAnotherStepper_isRejected() {
+        StepperStep a = step("a");
+        new TestStepper().add(a);
+
+        assertThrows(IllegalArgumentException.class, () -> new TestStepper().add(a));
     }
 
     private static StepperStep step(String id) {

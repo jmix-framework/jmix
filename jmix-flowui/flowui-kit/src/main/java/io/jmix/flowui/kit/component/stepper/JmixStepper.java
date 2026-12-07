@@ -271,7 +271,8 @@ public class JmixStepper extends Component implements HasSize, HasStyle, HasThem
     }
 
     /**
-     * Sends the state, the number and the last-step flag of every step to the client.
+     * Sends the state, its text for assistive technologies, the number and the last-step flag of every step to
+     * the client.
      */
     protected void updateStepStates() {
         int selectedIndex = selectedStep != null ? steps.indexOf(selectedStep) : -1;
@@ -285,11 +286,27 @@ public class JmixStepper extends Component implements HasSize, HasStyle, HasThem
                 number++;
             }
 
+            StepperStep.State state = getStepState(i, selectedIndex, furthestIndex);
+            String stateText = getStateText(state);
+
             Element element = step.getElement();
             element.setProperty("number", number);
             element.setProperty("last", step == lastVisibleStep);
-            step.setState(getStepState(i, selectedIndex, furthestIndex));
+            element.setProperty("stateText", stateText != null ? stateText : "");
+            step.setState(state);
         }
+    }
+
+    /**
+     * Returns the text that tells assistive technologies the state of a step, for example that it is completed.
+     * The text is not shown on screen. Returns {@code null} on this level: subclasses provide localized texts.
+     *
+     * @param state the state of a step
+     * @return the text, or {@code null} for no text
+     */
+    @Nullable
+    protected String getStateText(StepperStep.State state) {
+        return null;
     }
 
     protected StepperStep.State getStepState(int index, int selectedIndex, int furthestIndex) {
@@ -372,6 +389,9 @@ public class JmixStepper extends Component implements HasSize, HasStyle, HasThem
             this.value = value;
         }
 
+        /**
+         * @return the value of the {@code orientation} property of the client component
+         */
         public String getValue() {
             return value;
         }

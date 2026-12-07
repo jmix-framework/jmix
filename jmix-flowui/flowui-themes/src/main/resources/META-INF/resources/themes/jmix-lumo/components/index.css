@@ -46,6 +46,8 @@
 @import './jmix-grid-layout.css';
 @import './jmix-side-panel-layout.css';
 @import './jmix-side-panel-layout-closer.css';
+@import './jmix-stepper.css';
+@import './jmix-step.css';
 @import './jmix-side-dialog-overlay.css';
 @import './jmix-view-layout.css';
 @import './jmix-bpmn-modeler.css';

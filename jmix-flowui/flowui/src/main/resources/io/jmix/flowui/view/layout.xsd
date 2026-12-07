@@ -1306,6 +1306,9 @@
                     <xs:enumeration value="lookup_discard"/>
                     <xs:enumeration value="lookup_select"/>
                     <xs:enumeration value="view_close"/>
+                    <xs:enumeration value="stepper_back"/>
+                    <xs:enumeration value="stepper_next"/>
+                    <xs:enumeration value="stepper_finish"/>
                     <xs:enumeration value="value_clear"/>
                     <xs:enumeration value="list_itemTracking"/>
                     <xs:enumeration value="multi_value_select"/>
@@ -2373,6 +2376,21 @@
         </xs:union>
     </xs:simpleType>
 
+    <xs:simpleType name="stepperThemeNames">
+        <xs:union>
+            <xs:simpleType>
+                <xs:restriction base="xs:string"/>
+            </xs:simpleType>
+            <xs:simpleType>
+                <xs:restriction base="xs:string">
+                    <xs:enumeration value="completed-success"/>
+                    <xs:enumeration value="small"/>
+                    <xs:enumeration value="no-padding"/>
+                </xs:restriction>
+            </xs:simpleType>
+        </xs:union>
+    </xs:simpleType>
+
     <xs:simpleType name="buttonThemeNames">
         <xs:union>
             <xs:simpleType>
@@ -2780,6 +2798,12 @@
     </xs:complexType>
 
     <xs:complexType name="genericFilterAction">
+        <xs:complexContent>
+            <xs:extension base="baseAction"/>
+        </xs:complexContent>
+    </xs:complexType>
+
+    <xs:complexType name="stepperAction">
         <xs:complexContent>
             <xs:extension base="baseAction"/>
         </xs:complexContent>
@@ -4701,6 +4725,47 @@
         </xs:complexContent>
     </xs:complexType>
 
+    <!-- Stepper -->
+    <xs:complexType name="stepperComponent">
+        <xs:complexContent>
+            <xs:extension base="baseComponent">
+                <xs:sequence>
+                    <xs:element name="actions" minOccurs="0">
+                        <xs:complexType>
+                            <xs:sequence>
+                                <xs:choice maxOccurs="unbounded">
+                                    <xs:element name="action" type="stepperAction"/>
+                                </xs:choice>
+                            </xs:sequence>
+                        </xs:complexType>
+                    </xs:element>
+                    <xs:element name="step" type="stepComponent" minOccurs="0" maxOccurs="unbounded"/>
+                </xs:sequence>
+
+                <xs:attributeGroup ref="hasSize"/>
+                <xs:attributeGroup ref="hasClassNames"/>
+
+                <xs:attribute name="orientation" type="orientationType"/>
+                <xs:attribute name="themeNames" type="stepperThemeNames"/>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+
+    <!-- Step: a child element is the step content, so the icon is an attribute only -->
+    <xs:complexType name="stepComponent">
+        <xs:sequence minOccurs="0">
+            <xs:group ref="singleLayoutOrComponent"/>
+        </xs:sequence>
+
+        <xs:attribute name="visible" type="xs:boolean"/>
+        <xs:attribute name="css" type="xs:string"/>
+        <xs:attribute name="description" type="resourceString"/>
+
+        <xs:attributeGroup ref="hasId"/>
+        <xs:attributeGroup ref="hasLabel"/>
+        <xs:attributeGroup ref="hasIcon"/>
+    </xs:complexType>
+
     <!-- Select-->
     <xs:complexType name="selectComponent">
         <xs:complexContent>
@@ -5957,6 +6022,7 @@
                 <xs:element name="loginOverlay" type="loginOverlayComponent"/>
                 <xs:element name="simplePagination" type="simplePaginationComponent"/>
                 <xs:element name="tabSheet" type="tabSheetComponent"/>
+                <xs:element name="stepper" type="stepperComponent"/>
                 <xs:element name="fileUploadField" type="fileUploadFieldComponent"/>
                 <xs:element name="fileStorageUploadField" type="fileStorageUploadFieldComponent"/>
                 <xs:element name="upload" type="uploadComponent"/>

@@ -37,6 +37,7 @@ class StepperTest extends FlowuiTestSpecification {
 
     StepperTestView view
     List<String> events = []
+    Stepper.BeforeStepCompleteEvent postponed
 
     @Override
     void setup() {
@@ -116,6 +117,154 @@ class StepperTest extends FlowuiTestSpecification {
         then:
         view.wizard.selectedStep.is(view.accountStep)
         events == ["complete:accountStep>addressStep"]
+    }
+
+    def "A postponed Next goes on when the event is resumed"() {
+        given:
+        view.nameField.value = "Alice"
+        postponeCompletionOf(view.accountStep)
+
+        when:
+        def result = view.wizard.next()
+        def outcome = outcomeOf(result)
+
+        then: "The user stays on the step, and the result is not known yet"
+        view.wizard.selectedStep.is(view.accountStep)
+        result.status == OperationResult.Status.UNKNOWN
+        outcome.isEmpty()
+
+        when:
+        postponed.resume()
+
+        then: "The step is completed without another event, and the next one selected"
+        view.wizard.selectedStep.is(view.addressStep)
+        events == ["complete:accountStep>addressStep", "change:accountStep>addressStep:false"]
+        outcome == ["success"]
+
+        when: "The event is resumed again"
+        postponed.resume()
+
+        then: "Nothing changes"
+        view.wizard.selectedStep.is(view.addressStep)
+        outcome == ["success"]
+    }
+
+    def "A postponed header jump goes on to its target when the event is resumed"() {
+        given: "The user reached the last step and went back to the first one"
+        reachStep(view.confirmStep)
+        clickHeader(view.accountStep)
+        postponeCompletionOf(view.addressStep)
+        events.clear()
+
+        when: "The user clicks the last step, and the completion of the address step is postponed"
+        clickHeader(view.confirmStep)
+
+        then:
+        view.wizard.selectedStep.is(view.addressStep)
+
+        when:
+        postponed.resume()
+
+        then: "The series goes on from the address step, each hop as the user caused it"
+        view.wizard.selectedStep.is(view.confirmStep)
+        events == ["complete:accountStep>addressStep", "change:accountStep>addressStep:true",
+                   "complete:addressStep>optionsStep", "change:addressStep>optionsStep:true",
+                   "complete:optionsStep>confirmStep", "change:optionsStep>confirmStep:true"]
+    }
+
+    def "A postponed jump goes on when a step before the current one is removed meanwhile"() {
+        given: "A step before the account step, the user on the last step and back on the account step"
+        def introStep = step("introStep")
+        view.wizard.add(introStep, 0)
+        reachStep(view.confirmStep)
+        clickHeader(view.accountStep)
+        postponeCompletionOf(view.addressStep)
+        clickHeader(view.confirmStep)
+
+        when: "The step before is removed while the completion of the address step is postponed"
+        view.wizard.remove(introStep)
+        postponed.resume()
+
+        then:
+        view.wizard.selectedStep.is(view.confirmStep)
+    }
+
+    def "A postponed Finish goes on through the remaining steps and finishes when the event is resumed"() {
+        given:
+        reachAddressStep()
+        postponeCompletionOf(view.optionsStep)
+        events.clear()
+
+        when:
+        def outcome = outcomeOf(view.wizard.finish())
+
+        then:
+        view.wizard.selectedStep.is(view.optionsStep)
+        outcome.isEmpty()
+
+        when:
+        postponed.resume()
+
+        then:
+        view.wizard.selectedStep.is(view.confirmStep)
+        events == ["complete:addressStep>optionsStep", "change:addressStep>optionsStep:false",
+                   "complete:optionsStep>confirmStep", "change:optionsStep>confirmStep:false",
+                   "complete:confirmStep>none", "finish"]
+        outcome == ["success"]
+    }
+
+    def "Resuming a step the user has left changes nothing and fails the operation"() {
+        given: "Next on the address step is postponed, and the user goes back"
+        reachAddressStep()
+        postponeCompletionOf(view.addressStep)
+        def outcome = outcomeOf(view.wizard.next())
+        view.wizard.back()
+        events.clear()
+
+        when:
+        postponed.resume()
+
+        then:
+        view.wizard.selectedStep.is(view.accountStep)
+        events.isEmpty()
+        outcome == ["fail"]
+    }
+
+    def "A completion prevented with a result ends the operation with it"() {
+        given:
+        view.nameField.value = "Alice"
+        Stepper.BeforeStepCompleteEvent refused = null
+        view.wizard.addBeforeStepCompleteListener {
+            refused = it
+            it.preventStepComplete(OperationResult.fail())
+        }
+
+        when:
+        def result = view.wizard.next()
+
+        then:
+        refused.stepCompletePrevented
+        result.status == OperationResult.Status.FAIL
+
+        when: "The event is resumed"
+        refused.resume()
+
+        then: "Nothing changes"
+        view.wizard.selectedStep.is(view.accountStep)
+    }
+
+    def "Resuming with a result ends the operation with it, and the user stays on the step"() {
+        given:
+        view.nameField.value = "Alice"
+        postponeCompletionOf(view.accountStep)
+        def outcome = outcomeOf(view.wizard.next())
+
+        when:
+        postponed.resume(OperationResult.fail())
+
+        then:
+        view.wizard.selectedStep.is(view.accountStep)
+        outcome == ["fail"]
     }
 
     def "Finish on the last step completes it and fires FinishEvent"() {
@@ -303,6 +452,23 @@ class StepperTest extends FlowuiTestSpecification {
         view.wizard.selectedStep.is(view.optionsStep)
     }
 
+    def "Next keeps the user on the step when completing it hides every step after it"() {
+        given: "Leaving the options step hides the confirm step, the only one after it"
+        reachStep(view.optionsStep)
+        view.wizard.addBeforeStepCompleteListener {
+            if (it.step.is(view.optionsStep)) {
+                view.confirmStep.visible = false
+            }
+        }
+
+        when:
+        def result = view.wizard.next()
+
+        then:
+        view.wizard.selectedStep.is(view.optionsStep)
+        result.status == OperationResult.Status.FAIL
+    }
+
     def "Finish does not finish when completing the last step shows a step after it"() {
         given: "The last step is current and the confirm step is hidden"
         view.nameField.value = "Alice"
@@ -341,6 +507,23 @@ class StepperTest extends FlowuiTestSpecification {
 
         then: "The jump stops where the listener left the user"
         view.wizard.selectedStep.is(view.addressStep)
+    }
+
+    def "A forward jump stops when a listener moves the selection past its target"() {
+        given: "A listener moves the user from the address step on to the options step"
+        view.nameField.value = "Alice"
+        view.wizard.addStepChangeListener {
+            if (it.toStep.is(view.addressStep)) {
+                view.wizard.setSelectedStep(view.optionsStep)
+            }
+        }
+
+        when: "The developer selects the address step"
+        view.wizard.setSelectedStep(view.addressStep)
+
+        then: "The jump does not run on past the options step"
+        view.wizard.selectedStep.is(view.optionsStep)
+        !events.contains("complete:optionsStep>confirmStep")
     }
 
     def "Reset selects the first visible step and makes the reached steps unavailable again"() {
@@ -414,6 +597,21 @@ class StepperTest extends FlowuiTestSpecification {
     def "The client gets the text that announces the new current step"() {
         expect:
         view.wizard.element.getProperty("announcementTemplate") == "Step {number} of {count}: {label}"
+    }
+
+    void postponeCompletionOf(StepperStep step) {
+        view.wizard.addBeforeStepCompleteListener {
+            if (it.step.is(step) && postponed == null) {
+                postponed = it
+                it.preventStepComplete()
+            }
+        }
+    }
+
+    static List<String> outcomeOf(OperationResult result) {
+        List<String> outcome = []
+        result.then { outcome << "success" }.otherwise { outcome << "fail" }
+        outcome
     }
 
     void reachAddressStep() {

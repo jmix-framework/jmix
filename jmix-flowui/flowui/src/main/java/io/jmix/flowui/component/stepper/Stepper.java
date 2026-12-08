@@ -33,6 +33,7 @@ import io.jmix.flowui.kit.component.HasSubParts;
 import io.jmix.flowui.kit.component.stepper.JmixStepper;
 import io.jmix.flowui.kit.component.stepper.StepperStep;
 import io.jmix.flowui.util.OperationResult;
+import io.jmix.flowui.util.UnknownOperationResult;
 import io.jmix.flowui.view.ViewValidation;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -46,6 +47,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiPredicate;
+import java.util.function.Supplier;
 
 /**
  * A container of ordered steps for step-by-step forms. Shows the content of one step at a time and a header with
@@ -87,11 +89,12 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
      * Completes the current step and selects the next visible step. Does nothing on the last visible step.
      *
      * @return {@link OperationResult#success()} if the next step is selected; {@link OperationResult#fail()} if
-     * the current step failed its check, a {@link BeforeStepCompleteEvent} listener prevented its completion, or
-     * there is no next visible step
+     * the current step failed its check or there is no next visible step; if a {@link BeforeStepCompleteEvent}
+     * listener prevented the completion, the result the listener chose: by default an unknown result, resolved
+     * when the event is resumed
      */
     public OperationResult next() {
-        return nextInternal(false) ? OperationResult.success() : OperationResult.fail();
+        return nextInternal(false, OperationResult::success);
     }
 
     /**
@@ -117,22 +120,25 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
      * check.
      *
      * @return {@link OperationResult#success()} if {@link FinishEvent} is fired; {@link OperationResult#fail()}
-     * otherwise, for example when a step failed its check or a {@link BeforeStepCompleteEvent} listener prevented
-     * its completion
+     * if it is not, for example when a step failed its check; if a {@link BeforeStepCompleteEvent} listener
+     * prevented a completion, the result the listener chose: by default an unknown result, resolved when the
+     * event is resumed
      */
     public OperationResult finish() {
         StepperStep last = getLastVisibleStep();
-        if (last == null || getSelectedStep() == null || !moveForwardTo(last, false)) {
+        if (last == null || getSelectedStep() == null) {
             return OperationResult.fail();
         }
 
-        // A listener of the completion may have shown a step after the last one.
-        if (!completeStep(last, null, false) || getLastVisibleStep() != last) {
-            return OperationResult.fail();
-        }
+        return moveForwardTo(last, false, () -> completeStep(last, null, false, () -> {
+            // A listener of the completion may have shown a step after the last one.
+            if (getLastVisibleStep() != last) {
+                return OperationResult.fail();
+            }
 
-        fireEvent(new FinishEvent(this, false));
-        return OperationResult.success();
+            fireEvent(new FinishEvent(this, false));
+            return OperationResult.success();
+        }));
     }
 
     /**
@@ -161,7 +167,7 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
         if (current == null || steps.indexOf(step) < steps.indexOf(current)) {
             setSelectedStepInternal(step, false);
         } else {
-            moveForwardTo(step, false);
+            moveForwardTo(step, false, OperationResult::success);
         }
     }
 
@@ -239,7 +245,7 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
         if (index < steps.indexOf(getSelectedStep())) {
             setSelectedStepInternal(step, event.isFromClient());
         } else if (furthestReachedStep != null && index <= steps.indexOf(furthestReachedStep)) {
-            moveForwardTo(step, event.isFromClient());
+            moveForwardTo(step, event.isFromClient(), OperationResult::success);
         }
     }
 
@@ -271,57 +277,78 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
         getActions().forEach(Action::refreshState);
     }
 
-    protected boolean nextInternal(boolean fromClient) {
+    /**
+     * Completes the selected step, selects the next visible step and runs the rest of the operation.
+     *
+     * @param rest the rest of the operation, run once the next step is selected
+     * @return the result of the operation
+     */
+    protected OperationResult nextInternal(boolean fromClient, Supplier<OperationResult> rest) {
         StepperStep current = getSelectedStep();
-        if (current == null) {
-            return false;
+        StepperStep next = current != null ? getNextVisibleStep(current) : null;
+        if (current == null || next == null) {
+            return OperationResult.fail();
         }
 
-        StepperStep next = getNextVisibleStep(current);
-        if (next == null || !completeStep(current, next, fromClient)) {
-            return false;
-        }
+        return completeStep(current, next, fromClient, () -> {
+            // A listener of the completion may have shown or hidden steps.
+            StepperStep nextAfterCompletion = getNextVisibleStep(current);
+            if (nextAfterCompletion == null) {
+                return OperationResult.fail();
+            }
 
-        // A listener of the completion may have shown or hidden steps.
-        next = getNextVisibleStep(current);
-        if (next == null) {
-            return false;
-        }
-
-        setSelectedStepInternal(next, fromClient);
-        return true;
+            setSelectedStepInternal(nextAfterCompletion, fromClient);
+            return rest.get();
+        });
     }
 
     /**
-     * Runs Next hop by hop until the target step is selected.
+     * Runs Next hop by hop until the target step is selected, then runs the rest of the operation.
      *
-     * @return {@code true} if the target step is selected, {@code false} if a hop was refused or a listener moved
-     * the selection back or past the target
+     * @param rest the rest of the operation, run once the target step is selected
+     * @return the result of the operation: fails if a hop was refused or a listener moved the selection back or
+     * past the target
      */
-    protected boolean moveForwardTo(StepperStep target, boolean fromClient) {
-        while (getSelectedStep() != target) {
-            int before = steps.indexOf(getSelectedStep());
-            if (!nextInternal(fromClient)) {
-                return false;
-            }
-
-            int after = steps.indexOf(getSelectedStep());
-            if (after <= before || after > steps.indexOf(target)) {
-                return false;
-            }
+    protected OperationResult moveForwardTo(StepperStep target, boolean fromClient, Supplier<OperationResult> rest) {
+        if (getSelectedStep() == target) {
+            return rest.get();
         }
 
-        return true;
+        StepperStep from = getSelectedStep();
+        return nextInternal(fromClient, () -> {
+            // Steps may have been added or removed while a completion was prevented, so the indexes are taken now.
+            int after = steps.indexOf(getSelectedStep());
+            if (after <= steps.indexOf(from) || after > steps.indexOf(target)) {
+                return OperationResult.fail();
+            }
+
+            return moveForwardTo(target, fromClient, rest);
+        });
     }
 
-    protected boolean completeStep(StepperStep step, @Nullable StepperStep nextStep, boolean fromClient) {
+    /**
+     * Checks a step and fires {@link BeforeStepCompleteEvent}. If no listener prevents the completion, goes on
+     * with the operation at once; otherwise the event keeps it for {@link BeforeStepCompleteEvent#resume()}.
+     *
+     * @param goOn the rest of the operation after the step is completed
+     * @return the result of the operation
+     */
+    protected OperationResult completeStep(StepperStep step, @Nullable StepperStep nextStep, boolean fromClient,
+                                           Supplier<OperationResult> goOn) {
         if (!validateStep(step)) {
-            return false;
+            return OperationResult.fail();
         }
 
-        BeforeStepCompleteEvent event = new BeforeStepCompleteEvent(this, fromClient, step, nextStep);
+        // A listener, or code run while the completion is prevented, may have selected another step.
+        Supplier<OperationResult> goOnFromStep = () -> getSelectedStep() == step
+                ? goOn.get()
+                : OperationResult.fail();
+
+        BeforeStepCompleteEvent event = new BeforeStepCompleteEvent(this, fromClient, step, nextStep, goOnFromStep);
         fireEvent(event);
-        return !event.isStepCompletePrevented();
+
+        OperationResult preventedResult = event.stepCompleteResult;
+        return preventedResult != null ? preventedResult : goOnFromStep.get();
     }
 
     protected boolean validateStep(StepperStep step) {
@@ -428,20 +455,45 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
     /**
      * Fired before a step is completed: before the user leaves it forward, and on finish. Not fired on the way
      * back. Prevent it to keep the user on the step.
+     * <p>
+     * Ask the user and go on after the answer:
+     * <pre>
+     *     &#64;Subscribe("wizard")
+     *     public void onWizardBeforeStepComplete(final Stepper.BeforeStepCompleteEvent event) {
+     *         if (event.getStep() == contactsStep &amp;&amp; contactsDc.getItems().isEmpty()) {
+     *             event.preventStepComplete();
+     *
+     *             dialogs.createOptionDialog()
+     *                     .withText("No contacts are added. Go on?")
+     *                     .withActions(
+     *                             new DialogAction(DialogAction.Type.YES).withHandler(e -&gt; event.resume()),
+     *                             new DialogAction(DialogAction.Type.NO).withHandler(e -&gt;
+     *                                     event.resume(OperationResult.fail())))
+     *                     .open();
+     *         }
+     *     }
+     * </pre>
      */
     public static class BeforeStepCompleteEvent extends ComponentEvent<Stepper> {
 
         protected final StepperStep step;
         @Nullable
         protected final StepperStep nextStep;
+        protected final Supplier<OperationResult> resumeAction;
 
-        protected boolean stepCompletePrevented = false;
+        @Nullable
+        protected OperationResult stepCompleteResult;
+        protected boolean resumed = false;
 
-        public BeforeStepCompleteEvent(Stepper source, boolean fromClient,
-                                       StepperStep step, @Nullable StepperStep nextStep) {
+        /**
+         * @param resumeAction completes the step and goes on with the operation that completes it
+         */
+        public BeforeStepCompleteEvent(Stepper source, boolean fromClient, StepperStep step,
+                                       @Nullable StepperStep nextStep, Supplier<OperationResult> resumeAction) {
             super(source, fromClient);
             this.step = step;
             this.nextStep = nextStep;
+            this.resumeAction = resumeAction;
         }
 
         /**
@@ -460,17 +512,57 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
         }
 
         /**
-         * Keeps the user on the step.
+         * Keeps the user on the step for now. The operation that completes the step, that is Next, a forward jump
+         * or Finish, returns an unknown result: call {@link #resume()} to complete the step after all and go on,
+         * or {@link #resume(OperationResult)} to end the operation with a result.
          */
         public void preventStepComplete() {
-            stepCompletePrevented = true;
+            preventStepComplete(new UnknownOperationResult());
+        }
+
+        /**
+         * Keeps the user on the step and ends the operation that completes the step with the given result.
+         *
+         * @param result the result of the operation, for example {@link OperationResult#fail()}
+         */
+        public void preventStepComplete(OperationResult result) {
+            Preconditions.checkNotNullArgument(result);
+            stepCompleteResult = result;
+        }
+
+        /**
+         * Completes the step after all, without checking it again, and goes on with the operation that was
+         * prevented: selects the next step, runs the rest of a forward jump, or finishes. If the step is no longer
+         * selected, nothing changes and the operation fails. Does nothing if the completion was prevented with a
+         * result, or if the event was already resumed. Call it after the listener has returned, for example from
+         * a dialog.
+         */
+        public void resume() {
+            if (stepCompleteResult instanceof UnknownOperationResult unknownResult && !resumed) {
+                resumed = true;
+                unknownResult.resume(resumeAction.get());
+            }
+        }
+
+        /**
+         * Ends the prevented operation with the given result. The user stays on the step. Does nothing if the
+         * completion was prevented with a result, or if the event was already resumed.
+         *
+         * @param result the result of the operation, for example {@link OperationResult#fail()}
+         */
+        public void resume(OperationResult result) {
+            Preconditions.checkNotNullArgument(result);
+            if (stepCompleteResult instanceof UnknownOperationResult unknownResult && !resumed) {
+                resumed = true;
+                unknownResult.resume(result);
+            }
         }
 
         /**
          * @return {@code true} if a listener kept the user on the step
          */
         public boolean isStepCompletePrevented() {
-            return stepCompletePrevented;
+            return stepCompleteResult != null;
         }
     }
 

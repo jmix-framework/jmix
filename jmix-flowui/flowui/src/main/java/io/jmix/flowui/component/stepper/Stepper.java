@@ -70,11 +70,17 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
     @Override
     public void afterPropertiesSet() {
         autowireDependencies();
+        initComponent();
     }
 
     protected void autowireDependencies() {
         viewValidation = applicationContext.getBean(ViewValidation.class);
         messages = applicationContext.getBean(Messages.class);
+    }
+
+    protected void initComponent() {
+        // The client announces the new current step with it, filling in {number}, {count} and {label}
+        getElement().setProperty("announcementTemplate", messages.getMessage("stepper.step.announcement"));
     }
 
     /**

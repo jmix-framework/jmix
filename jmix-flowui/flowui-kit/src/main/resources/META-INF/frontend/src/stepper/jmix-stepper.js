@@ -15,6 +15,7 @@
  */
 
 import {html, LitElement} from 'lit';
+import {announce} from '@vaadin/a11y-base/src/announce.js';
 import {defineCustomElement} from '@vaadin/component-base/src/define.js';
 import {ElementMixin} from '@vaadin/component-base/src/element-mixin.js';
 import {PolylitMixin} from '@vaadin/component-base/src/polylit-mixin.js';
@@ -40,6 +41,10 @@ import './jmix-step.js';
  * not fit, and the header scrolls the current step into view when even the collapsed row does not fit. In vertical
  * orientation the column of steps takes at most half of the width and wraps long labels, and it scrolls the current
  * step into view when the stepper is lower than its steps.
+ *
+ * When another step becomes current, a screen reader learns it: a focused step header is read as it is; when the
+ * focus is lost — the Next button hides on the last step — the current step gets the focus; otherwise the component
+ * announces `announcementTemplate`, set by the server, with `{number}`, `{count}` and `{label}` filled in.
  *
  * Parts: `header`, `content`.
  *
@@ -71,6 +76,9 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
             _collapsed: {
                 type: Boolean,
                 value: false
+            },
+            announcementTemplate: {
+                type: String
             }
         };
     }
@@ -167,6 +175,11 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
 
     /** @private */
     __onStepsChange() {
+        if (!this.__currentStep) {
+            // The initial current step, from the property: its attribute may be reflected before the observer starts
+            this.__currentStep = this.__getSteps().find((step) => !step.hidden && step.state === 'current');
+        }
+
         this.__observeSteps();
         this.__updateSteps();
         this.__updateTabStops();
@@ -190,8 +203,52 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
 
         if (records.some((record) => record.attributeName === 'state')) {
             this.__updateTabStops();
-            requestAnimationFrame(() => this.__scrollCurrentStepIntoView());
+            requestAnimationFrame(() => {
+                this.__scrollCurrentStepIntoView();
+                this.__onCurrentStepChange();
+            });
         }
+    }
+
+    /**
+     * Tells a screen reader that another step became current. The first current step is the initial state, not a
+     * change.
+     * @private
+     */
+    __onCurrentStepChange() {
+        const current = this.__getSteps().find((step) => !step.hidden && step.state === 'current');
+        const previous = this.__currentStep;
+        this.__currentStep = current;
+        if (!current || !previous || current === previous) {
+            return;
+        }
+
+        if (this.__getSteps().some((step) => step.matches(':focus-within'))) {
+            // The screen reader reads the focused step header itself
+            return;
+        }
+
+        if (!document.activeElement || document.activeElement === document.body) {
+            // The focused button is gone, e.g. Next hides on the last step
+            current.focus();
+            return;
+        }
+
+        this.__announce(current);
+    }
+
+    /** @private */
+    __announce(step) {
+        if (!this.announcementTemplate) {
+            return;
+        }
+
+        const label = step.label || step.description || '';
+        const count = this.__getSteps().filter((s) => !s.hidden).length;
+        const text = label
+            ? this.announcementTemplate.replace('{label}', label)
+            : this.announcementTemplate.replace(/[\s:,–-]*\{label\}/, '');
+        announce(text.replace('{number}', step.number).replace('{count}', count));
     }
 
     /**

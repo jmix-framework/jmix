@@ -391,6 +391,11 @@ class StepperTest extends FlowuiTestSpecification {
         view.addressStep.element.getProperty("stateText", "") == ""
     }
 
+    def "The client gets the text that announces the new current step"() {
+        expect:
+        view.wizard.element.getProperty("announcementTemplate") == "Step {number} of {count}: {label}"
+    }
+
     void reachAddressStep() {
         view.nameField.value = "Alice"
         view.wizard.next()

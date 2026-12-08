@@ -17,6 +17,7 @@
 <view xmlns="http://jmix.io/schema/flowui/view">
     <layout>
         <stepper id="stepperId"
+                 ariaLabel="Order steps"
                  orientation="VERTICAL"
                  themeNames="small completed-success"
                  classNames="cssClassName1, cssClassName2"

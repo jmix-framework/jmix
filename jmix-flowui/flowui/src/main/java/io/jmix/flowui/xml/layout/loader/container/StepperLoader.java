@@ -61,6 +61,7 @@ public class StepperLoader extends AbstractContainerLoader<Stepper> {
         componentLoader().loadThemeNames(resultComponent, element);
         componentLoader().loadClassNames(resultComponent, element);
         componentLoader().loadSizeAttributes(resultComponent, element);
+        componentLoader().loadAriaLabel(resultComponent, element);
 
         getActionLoaderSupport().loadActions(resultComponent, element);
         loadSubComponents();

@@ -4744,6 +4744,7 @@
 
                 <xs:attributeGroup ref="hasSize"/>
                 <xs:attributeGroup ref="hasClassNames"/>
+                <xs:attributeGroup ref="hasAriaLabel"/>
 
                 <xs:attribute name="orientation" type="orientationType"/>
                 <xs:attribute name="themeNames" type="stepperThemeNames"/>

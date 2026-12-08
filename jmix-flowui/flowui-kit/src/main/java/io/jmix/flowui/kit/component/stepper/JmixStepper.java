@@ -21,6 +21,7 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentEvent;
 import com.vaadin.flow.component.DomEvent;
 import com.vaadin.flow.component.EventData;
+import com.vaadin.flow.component.HasAriaLabel;
 import com.vaadin.flow.component.HasSize;
 import com.vaadin.flow.component.HasStyle;
 import com.vaadin.flow.component.Tag;
@@ -33,6 +34,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Server-side component for the {@code <jmix-stepper>} element: ordered {@link StepperStep StepperSteps}, a header
@@ -44,7 +46,8 @@ import java.util.List;
 @NullMarked
 @Tag("jmix-stepper")
 @JsModule("./src/stepper/jmix-stepper.js")
-public class JmixStepper extends Component implements HasSize, HasStyle, HasThemeVariant<StepperVariant> {
+public class JmixStepper extends Component implements HasSize, HasStyle, HasThemeVariant<StepperVariant>,
+        HasAriaLabel {
 
     protected static final String STEPS_SLOT = "steps";
     protected static final String INACTIVE_CONTENT_SLOT = "inactive";
@@ -159,6 +162,39 @@ public class JmixStepper extends Component implements HasSize, HasStyle, HasThem
 
         this.orientation = orientation;
         getElement().setProperty("orientation", orientation.getValue());
+    }
+
+    /**
+     * Sets the accessible name of the list of steps. The list is rendered inside the component, which has no role
+     * itself, so the name goes to the list on the client instead of the {@code aria-label} attribute of the host.
+     *
+     * @param ariaLabel the accessible name, or {@code null} to remove it
+     */
+    @Override
+    public void setAriaLabel(@Nullable String ariaLabel) {
+        getElement().setProperty("accessibleName", ariaLabel);
+    }
+
+    @Override
+    public Optional<String> getAriaLabel() {
+        return Optional.ofNullable(getElement().getProperty("accessibleName"));
+    }
+
+    /**
+     * Sets the id of the element whose text names the list of steps. The client refers to the element itself: an id
+     * reference cannot reach into the component, where the list is rendered. The client looks the element up when
+     * the reference is set or the stepper is first shown, so an element added to the page later is not found.
+     *
+     * @param ariaLabelledBy the id of the naming element, or {@code null} to remove the reference
+     */
+    @Override
+    public void setAriaLabelledBy(@Nullable String ariaLabelledBy) {
+        getElement().setProperty("accessibleNameRef", ariaLabelledBy);
+    }
+
+    @Override
+    public Optional<String> getAriaLabelledBy() {
+        return Optional.ofNullable(getElement().getProperty("accessibleNameRef"));
     }
 
     /**

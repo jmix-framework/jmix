@@ -2879,7 +2879,7 @@ public final class StudioPropertyGroups {
                             options = {"completed-success", "small", "no-padding"})
             }
     )
-    public interface StepperComponent extends AutoWidthLayoutDefaultProperties {
+    public interface StepperComponent extends AutoWidthLayoutDefaultProperties, HasAriaLabel {
     }
 
     @StudioPropertyGroup

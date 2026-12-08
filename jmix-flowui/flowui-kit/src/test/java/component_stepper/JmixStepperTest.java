@@ -206,6 +206,22 @@ class JmixStepperTest {
     }
 
     @Test
+    void ariaLabelAndLabelledBy_nameTheListOfStepsOnTheClient() {
+        TestStepper stepper = new TestStepper();
+
+        stepper.setAriaLabel("Order");
+        stepper.setAriaLabelledBy("orderTitle");
+
+        assertEquals("Order", stepper.getElement().getProperty("accessibleName"));
+        assertEquals("orderTitle", stepper.getElement().getProperty("accessibleNameRef"));
+        assertEquals("Order", stepper.getAriaLabel().orElse(null));
+        assertEquals("orderTitle", stepper.getAriaLabelledBy().orElse(null));
+        // The host has no role, so the name would be lost on it.
+        assertNull(stepper.getElement().getAttribute("aria-label"));
+        assertNull(stepper.getElement().getAttribute("aria-labelledby"));
+    }
+
+    @Test
     void replacingContent_attachesTheNewContentAndDetachesTheOldOne() {
         TestStepper stepper = new TestStepper();
         StepperStep a = stepWithContent("a");

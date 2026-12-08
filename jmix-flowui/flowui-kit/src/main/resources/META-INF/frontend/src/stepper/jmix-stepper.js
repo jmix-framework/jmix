@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import {html, LitElement} from 'lit';
+import {html, LitElement, nothing} from 'lit';
 import {announce} from '@vaadin/a11y-base/src/announce.js';
 import {defineCustomElement} from '@vaadin/component-base/src/define.js';
 import {ElementMixin} from '@vaadin/component-base/src/element-mixin.js';
@@ -45,6 +45,8 @@ import './jmix-step.js';
  * When another step becomes current, a screen reader learns it: a focused step header is read as it is; when the
  * focus is lost — the Next button hides on the last step — the current step gets the focus; otherwise the component
  * announces `announcementTemplate`, set by the server, with `{number}`, `{count}` and `{label}` filled in.
+ *
+ * `accessibleName` names the list of steps; `accessibleNameRef` is the id of an element whose text names it.
  *
  * Parts: `header`, `content`.
  *
@@ -79,12 +81,18 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
             },
             announcementTemplate: {
                 type: String
+            },
+            accessibleName: {
+                type: String
+            },
+            accessibleNameRef: {
+                type: String
             }
         };
     }
 
     static get observers() {
-        return ['__updateSteps(orientation, _collapsed)'];
+        return ['__updateSteps(orientation, _collapsed)', '__updateLabelledBy(accessibleNameRef)'];
     }
 
     constructor() {
@@ -101,7 +109,8 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
 
     render() {
         return html`
-            <div part="header" role="list" @click="${this.__onClick}" @keydown="${this.__onKeyDown}"
+            <div part="header" role="list" aria-label="${this.accessibleName || nothing}"
+                 @click="${this.__onClick}" @keydown="${this.__onKeyDown}"
                  @focusout="${this.__onFocusOut}">
                 <slot name="steps" @slotchange="${this.__onStepsChange}"></slot>
             </div>
@@ -122,6 +131,8 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
 
         this.__themeObserver = new MutationObserver(() => this.__updateSteps());
         this.__themeObserver.observe(this, {attributes: true, attributeFilter: ['theme']});
+
+        this.__updateLabelledBy(this.accessibleNameRef);
     }
 
     disconnectedCallback() {
@@ -146,6 +157,21 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
             this.__themeObserver.observe(this, {attributes: true, attributeFilter: ['theme']});
         }
         this.__observeSteps();
+    }
+
+    /**
+     * The list of steps is in the shadow root: an id reference cannot cross it, an element reference can.
+     * @private
+     */
+    __updateLabelledBy(accessibleNameRef) {
+        const header = this.__getHeader();
+        if (!header) {
+            return;
+        }
+
+        const root = this.getRootNode();
+        const label = accessibleNameRef && root.getElementById ? root.getElementById(accessibleNameRef) : null;
+        header.ariaLabelledByElements = label ? [label] : null;
     }
 
     /** @private */

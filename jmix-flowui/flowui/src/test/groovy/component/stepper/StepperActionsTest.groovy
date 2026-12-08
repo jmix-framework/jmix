@@ -72,6 +72,18 @@ class StepperActionsTest extends FlowuiTestSpecification {
         !view.wizard.getAction("backAction").enabled
     }
 
+    def "Without a visible step no action applies, and Finish stays hidden"() {
+        when:
+        view.wizard.steps.each { it.visible = false }
+
+        then:
+        view.wizard.selectedStep == null
+        !view.wizard.getAction("backAction").enabled
+        !view.wizard.getAction("nextAction").enabled
+        view.wizard.getAction("nextAction").visible
+        !view.wizard.getAction("finishAction").visible
+    }
+
     def "A removed action no longer targets the stepper"() {
         given:
         def action = view.wizard.getAction("nextAction")

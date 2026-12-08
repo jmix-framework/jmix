@@ -79,7 +79,7 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
     }
 
     protected void initComponent() {
-        // The client announces the new current step with it, filling in {number}, {count} and {label}
+        // The client announces the new current step with it, filling in {number}, {count} and {label}.
         getElement().setProperty("announcementTemplate", messages.getMessage("stepper.step.announcement"));
     }
 
@@ -102,7 +102,7 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
      */
     public OperationResult back() {
         StepperStep current = getSelectedStep();
-        StepperStep previous = current != null ? findPreviousVisibleStep(current) : null;
+        StepperStep previous = current != null ? getPreviousVisibleStep(current) : null;
         if (previous == null) {
             return OperationResult.fail();
         }
@@ -121,13 +121,13 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
      * its completion
      */
     public OperationResult finish() {
-        StepperStep last = findLastVisibleStep();
+        StepperStep last = getLastVisibleStep();
         if (last == null || getSelectedStep() == null || !moveForwardTo(last, false)) {
             return OperationResult.fail();
         }
 
-        // A listener of the completion may have shown a step after the last one
-        if (!completeStep(last, null, false) || findLastVisibleStep() != last) {
+        // A listener of the completion may have shown a step after the last one.
+        if (!completeStep(last, null, false) || getLastVisibleStep() != last) {
             return OperationResult.fail();
         }
 
@@ -157,12 +157,23 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
             return;
         }
 
-        // Without a selected step there is nothing to complete
+        // Without a selected step there is nothing to complete.
         if (current == null || steps.indexOf(step) < steps.indexOf(current)) {
             setSelectedStepInternal(step, false);
         } else {
             moveForwardTo(step, false);
         }
+    }
+
+    /**
+     * Starts over: selects the first visible step without a check and makes the steps after it unavailable again,
+     * as before the user reached them. Fires {@link StepChangeEvent} if the selected step changes. The values
+     * entered in the steps are kept.
+     */
+    public void reset() {
+        StepperStep first = getFirstVisibleStep();
+        furthestReachedStep = first;
+        setSelectedStepInternal(first, false);
     }
 
     /**
@@ -266,13 +277,13 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
             return false;
         }
 
-        StepperStep next = findNextVisibleStep(current);
+        StepperStep next = getNextVisibleStep(current);
         if (next == null || !completeStep(current, next, fromClient)) {
             return false;
         }
 
-        // A listener of the completion may have shown or hidden steps
-        next = findNextVisibleStep(current);
+        // A listener of the completion may have shown or hidden steps.
+        next = getNextVisibleStep(current);
         if (next == null) {
             return false;
         }

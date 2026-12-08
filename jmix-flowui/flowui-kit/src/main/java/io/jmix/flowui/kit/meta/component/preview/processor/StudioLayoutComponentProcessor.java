@@ -93,7 +93,7 @@ public class StudioLayoutComponentProcessor implements StudioPreviewChildProcess
 
         if (parent instanceof JmixStepper stepper) {
             if (child instanceof StepperStep step) {
-                // Adding a step again moves it, as HasComponents does with a child
+                // Adding a step again moves it, as HasComponents does with a child.
                 if (stepper.getSteps().contains(step)) {
                     stepper.remove(step);
                 }

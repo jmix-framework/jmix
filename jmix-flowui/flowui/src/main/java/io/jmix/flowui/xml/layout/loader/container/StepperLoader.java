@@ -104,7 +104,7 @@ public class StepperLoader extends AbstractContainerLoader<Stepper> {
         protected void createContent(Element element) {
             List<Element> children = element.elements();
             if (children.size() > 1) {
-                // Inside a fragment the step keeps its id in the fragment's storage, getId() is empty there
+                // Inside a fragment the step keeps its id in the fragment's storage, getId() is empty there.
                 String message = loaderSupport.loadString(element, "id")
                         .map(id -> String.format("Step '%s' must have no more than one child component", id))
                         .orElse("Step must have no more than one child component");
@@ -126,6 +126,7 @@ public class StepperLoader extends AbstractContainerLoader<Stepper> {
             loaderSupport.loadResourceString(element, "description", context.getMessageGroup(),
                     resultComponent::setDescription);
             getIconLoaderSupport().loadIcon(element, resultComponent::setIcon);
+            componentLoader().loadClassNames(resultComponent, element);
 
             loadSubComponents();
         }

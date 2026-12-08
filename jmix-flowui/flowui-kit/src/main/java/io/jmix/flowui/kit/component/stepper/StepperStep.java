@@ -151,7 +151,7 @@ public class StepperStep extends Component implements HasStyle {
      */
     @Override
     public SignalBinding<Boolean> bindVisible(Signal<Boolean> visibleSignal) {
-        // The binding sets the visibility through the element, not through setVisible
+        // The binding sets the visibility through the element, not through setVisible.
         return super.bindVisible(visibleSignal).onChange(context -> {
             if (stepper != null) {
                 stepper.onStepVisibilityChanged(this);

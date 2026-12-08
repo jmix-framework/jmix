@@ -343,6 +343,26 @@ class StepperTest extends FlowuiTestSpecification {
         view.wizard.selectedStep.is(view.addressStep)
     }
 
+    def "Reset selects the first visible step and makes the reached steps unavailable again"() {
+        given: "The user reached the last step and went back to the address step"
+        reachStep(view.confirmStep)
+        clickHeader(view.addressStep)
+        events.clear()
+
+        expect:
+        view.wizard.furthestReachedStep.is(view.confirmStep)
+
+        when:
+        view.wizard.reset()
+
+        then: "The first step is selected without a check, and only it is reached"
+        view.wizard.selectedStep.is(view.accountStep)
+        view.wizard.furthestReachedStep.is(view.accountStep)
+        view.addressStep.state == StepperStep.State.UNAVAILABLE
+        view.confirmStep.state == StepperStep.State.UNAVAILABLE
+        events == ["change:addressStep>accountStep:false"]
+    }
+
     def "A backward header click reports that it came from the client"() {
         given:
         reachAddressStep()

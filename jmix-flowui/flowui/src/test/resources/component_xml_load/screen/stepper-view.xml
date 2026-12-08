@@ -23,7 +23,8 @@
                  classNames="cssClassName1, cssClassName2"
                  width="30em"
                  height="20em">
-            <step id="firstStep" label="First" description="First description" icon="USER">
+            <step id="firstStep" label="First" description="First description" icon="USER"
+                  classNames="paymentStep, wideStep">
                 <vbox id="firstContent"/>
             </step>
             <step id="hiddenStep" label="Hidden" visible="false">

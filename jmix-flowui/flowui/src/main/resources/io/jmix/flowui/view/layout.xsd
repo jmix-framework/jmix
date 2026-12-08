@@ -4765,6 +4765,7 @@
         <xs:attributeGroup ref="hasId"/>
         <xs:attributeGroup ref="hasLabel"/>
         <xs:attributeGroup ref="hasIcon"/>
+        <xs:attributeGroup ref="hasClassNames"/>
     </xs:complexType>
 
     <!-- Select-->

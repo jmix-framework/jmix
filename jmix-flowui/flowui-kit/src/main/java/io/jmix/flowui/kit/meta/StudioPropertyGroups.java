@@ -2883,7 +2883,7 @@ public final class StudioPropertyGroups {
     }
 
     @StudioPropertyGroup
-    public interface StepComponent extends IdAndVisible, Label, Description, Icon, Css {
+    public interface StepComponent extends IdAndVisible, Label, Description, Icon, ClassNamesAndCss {
     }
 
     @StudioPropertyGroup

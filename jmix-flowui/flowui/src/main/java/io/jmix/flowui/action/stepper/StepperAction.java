@@ -22,11 +22,9 @@ import io.jmix.flowui.action.SecuredBaseAction;
 import io.jmix.flowui.action.TargetAction;
 import io.jmix.flowui.component.stepper.Stepper;
 import io.jmix.flowui.kit.action.ActionPerformedEvent;
-import io.jmix.flowui.kit.component.stepper.StepperStep;
 import io.micrometer.observation.Observation;
 import org.jspecify.annotations.Nullable;
 
-import java.util.List;
 import java.util.Objects;
 
 /**
@@ -89,35 +87,18 @@ public abstract class StepperAction<A extends StepperAction<A>> extends SecuredB
      * @return {@code true} if the selected step is the first visible step of the target
      */
     protected boolean isFirstStepSelected() {
-        if (target == null || target.getSelectedStep() == null) {
-            return false;
-        }
-
-        for (StepperStep step : target.getSteps()) {
-            if (step.isVisible()) {
-                return step == target.getSelectedStep();
-            }
-        }
-
-        return false;
+        return target != null
+                && target.getSelectedStep() != null
+                && target.getSelectedStep() == target.getFirstVisibleStep();
     }
 
     /**
      * @return {@code true} if the selected step is the last visible step of the target
      */
     protected boolean isLastStepSelected() {
-        if (target == null || target.getSelectedStep() == null) {
-            return false;
-        }
-
-        List<StepperStep> steps = target.getSteps();
-        for (int i = steps.size() - 1; i >= 0; i--) {
-            if (steps.get(i).isVisible()) {
-                return steps.get(i) == target.getSelectedStep();
-            }
-        }
-
-        return false;
+        return target != null
+                && target.getSelectedStep() != null
+                && target.getSelectedStep() == target.getLastVisibleStep();
     }
 
     protected void checkTarget() {

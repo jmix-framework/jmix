@@ -55,6 +55,7 @@ class StepperXmlLoadTest extends FlowuiTestSpecification {
             label == "First"
             description == "First description"
             icon != null
+            classNames.containsAll(["paymentStep", "wideStep"])
             content != null
             content.is(view.firstContent)
         }

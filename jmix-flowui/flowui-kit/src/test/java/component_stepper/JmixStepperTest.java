@@ -247,6 +247,17 @@ class JmixStepperTest {
         assertThrows(IllegalArgumentException.class, () -> new TestStepper().add(a));
     }
 
+    @Test
+    void visibleStepNeighbours_ofAStepOfAnotherStepper_areNull() {
+        TestStepper stepper = new TestStepper();
+        stepper.add(step("a"));
+
+        StepperStep foreign = step("foreign");
+
+        assertNull(stepper.getNextVisibleStep(foreign));
+        assertNull(stepper.getPreviousVisibleStep(foreign));
+    }
+
     private static StepperStep step(String id) {
         StepperStep step = new StepperStep();
         step.setId(id);

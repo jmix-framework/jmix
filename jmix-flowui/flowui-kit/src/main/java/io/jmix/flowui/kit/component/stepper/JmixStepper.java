@@ -146,6 +146,79 @@ public class JmixStepper extends Component implements HasSize, HasStyle, HasThem
     }
 
     /**
+     * Returns the furthest step selected so far: the steps up to it show as completed or visited, the steps after
+     * it as unavailable.
+     *
+     * @return the furthest reached step, or {@code null} if no step has been selected
+     */
+    @Nullable
+    public StepperStep getFurthestReachedStep() {
+        return furthestReachedStep;
+    }
+
+    /**
+     * @return the first visible step, or {@code null} if no step is visible
+     */
+    @Nullable
+    public StepperStep getFirstVisibleStep() {
+        return steps.stream()
+                .filter(Component::isVisible)
+                .findFirst()
+                .orElse(null);
+    }
+
+    /**
+     * @return the last visible step, or {@code null} if no step is visible
+     */
+    @Nullable
+    public StepperStep getLastVisibleStep() {
+        for (int i = steps.size() - 1; i >= 0; i--) {
+            if (steps.get(i).isVisible()) {
+                return steps.get(i);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param step a step of this stepper
+     * @return the nearest visible step after the given one, or {@code null} if there is none or the step is not
+     * added to this stepper
+     */
+    @Nullable
+    public StepperStep getNextVisibleStep(StepperStep step) {
+        int index = steps.indexOf(step);
+        if (index < 0) {
+            return null;
+        }
+
+        for (int i = index + 1; i < steps.size(); i++) {
+            if (steps.get(i).isVisible()) {
+                return steps.get(i);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param step a step of this stepper
+     * @return the nearest visible step before the given one, or {@code null} if there is none or the step is not
+     * added to this stepper
+     */
+    @Nullable
+    public StepperStep getPreviousVisibleStep(StepperStep step) {
+        for (int i = steps.indexOf(step) - 1; i >= 0; i--) {
+            if (steps.get(i).isVisible()) {
+                return steps.get(i);
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * @return the orientation of the header
      */
     public Orientation getOrientation() {
@@ -230,14 +303,14 @@ public class JmixStepper extends Component implements HasSize, HasStyle, HasThem
      */
     protected void onSelectedStepChanged(@Nullable StepperStep fromStep, @Nullable StepperStep toStep,
                                          boolean fromClient) {
-        // No events on this level
+        // No events on this level.
     }
 
     protected void onStepVisibilityChanged(StepperStep step) {
         if (step == selectedStep && !step.isVisible()) {
             setSelectedStepInternal(findReplacementStep(step), false);
         } else if (selectedStep == null && step.isVisible()) {
-            setSelectedStepInternal(findFirstVisibleStep(), false);
+            setSelectedStepInternal(getFirstVisibleStep(), false);
         } else {
             updateStepStates();
         }
@@ -255,7 +328,7 @@ public class JmixStepper extends Component implements HasSize, HasStyle, HasThem
      * @param event the click event
      */
     protected void onStepClick(StepClickEvent event) {
-        // No navigation rules on this level
+        // No navigation rules on this level.
     }
 
     protected void attachStepElement(StepperStep step, int index) {
@@ -300,7 +373,7 @@ public class JmixStepper extends Component implements HasSize, HasStyle, HasThem
                 contentElement.setEnabled(true);
             } else {
                 contentElement.setAttribute("slot", INACTIVE_CONTENT_SLOT);
-                // Can't use setEnabled(false): it would also mark the elements as disabled in the DOM
+                // Can't use setEnabled(false): it would also mark the elements as disabled in the DOM.
                 contentElement.getNode().setEnabled(false);
             }
         }
@@ -313,7 +386,7 @@ public class JmixStepper extends Component implements HasSize, HasStyle, HasThem
     protected void updateStepStates() {
         int selectedIndex = selectedStep != null ? steps.indexOf(selectedStep) : -1;
         int furthestIndex = furthestReachedStep != null ? steps.indexOf(furthestReachedStep) : -1;
-        StepperStep lastVisibleStep = findLastVisibleStep();
+        StepperStep lastVisibleStep = getLastVisibleStep();
 
         int number = 0;
         for (int i = 0; i < steps.size(); i++) {
@@ -358,50 +431,9 @@ public class JmixStepper extends Component implements HasSize, HasStyle, HasThem
     }
 
     @Nullable
-    protected StepperStep findFirstVisibleStep() {
-        return steps.stream()
-                .filter(Component::isVisible)
-                .findFirst()
-                .orElse(null);
-    }
-
-    @Nullable
-    protected StepperStep findLastVisibleStep() {
-        for (int i = steps.size() - 1; i >= 0; i--) {
-            if (steps.get(i).isVisible()) {
-                return steps.get(i);
-            }
-        }
-
-        return null;
-    }
-
-    @Nullable
-    protected StepperStep findNextVisibleStep(StepperStep step) {
-        for (int i = steps.indexOf(step) + 1; i < steps.size(); i++) {
-            if (steps.get(i).isVisible()) {
-                return steps.get(i);
-            }
-        }
-
-        return null;
-    }
-
-    @Nullable
-    protected StepperStep findPreviousVisibleStep(StepperStep step) {
-        for (int i = steps.indexOf(step) - 1; i >= 0; i--) {
-            if (steps.get(i).isVisible()) {
-                return steps.get(i);
-            }
-        }
-
-        return null;
-    }
-
-    @Nullable
     protected StepperStep findReplacementStep(StepperStep step) {
-        StepperStep previous = findPreviousVisibleStep(step);
-        return previous != null ? previous : findNextVisibleStep(step);
+        StepperStep previous = getPreviousVisibleStep(step);
+        return previous != null ? previous : getNextVisibleStep(step);
     }
 
     /**

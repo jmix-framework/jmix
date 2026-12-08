@@ -37,7 +37,7 @@ import {stepStyles} from './styles/jmix-step-base-styles.js';
  * Parts: `button`, `indicator`, `number`, `checkmark`, `text`, `label`, `description`, `state-text`, `connector`.
  *
  * State attributes: `state` (`current`, `completed`, `visited`, `unavailable`), `last`, `orientation`,
- * `collapsed`, `has-icon`.
+ * `collapsed`, `has-icon`, and `disabled`, which Flow sets when the stepper or a container of it is disabled.
  */
 class JmixStep extends ThemableMixin(DirMixin(PolylitMixin(LumoInjectionMixin(LitElement)))) {
 
@@ -87,6 +87,10 @@ class JmixStep extends ThemableMixin(DirMixin(PolylitMixin(LumoInjectionMixin(Li
                 value: false,
                 reflectToAttribute: true
             },
+            disabled: {
+                type: Boolean,
+                value: false
+            },
             _hasIcon: {
                 type: Boolean,
                 value: false
@@ -122,9 +126,9 @@ class JmixStep extends ThemableMixin(DirMixin(PolylitMixin(LumoInjectionMixin(Li
         const labelledBy = ['label', this.stateText ? 'state-text' : ''].filter((id) => id).join(' ');
         return html`
             <div part="button" role="button"
-                 tabindex="${this.tabbable ? 0 : -1}"
+                 tabindex="${this.tabbable && !this.disabled ? 0 : -1}"
                  aria-current="${current ? 'step' : 'false'}"
-                 aria-disabled="${this.state === 'unavailable' ? 'true' : 'false'}"
+                 aria-disabled="${this.disabled || this.state === 'unavailable' ? 'true' : 'false'}"
                  aria-label="${this.label || this.description ? nothing : this.__getFallbackLabel()}"
                  aria-labelledby="${described ? labelledBy : nothing}"
                  aria-describedby="${described ? 'description' : nothing}">

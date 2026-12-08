@@ -50,6 +50,9 @@ public class StepperLoader extends AbstractContainerLoader<Stepper> {
         for (Element stepElement : element.elements("step")) {
             ComponentLoader<?> stepLoader = layoutLoader.createComponentLoader(stepElement);
             stepLoader.initComponent();
+            // Added before it is loaded, as other containers add their children: inside a fragment, the step
+            // content finds its components by id only once it is attached to the fragment.
+            resultComponent.add((StepperStep) stepLoader.getResultComponent());
             pendingLoadComponents.add(stepLoader);
         }
     }
@@ -66,16 +69,6 @@ public class StepperLoader extends AbstractContainerLoader<Stepper> {
 
         getActionLoaderSupport().loadActions(resultComponent, element);
         loadSubComponents();
-    }
-
-    @Override
-    protected void loadSubComponents() {
-        for (ComponentLoader<?> stepLoader : pendingLoadComponents) {
-            stepLoader.loadComponent();
-            resultComponent.add((StepperStep) stepLoader.getResultComponent());
-        }
-
-        pendingLoadComponents.clear();
     }
 
     protected ActionLoaderSupport getActionLoaderSupport() {

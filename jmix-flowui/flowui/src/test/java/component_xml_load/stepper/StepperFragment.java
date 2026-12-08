@@ -18,6 +18,7 @@ package component_xml_load.stepper;
 
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import io.jmix.flowui.component.stepper.Stepper;
+import io.jmix.flowui.component.textfield.TypedTextField;
 import io.jmix.flowui.fragment.Fragment;
 import io.jmix.flowui.fragment.FragmentDescriptor;
 import io.jmix.flowui.kit.component.stepper.StepperStep;
@@ -32,4 +33,6 @@ public class StepperFragment extends Fragment<VerticalLayout> {
     public StepperStep fragmentStep;
     @ViewComponent
     public VerticalLayout fragmentStepContent;
+    @ViewComponent
+    public TypedTextField<String> fragmentStepField;
 }

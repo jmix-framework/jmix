@@ -17,6 +17,7 @@
 package io.jmix.flowui.action.stepper;
 
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.shared.Registration;
 import io.jmix.flowui.action.ExecutableAction;
 import io.jmix.flowui.action.SecuredBaseAction;
 import io.jmix.flowui.action.TargetAction;
@@ -29,6 +30,10 @@ import java.util.Objects;
 
 /**
  * Base class of the actions that drive a {@link Stepper}.
+ * <p>
+ * The action refreshes its state when the selected step of its target changes. The stepper also refreshes the
+ * actions added to it when a step is shown, hidden, added or removed; an action that is only bound to the stepper
+ * as its target follows such a change with the next change of the selected step.
  *
  * @param <A> type of the action
  */
@@ -36,6 +41,7 @@ public abstract class StepperAction<A extends StepperAction<A>> extends SecuredB
         implements TargetAction<Stepper>, ExecutableAction {
 
     protected Stepper target;
+    protected Registration stepChangeListenerRegistration;
 
     public StepperAction(String id) {
         super(id);
@@ -52,6 +58,7 @@ public abstract class StepperAction<A extends StepperAction<A>> extends SecuredB
         if (!Objects.equals(this.target, target)) {
             this.target = target;
 
+            attachStepChangeListener();
             refreshState();
         }
     }
@@ -59,6 +66,21 @@ public abstract class StepperAction<A extends StepperAction<A>> extends SecuredB
     public A withTarget(@Nullable Stepper target) {
         setTarget(target);
         return self();
+    }
+
+    protected void attachStepChangeListener() {
+        if (stepChangeListenerRegistration != null) {
+            stepChangeListenerRegistration.remove();
+            stepChangeListenerRegistration = null;
+        }
+
+        if (target != null) {
+            stepChangeListenerRegistration = target.addStepChangeListener(this::onStepChange);
+        }
+    }
+
+    protected void onStepChange(Stepper.StepChangeEvent event) {
+        refreshState();
     }
 
     /**

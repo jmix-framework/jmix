@@ -374,7 +374,12 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
         }
 
         OperationResult preventedResult = event.stepCompleteResult;
-        return preventedResult != null ? preventedResult : goOnFromStep.get();
+        if (preventedResult == null) {
+            return goOnFromStep.get();
+        }
+
+        event.postponed = true;
+        return preventedResult;
     }
 
     protected boolean validateStep(StepperStep step) {
@@ -522,6 +527,8 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
 
         @Nullable
         protected OperationResult stepCompleteResult;
+        // Set by the stepper when it returns the prevented result: the listeners have returned without errors.
+        protected boolean postponed = false;
         protected boolean resumed = false;
 
         /**
@@ -554,13 +561,23 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
          * Adds errors found by a custom check, as {@link io.jmix.flowui.view.StandardDetailView.ValidationEvent}
          * does for a detail view. The step is not completed: the stepper shows the errors and focuses the first
          * invalid component, as for a failed field check, and the operation fails at once, whether or not the
-         * completion is also prevented.
+         * completion is also prevented. Errors added after the listener has returned, while the prevented
+         * operation waits, for example from a dialog, end it as soon as they are added, so a later
+         * {@link #resume()} does nothing.
          *
          * @param errors the errors to add
          */
         public void addErrors(ValidationErrors errors) {
             Preconditions.checkNotNullArgument(errors);
             this.errors.addAll(errors);
+
+            // Errors added by a listener are handled by the stepper once the listeners have returned.
+            if (postponed && !resumed && !this.errors.isEmpty()
+                    && stepCompleteResult instanceof UnknownOperationResult unknownResult) {
+                resumed = true;
+                getSource().handleValidationErrors(this.errors);
+                unknownResult.resume(OperationResult.fail());
+            }
         }
 
         /**
@@ -593,7 +610,7 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
          * Completes the step after all, without checking it again, and goes on with the operation that was
          * prevented: selects the next step, runs the rest of a forward jump, or finishes. If the step is no longer
          * selected, nothing changes and the operation fails. Does nothing if the completion was prevented with a
-         * result, if a listener added errors, or if the event was already resumed. Call it after the listener has
+         * result, if errors were added, or if the event was already resumed. Call it after the listener has
          * returned, for example from a dialog.
          */
         public void resume() {
@@ -605,7 +622,7 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
 
         /**
          * Ends the prevented operation with the given result. The user stays on the step. Does nothing if the
-         * completion was prevented with a result, or if the event was already resumed.
+         * completion was prevented with a result, if errors were added, or if the event was already resumed.
          *
          * @param result the result of the operation, for example {@link OperationResult#fail()}
          */

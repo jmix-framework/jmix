@@ -92,4 +92,12 @@ class StepperXmlLoadTest extends FlowuiTestSpecification {
         and: "The stepper finds its own component by the fragment id"
         fragment.fragmentStepper.findOwnComponent("fragmentStepContent").orElse(null).is(fragment.fragmentStepContent)
     }
+
+    def "A layout inside a step of a fragment expands a component found by its fragment id"() {
+        when: "Open a view hosting a fragment whose step content expands its field"
+        def fragment = navigateToView(StepperFragmentView).stepperFragment
+
+        then: "The field is expanded"
+        fragment.fragmentStepContent.getFlexGrow(fragment.fragmentStepField) == 1
+    }
 }

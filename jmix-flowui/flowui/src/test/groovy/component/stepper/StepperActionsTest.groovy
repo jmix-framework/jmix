@@ -18,11 +18,17 @@ package component.stepper
 
 import com.vaadin.flow.component.icon.FontIcon
 import component.stepper.view.StepperTestView
+import io.jmix.flowui.Actions
+import io.jmix.flowui.action.stepper.StepperFinishAction
+import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import test_support.spec.FlowuiTestSpecification
 
 @SpringBootTest
 class StepperActionsTest extends FlowuiTestSpecification {
+
+    @Autowired
+    Actions actions
 
     StepperTestView view
 
@@ -46,6 +52,21 @@ class StepperActionsTest extends FlowuiTestSpecification {
         view.wizard.getAction("backAction").enabled
         !view.wizard.getAction("nextAction").visible
         view.wizard.getAction("finishAction").visible
+    }
+
+    def "An action bound to the stepper only as its target follows the selected step"() {
+        given: "A Finish action that is not added to the stepper"
+        def finishAction = (actions.create(StepperFinishAction.ID) as StepperFinishAction).withTarget(view.wizard)
+
+        expect: "On the first step"
+        !finishAction.visible
+
+        when: "On the last step"
+        view.nameField.value = "Alice"
+        view.wizard.setSelectedStep(view.confirmStep)
+
+        then:
+        finishAction.visible
     }
 
     def "Hiding the step after the current one makes the current step the last"() {

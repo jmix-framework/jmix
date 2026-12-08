@@ -114,7 +114,11 @@ public class StepperStep extends Component implements HasStyle {
     }
 
     /**
-     * Sets the content component of the step.
+     * Sets the content component of the step. As a tab sheet does for the content of its tabs, the stepper manages
+     * whether the content is enabled: it disables the content while the step is not current and enables it when
+     * the step becomes current. Disable the components inside the content instead of the content itself, and do
+     * not bind its enabled state to a signal: selecting the step then fails. Content taken from a step that is not
+     * current, by this method or by removing the step, stays disabled.
      *
      * @param content the content component, or {@code null} for a step without content
      */

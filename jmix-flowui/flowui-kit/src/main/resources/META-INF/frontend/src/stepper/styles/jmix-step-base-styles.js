@@ -71,6 +71,17 @@ export const stepStyles = css`
         color: var(--vaadin-text-color-disabled);
     }
 
+    /* A disabled step keeps its state, drawn in the disabled color */
+    :host([disabled]) {
+        --_accent-color: var(--vaadin-text-color-disabled);
+        --_completed-success-color: var(--vaadin-text-color-disabled);
+    }
+
+    :host([disabled]) [part='button'] {
+        color: var(--vaadin-text-color-disabled);
+        pointer-events: none;
+    }
+
     /* Inside the button: the horizontal header clips what sticks out of it */
     [part='button']:focus-visible {
         outline: var(--vaadin-focus-ring-width, 2px) solid var(--vaadin-focus-ring-color, currentColor);
@@ -179,7 +190,8 @@ export const stepStyles = css`
         color: var(--vaadin-text-color-secondary);
     }
 
-    :host([state='unavailable']) [part='description'] {
+    :host([state='unavailable']) [part='description'],
+    :host([disabled]) [part='description'] {
         color: inherit;
     }
 
@@ -256,14 +268,16 @@ export const stepStyles = css`
         }
 
         :host([state='current']) [part='indicator'],
-        :host([state='completed']) [part='indicator'] {
+        :host([state='completed']) [part='indicator'],
+        :host([theme~='completed-success'][state='completed']) [part='indicator'] {
             /* Otherwise a Canvas backplate behind the number hides it */
             forced-color-adjust: none;
             background: Highlight;
             color: HighlightText;
         }
 
-        :host([has-icon][state='completed']) [part='indicator']::before {
+        :host([has-icon][state='completed']) [part='indicator']::before,
+        :host([theme~='completed-success'][has-icon][state='completed']) [part='indicator']::before {
             border-color: Canvas;
             background: Highlight;
         }
@@ -272,12 +286,28 @@ export const stepStyles = css`
             background: HighlightText;
         }
 
-        :host([state='unavailable']) [part='button'] {
+        :host([state='unavailable']) [part='button'],
+        :host([disabled]) [part='button'] {
             color: GrayText;
         }
 
-        :host([state='unavailable']) [part='indicator'] {
+        :host([state='unavailable']) [part='indicator'],
+        :host([disabled]) [part='indicator'] {
             border-color: GrayText;
+        }
+
+        :host([disabled][state='current']) [part='indicator'],
+        :host([disabled][state='completed']) [part='indicator'] {
+            background: GrayText;
+            color: Canvas;
+        }
+
+        :host([disabled][has-icon][state='completed']) [part='indicator']::before {
+            background: GrayText;
+        }
+
+        :host([disabled][has-icon][state='completed']) [part='indicator']::after {
+            background: Canvas;
         }
 
         [part='connector'],

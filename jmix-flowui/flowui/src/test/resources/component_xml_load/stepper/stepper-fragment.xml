@@ -19,7 +19,9 @@
         <vbox>
             <stepper id="fragmentStepper">
                 <step id="fragmentStep" label="Fragment step">
-                    <vbox id="fragmentStepContent"/>
+                    <vbox id="fragmentStepContent" expand="fragmentStepField">
+                        <textField id="fragmentStepField"/>
+                    </vbox>
                 </step>
             </stepper>
         </vbox>

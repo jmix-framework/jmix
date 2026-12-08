@@ -121,6 +121,50 @@ class StepperTest extends FlowuiTestSpecification {
         view.wizard.selectedStep.is(view.accountStep)
     }
 
+    def "Errors added while the completion is postponed fail the operation at once and are shown"() {
+        given: "A listener postpones the completion, for example to run a check in a dialog"
+        view.nameField.value = "Alice"
+        postponeCompletionOf(view.accountStep)
+        def outcome = outcomeOf(view.wizard.next())
+
+        when: "The check finds the name taken after the listener has returned"
+        def errors = new ValidationErrors()
+        errors.add(view.nameField, "The name is taken")
+        postponed.addErrors(errors)
+
+        then: "The errors are shown, and the operation fails without a resume"
+        view.wizard.selectedStep.is(view.accountStep)
+        outcome == ["fail"]
+        openedNotifications().size() == 1
+        openedNotifications()[0].message.contains("The name is taken")
+
+        when: "The dialog handler adds more errors and resumes the event"
+        postponed.addErrors(errors)
+        postponed.resume()
+
+        then: "Nothing changes"
+        view.wizard.selectedStep.is(view.accountStep)
+        events == ["complete:accountStep>addressStep"]
+        outcome == ["fail"]
+        openedNotifications().size() == 1
+    }
+
+    def "A check that finds no errors while the completion is postponed lets the event be resumed"() {
+        given:
+        view.nameField.value = "Alice"
+        postponeCompletionOf(view.accountStep)
+        def outcome = outcomeOf(view.wizard.next())
+
+        when: "The dialog handler adds what its check found, nothing, and resumes the event"
+        postponed.addErrors(new ValidationErrors())
+        postponed.resume()
+
+        then: "The step is completed"
+        view.wizard.selectedStep.is(view.addressStep)
+        outcome == ["success"]
+        openedNotifications().isEmpty()
+    }
+
     def "Next checks a step whose content is a single field"() {
         given: "The address step is current and its only field is required and empty"
         reachAddressStep()

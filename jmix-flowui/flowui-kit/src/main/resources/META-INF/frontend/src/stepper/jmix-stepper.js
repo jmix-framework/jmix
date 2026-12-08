@@ -43,8 +43,11 @@ import './jmix-step.js';
  * step into view when the stepper is lower than its steps.
  *
  * When another step becomes current, a screen reader learns it: a focused step header is read as it is; when the
- * focus is lost — the Next button hides on the last step — the current step gets the focus; otherwise the component
- * announces `announcementTemplate`, set by the server, with `{number}`, `{count}` and `{label}` filled in.
+ * change hides the focused element — the Next button hides on the last step — the current step gets the focus;
+ * otherwise the component announces `announcementTemplate`, set by the server, with `{number}`, `{count}` and
+ * `{label}` filled in. A change made while nothing has the focus leaves the focus where it is.
+ *
+ * The steps of a disabled stepper, which Flow marks with the `disabled` attribute, ignore clicks and keys.
  *
  * `accessibleName` names the list of steps; `accessibleNameRef` is the id of an element whose text names it.
  *
@@ -102,6 +105,7 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
 
         this.__stepObserver = new MutationObserver((records) => this.__onStepMutations(records));
         this.__contentObserver = new ResizeObserver(() => this.__updateContentTabStop());
+        this.__onDocumentFocusOut = this.__onDocumentFocusOut.bind(this);
         this.addEventListener('jmix-step-text-changed', (event) => {
             // A step of a nested stepper is not one of this header's steps
             if (event.target.parentElement === this) {
@@ -150,6 +154,8 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
         }
         this.__stepObserver.disconnect();
         this.__contentObserver.disconnect();
+        document.removeEventListener('focusout', this.__onDocumentFocusOut, true);
+        this.__focusLoss = undefined;
     }
 
     connectedCallback() {
@@ -163,6 +169,7 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
         }
         this.__observeSteps();
         this.__observeContent();
+        document.addEventListener('focusout', this.__onDocumentFocusOut, true);
     }
 
     /** @private */
@@ -291,6 +298,9 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
      * @private
      */
     __onCurrentStepChange() {
+        const focusLost = !!this.__focusLoss;
+        this.__focusLoss = undefined;
+
         const current = this.__getSteps().find((step) => !step.hidden && step.state === 'current');
         const previous = this.__currentStep;
         this.__currentStep = current;
@@ -298,18 +308,43 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
             return;
         }
 
-        if (this.__getSteps().some((step) => step.matches(':focus-within'))) {
+        if (this.__getSteps().some((step) => !step.hidden && step.matches(':focus-within'))) {
             // The screen reader reads the focused step header itself
             return;
         }
 
-        if (!document.activeElement || document.activeElement === document.body) {
-            // The focused button is gone, e.g. Next hides on the last step
+        if (focusLost) {
+            // The update that changed the step hid the focused element, e.g. Next on the last step
             current.focus();
             return;
         }
 
         this.__announce(current);
+    }
+
+    /**
+     * Remembers that an element lost the focus to nothing because the page hid, disabled or removed it, for the step
+     * change that the same update brings. The memory ends with the next frame; a focus that the user moves away, and
+     * a change made while nothing has the focus, leave the focus where it is.
+     * @private
+     */
+    __onDocumentFocusOut(event) {
+        if (event.relatedTarget || this.__canHoldFocus(event.target)) {
+            return;
+        }
+
+        const loss = {};
+        this.__focusLoss = loss;
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            if (this.__focusLoss === loss) {
+                this.__focusLoss = undefined;
+            }
+        }));
+    }
+
+    /** @private */
+    __canHoldFocus(element) {
+        return element.isConnected && !element.hasAttribute('disabled') && element.getClientRects().length > 0;
     }
 
     /** @private */
@@ -319,11 +354,12 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
         }
 
         const label = step.label || step.description || '';
-        const count = this.__getSteps().filter((s) => !s.hidden).length;
-        const text = label
-            ? this.announcementTemplate.replace('{label}', label)
+        const values = {number: step.number, count: this.__getSteps().filter((s) => !s.hidden).length, label};
+        const template = label
+            ? this.announcementTemplate
             : this.announcementTemplate.replace(/[\s:,–-]*\{label\}/, '');
-        announce(text.replace('{number}', step.number).replace('{count}', count));
+        // One pass with a function: the label goes in as it is, its $ patterns and braces are not replaced
+        announce(template.replace(/\{(number|count|label)\}/g, (placeholder, name) => values[name]));
     }
 
     /**
@@ -463,7 +499,7 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
         }
 
         event.preventDefault();
-        const focusable = this.__getSteps().filter((s) => !s.hidden && s.state !== 'unavailable');
+        const focusable = this.__getSteps().filter((s) => !s.hidden && !s.disabled && s.state !== 'unavailable');
         const index = focusable.indexOf(step);
         if (index >= 0) {
             focusable[(index + delta + focusable.length) % focusable.length].focus();
@@ -485,7 +521,7 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
 
     /** @private */
     __requestStep(step) {
-        if (step.hidden || (step.state !== 'completed' && step.state !== 'visited')) {
+        if (step.hidden || step.disabled || (step.state !== 'completed' && step.state !== 'visited')) {
             return;
         }
         this.dispatchEvent(new CustomEvent('jmix-stepper-step-click', {

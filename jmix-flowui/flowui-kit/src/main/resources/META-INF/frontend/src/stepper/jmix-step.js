@@ -37,7 +37,7 @@ import {stepStyles} from './styles/jmix-step-base-styles.js';
  * Parts: `button`, `indicator`, `number`, `checkmark`, `text`, `label`, `description`, `state-text`, `connector`.
  *
  * State attributes: `state` (`current`, `completed`, `visited`, `unavailable`), `last`, `orientation`,
- * `collapsed`.
+ * `collapsed`, `has-icon`.
  */
 class JmixStep extends ThemableMixin(DirMixin(PolylitMixin(LumoInjectionMixin(LitElement)))) {
 
@@ -177,6 +177,7 @@ class JmixStep extends ThemableMixin(DirMixin(PolylitMixin(LumoInjectionMixin(Li
     /** @private */
     __onIconSlotChange(event) {
         this._hasIcon = event.target.assignedNodes({flatten: true}).length > 0;
+        this.toggleAttribute('has-icon', this._hasIcon);
     }
 }
 

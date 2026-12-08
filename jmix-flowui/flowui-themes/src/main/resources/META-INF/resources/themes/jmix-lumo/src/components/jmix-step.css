@@ -119,6 +119,39 @@
         height: 1em;
     }
 
+    /* A completed step keeps its icon, with a small check mark in the corner, so it does not look current */
+    :host([has-icon][state='completed']) [part='indicator'] {
+        position: relative;
+    }
+
+    :host([has-icon][state='completed']) [part='indicator']::before {
+        content: '';
+        position: absolute;
+        inset-inline-end: -0.35em;
+        bottom: -0.35em;
+        box-sizing: border-box;
+        width: 1.15em;
+        height: 1.15em;
+        border: 2px solid var(--vaadin-background-color);
+        border-radius: 50%;
+        background: var(--_accent-color);
+    }
+
+    :host([theme~='completed-success'][has-icon][state='completed']) [part='indicator']::before {
+        background: var(--_completed-success-color);
+    }
+
+    :host([has-icon][state='completed']) [part='indicator']::after {
+        content: '';
+        position: absolute;
+        inset-inline-end: -0.13em;
+        bottom: -0.13em;
+        width: 0.7em;
+        height: 0.7em;
+        background: var(--_accent-contrast-color);
+        mask: var(--_vaadin-icon-checkmark) 50% / 100% no-repeat;
+    }
+
     /* The first line of the text is centered on the indicator */
     [part='text'] {
         display: flex;
@@ -230,6 +263,15 @@
             forced-color-adjust: none;
             background: Highlight;
             color: HighlightText;
+        }
+
+        :host([has-icon][state='completed']) [part='indicator']::before {
+            border-color: Canvas;
+            background: Highlight;
+        }
+
+        :host([has-icon][state='completed']) [part='indicator']::after {
+            background: HighlightText;
         }
 
         :host([state='unavailable']) [part='button'] {

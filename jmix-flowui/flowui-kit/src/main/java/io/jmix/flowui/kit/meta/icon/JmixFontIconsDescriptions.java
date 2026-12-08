@@ -126,6 +126,10 @@ interface JmixFontIconsDescriptions {
     @JmixFontIconDescription(jmixIcon = JmixFontIcon.NOTIFICATIONS_INDICATOR, vaadinIconRef = VaadinIcon.BELL)
     @JmixFontIconDescription(jmixIcon = JmixFontIcon.NOTIFICATIONS_INDICATOR_REFRESH, vaadinIconRef = VaadinIcon.REFRESH)
 
+    @JmixFontIconDescription(jmixIcon = JmixFontIcon.STEPPER_BACK_ACTION, vaadinIconRef = VaadinIcon.ARROW_LEFT)
+    @JmixFontIconDescription(jmixIcon = JmixFontIcon.STEPPER_NEXT_ACTION, vaadinIconRef = VaadinIcon.ARROW_RIGHT)
+    @JmixFontIconDescription(jmixIcon = JmixFontIcon.STEPPER_FINISH_ACTION, vaadinIconRef = VaadinIcon.CHECK)
+
     @JmixFontIconDescription(jmixIcon = JmixFontIcon.COLUMNS_GROUPER_ITEM_ADD, lumoIconRef = LumoIcon.PLUS)
     @JmixFontIconDescription(jmixIcon = JmixFontIcon.COLUMNS_GROUPER_ITEM_REMOVE, lumoIconRef = LumoIcon.CROSS)
     void jmixFontIconsDescriptions();

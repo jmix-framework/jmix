@@ -261,10 +261,10 @@ interface StudioLayouts {
                                     <action id="finishAction" type="stepper_finish"/>
                                 </actions>
                                 <step id="firstStep" label="Step 1">
-                                    <vbox id="firstStepBox"/>
+                                    <vbox id="firstStepBox" padding="false"/>
                                 </step>
                                 <step id="secondStep" label="Step 2">
-                                    <vbox id="secondStepBox"/>
+                                    <vbox id="secondStepBox" padding="false"/>
                                 </step>
                             </stepper>
                             """,
@@ -304,7 +304,8 @@ interface StudioLayouts {
                             @ChildXmlElementInitializer(
                                     path = "firstStepBox", parentPath = "firstStep", qualifiedName = "vbox",
                                     attributeInitializers = {
-                                            @AttributeInitializer(qualifiedName = "id", attributeValue = "firstStepBox")
+                                            @AttributeInitializer(qualifiedName = "id", attributeValue = "firstStepBox"),
+                                            @AttributeInitializer(qualifiedName = "padding", attributeValue = "false")
                                     }),
                             @ChildXmlElementInitializer(
                                     path = "secondStep", qualifiedName = "step",
@@ -316,7 +317,8 @@ interface StudioLayouts {
                                     path = "secondStepBox", parentPath = "secondStep", qualifiedName = "vbox",
                                     attributeInitializers = {
                                             @AttributeInitializer(qualifiedName = "id",
-                                                    attributeValue = "secondStepBox")
+                                                    attributeValue = "secondStepBox"),
+                                            @AttributeInitializer(qualifiedName = "padding", attributeValue = "false")
                                     })
                     }))
     JmixStepper stepper();

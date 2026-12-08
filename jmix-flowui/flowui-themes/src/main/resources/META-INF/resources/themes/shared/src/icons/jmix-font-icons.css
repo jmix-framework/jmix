@@ -780,6 +780,10 @@ html {
     --jmix-font-icon-notifications-indicator: var(--jmix-font-icon-bell);
     --jmix-font-icon-notifications-indicator-refresh: var(--jmix-font-icon-refresh);
 
+    --jmix-font-icon-stepper-back-action: var(--jmix-font-icon-arrow-left);
+    --jmix-font-icon-stepper-next-action: var(--jmix-font-icon-arrow-right);
+    --jmix-font-icon-stepper-finish-action: var(--jmix-font-icon-check);
+
     --jmix-font-icon-columns-grouper-item-add: var(--lumo-icons-plus);
     --jmix-font-icon-columns-grouper-item-remove: var(--lumo-icons-cross);
 
@@ -1085,6 +1089,24 @@ html {
 
 .jmix-font-icon-notifications-indicator-refresh:before {
     content: var(--jmix-font-icon-notifications-indicator-refresh);
+}
+
+.jmix-font-icon-stepper-back-action:before {
+    content: var(--jmix-font-icon-stepper-back-action);
+}
+
+.jmix-font-icon-stepper-next-action:before {
+    content: var(--jmix-font-icon-stepper-next-action);
+}
+
+.jmix-font-icon-stepper-finish-action:before {
+    content: var(--jmix-font-icon-stepper-finish-action);
+}
+
+/* The arrows point the way the steps go, so they turn around right to left */
+vaadin-icon.jmix-font-icon-stepper-back-action[dir='rtl'],
+vaadin-icon.jmix-font-icon-stepper-next-action[dir='rtl'] {
+    rotate: 180deg;
 }
 
 .jmix-font-icon-columns-grouper-item-add:before {

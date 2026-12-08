@@ -18,6 +18,8 @@ package io.jmix.flowui.action.stepper;
 
 import io.jmix.core.Messages;
 import io.jmix.flowui.action.ActionType;
+import io.jmix.flowui.icon.Icons;
+import io.jmix.flowui.kit.icon.JmixFontIcon;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /**
@@ -40,6 +42,11 @@ public class StepperBackAction extends StepperAction<StepperBackAction> {
     @Autowired
     protected void setMessages(Messages messages) {
         this.text = messages.getMessage("actions.stepper.Back");
+    }
+
+    @Autowired
+    protected void setIcons(Icons icons) {
+        this.icon = icons.get(JmixFontIcon.STEPPER_BACK_ACTION);
     }
 
     @Override

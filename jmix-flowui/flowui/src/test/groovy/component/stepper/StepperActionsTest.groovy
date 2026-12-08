@@ -16,6 +16,7 @@
 
 package component.stepper
 
+import com.vaadin.flow.component.icon.FontIcon
 import component.stepper.view.StepperTestView
 import org.springframework.boot.test.context.SpringBootTest
 import test_support.spec.FlowuiTestSpecification
@@ -140,5 +141,17 @@ class StepperActionsTest extends FlowuiTestSpecification {
         view.wizard.getAction("backAction").text == "Back"
         view.wizard.getAction("nextAction").text == "Next"
         view.wizard.getAction("finishAction").text == "Finish"
+    }
+
+    def "Actions have default icons"() {
+        expect:
+        iconClassNames("backAction").contains("jmix-font-icon-stepper-back-action")
+        iconClassNames("nextAction").contains("jmix-font-icon-stepper-next-action")
+        iconClassNames("finishAction").contains("jmix-font-icon-stepper-finish-action")
+    }
+
+    List<String> iconClassNames(String actionId) {
+        def icon = view.wizard.getAction(actionId).icon
+        icon instanceof FontIcon ? (icon as FontIcon).iconClassNames.toList() : []
     }
 }

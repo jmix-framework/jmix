@@ -33,6 +33,7 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 import test_support.addon1.TestAddon1Configuration;
+import test_support.addon1.entity.Foo;
 import test_support.app.TestAppConfiguration;
 import test_support.app.entity.ExtFoo;
 import test_support.app.entity.Pet;
@@ -40,6 +41,7 @@ import test_support.app.entity.Pet;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
@@ -84,6 +86,24 @@ class MetadataGenerationAccessTest {
 
             assertNotSame(initialGeneration.getExtendedEntitiesState(), cloneResult.getExtendedEntitiesState());
             assertSame(cloneResult.getExtendedEntitiesState(), extendedEntities.getCurrentStateSnapshot());
+        } finally {
+            restore(initialGeneration);
+        }
+    }
+
+    @Test
+    void cloneSession_replacedEntity_keepsOriginalMetaClass() {
+        MetadataGeneration initialGeneration = generationManager.getCurrentGeneration();
+        MetadataSessionCloneSupport.SessionCloneResult cloneResult =
+                metadataSessionCloneSupport.cloneSession(initialGeneration);
+        try {
+            generationManager.publish(cloneResult.getSession(), cloneResult.getExtendedEntitiesState(), List.of());
+
+            MetaClass extFooMetaClass = metadata.getClass(ExtFoo.class);
+            MetaClass originalMetaClass = extendedEntities.getOriginalMetaClass(extFooMetaClass);
+            assertNotNull(originalMetaClass);
+            assertSame(Foo.class, originalMetaClass.getJavaClass());
+            assertEquals(List.of(originalMetaClass), extFooMetaClass.getAncestors());
         } finally {
             restore(initialGeneration);
         }

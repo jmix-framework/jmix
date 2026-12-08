@@ -67,6 +67,8 @@ public class MetadataSessionCloneSupport {
 
         SessionImpl targetSession = new SessionImpl();
         LinkedHashSet<MetaClass> sourceClasses = new LinkedHashSet<>(sourceSession.getClasses());
+        // Entities replaced with @ReplaceEntity are not in the session, but their extensions and the state refer to them.
+        sourceClasses.addAll(extendedEntitiesState.getReplacedMetaClasses().values());
         IdentityHashMap<MetaClass, MetaClass> metaClassMap = new IdentityHashMap<>();
         IdentityHashMap<MetaProperty, MetaProperty> metaPropertyMap = new IdentityHashMap<>();
 

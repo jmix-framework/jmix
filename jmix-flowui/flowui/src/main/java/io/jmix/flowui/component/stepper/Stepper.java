@@ -32,6 +32,7 @@ import io.jmix.flowui.kit.component.HasActions;
 import io.jmix.flowui.kit.component.HasSubParts;
 import io.jmix.flowui.kit.component.stepper.JmixStepper;
 import io.jmix.flowui.kit.component.stepper.StepperStep;
+import io.jmix.flowui.util.OperationResult;
 import io.jmix.flowui.view.ViewValidation;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -78,41 +79,54 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
 
     /**
      * Completes the current step and selects the next visible step. Does nothing on the last visible step.
+     *
+     * @return {@link OperationResult#success()} if the next step is selected; {@link OperationResult#fail()} if
+     * the current step failed its check, a {@link BeforeStepCompleteEvent} listener prevented its completion, or
+     * there is no next visible step
      */
-    public void next() {
-        nextInternal(false);
+    public OperationResult next() {
+        return nextInternal(false) ? OperationResult.success() : OperationResult.fail();
     }
 
     /**
      * Selects the previous visible step without a check. Does nothing on the first visible step.
+     *
+     * @return {@link OperationResult#success()} if the previous step is selected; {@link OperationResult#fail()}
+     * if there is no previous visible step
      */
-    public void back() {
+    public OperationResult back() {
         StepperStep current = getSelectedStep();
-        if (current == null) {
-            return;
+        StepperStep previous = current != null ? findPreviousVisibleStep(current) : null;
+        if (previous == null) {
+            return OperationResult.fail();
         }
 
-        StepperStep previous = findPreviousVisibleStep(current);
-        if (previous != null) {
-            setSelectedStepInternal(previous, false);
-        }
+        setSelectedStepInternal(previous, false);
+        return OperationResult.success();
     }
 
     /**
      * Completes the last visible step and fires {@link FinishEvent}. Called on an earlier step, first runs the
      * series of Next up to the last visible step, so the event fires only when every remaining step passes its
      * check.
+     *
+     * @return {@link OperationResult#success()} if {@link FinishEvent} is fired; {@link OperationResult#fail()}
+     * otherwise, for example when a step failed its check or a {@link BeforeStepCompleteEvent} listener prevented
+     * its completion
      */
-    public void finish() {
+    public OperationResult finish() {
         StepperStep last = findLastVisibleStep();
         if (last == null || getSelectedStep() == null || !moveForwardTo(last, false)) {
-            return;
+            return OperationResult.fail();
         }
 
         // A listener of the completion may have shown a step after the last one
-        if (completeStep(last, null, false) && findLastVisibleStep() == last) {
-            fireEvent(new FinishEvent(this, false));
+        if (!completeStep(last, null, false) || findLastVisibleStep() != last) {
+            return OperationResult.fail();
         }
+
+        fireEvent(new FinishEvent(this, false));
+        return OperationResult.success();
     }
 
     /**
@@ -299,13 +313,8 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
             return true;
         }
 
-        // validateUiComponents(Component) checks only the descendants, the content may be a single field;
-        // a fragment is no container for isContainer(), but getComponents() can walk it
         List<Component> components = new ArrayList<>();
-        components.add(content);
-        if (UiComponentUtils.isContainer(content) || content instanceof Fragment<?>) {
-            components.addAll(UiComponentUtils.getComponents(content));
-        }
+        collectComponents(content, components);
 
         ValidationErrors errors = viewValidation.validateUiComponents(components);
         if (errors.isEmpty()) {
@@ -316,6 +325,23 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
         viewValidation.focusProblemComponent(errors);
 
         return false;
+    }
+
+    /**
+     * Collects the component and everything inside it, the fragments at any depth included:
+     * {@link UiComponentUtils#getComponents(Component)} does not walk into a fragment nested in a layout.
+     *
+     * @param component  the component to start from: the content of a step may be a single field
+     * @param components the list to add the components to
+     */
+    protected void collectComponents(Component component, List<Component> components) {
+        components.add(component);
+
+        if (UiComponentUtils.isContainer(component) || component instanceof Fragment<?>) {
+            for (Component child : UiComponentUtils.getOwnComponents(component)) {
+                collectComponents(child, components);
+            }
+        }
     }
 
     @NullMarked

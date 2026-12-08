@@ -18,6 +18,7 @@ package component.stepper.view;
 
 import com.vaadin.flow.router.Route;
 import io.jmix.flowui.component.stepper.Stepper;
+import io.jmix.flowui.kit.component.stepper.StepperStep;
 import io.jmix.flowui.view.StandardView;
 import io.jmix.flowui.view.ViewComponent;
 import io.jmix.flowui.view.ViewController;
@@ -30,4 +31,8 @@ public class StepperFragmentStepView extends StandardView {
 
     @ViewComponent
     public Stepper fragmentWizard;
+    @ViewComponent
+    public StepperStep fragmentStep;
+    @ViewComponent
+    public StepperStep nestedFragmentStep;
 }

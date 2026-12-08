@@ -20,6 +20,11 @@
             <step id="fragmentStep" label="Fragment">
                 <fragment class="component.stepper.view.StepperTestFragment"/>
             </step>
+            <step id="nestedFragmentStep" label="Nested fragment">
+                <vbox>
+                    <fragment class="component.stepper.view.StepperTestFragment"/>
+                </vbox>
+            </step>
             <step id="lastStep" label="Last">
                 <vbox/>
             </step>

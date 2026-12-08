@@ -24,6 +24,7 @@ import io.jmix.flowui.UiComponents
 import io.jmix.flowui.component.stepper.Stepper
 import io.jmix.flowui.kit.component.stepper.JmixStepper
 import io.jmix.flowui.kit.component.stepper.StepperStep
+import io.jmix.flowui.util.OperationResult
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import test_support.spec.FlowuiTestSpecification
@@ -52,19 +53,21 @@ class StepperTest extends FlowuiTestSpecification {
 
     def "Next keeps the user on a step whose field is invalid"() {
         when: "The required name is empty"
-        view.wizard.next()
+        def result = view.wizard.next()
 
-        then: "The step is not completed"
+        then: "The step is not completed, and Next reports it"
         view.wizard.selectedStep.is(view.accountStep)
         events.isEmpty()
+        result.status == OperationResult.Status.FAIL
 
         when: "The name is filled"
         view.nameField.value = "Alice"
-        view.wizard.next()
+        result = view.wizard.next()
 
         then: "The step is completed and the next one selected"
         view.wizard.selectedStep.is(view.addressStep)
         events == ["complete:accountStep>addressStep", "change:accountStep>addressStep:false"]
+        result.status == OperationResult.Status.SUCCESS
     }
 
     def "Next checks a step whose content is a single field"() {
@@ -90,6 +93,18 @@ class StepperTest extends FlowuiTestSpecification {
         wizard.selectedStep.is(wizard.steps[0])
     }
 
+    def "Next checks the fields of a fragment nested in the step content"() {
+        given: "The current step is a layout holding a fragment with a required empty field"
+        def view = navigateToView(StepperFragmentStepView)
+        view.fragmentStep.visible = false
+
+        when:
+        view.fragmentWizard.next()
+
+        then:
+        view.fragmentWizard.selectedStep.is(view.nestedFragmentStep)
+    }
+
     def "Preventing BeforeStepCompleteEvent keeps the user on the step"() {
         given:
         view.nameField.value = "Alice"
@@ -109,10 +124,11 @@ class StepperTest extends FlowuiTestSpecification {
         events.clear()
 
         when:
-        view.wizard.finish()
+        def result = view.wizard.finish()
 
         then:
         events == ["complete:confirmStep>none", "finish"]
+        result.status == OperationResult.Status.SUCCESS
     }
 
     def "Finish on an earlier step runs the series of Next and stops at the first failing step"() {
@@ -121,18 +137,20 @@ class StepperTest extends FlowuiTestSpecification {
         view.cityField.required = true
 
         when:
-        view.wizard.finish()
+        def result = view.wizard.finish()
 
         then: "The series stops on the address step and nothing finishes"
         view.wizard.selectedStep.is(view.addressStep)
         !events.contains("finish")
+        result.status == OperationResult.Status.FAIL
 
         when: "The city is filled"
         view.cityField.value = "Samara"
         events.clear()
-        view.wizard.finish()
+        result = view.wizard.finish()
 
         then: "Every remaining step is completed, then the stepper finishes"
+        result.status == OperationResult.Status.SUCCESS
         view.wizard.selectedStep.is(view.confirmStep)
         events == ["complete:addressStep>optionsStep", "change:addressStep>optionsStep:false",
                    "complete:optionsStep>confirmStep", "change:optionsStep>confirmStep:false",
@@ -146,11 +164,19 @@ class StepperTest extends FlowuiTestSpecification {
         events.clear()
 
         when:
-        view.wizard.back()
+        def result = view.wizard.back()
 
         then:
         view.wizard.selectedStep.is(view.accountStep)
         events == ["change:addressStep>accountStep:false"]
+        result.status == OperationResult.Status.SUCCESS
+
+        when: "Back on the first step"
+        result = view.wizard.back()
+
+        then: "Nothing changes, and Back reports it"
+        view.wizard.selectedStep.is(view.accountStep)
+        result.status == OperationResult.Status.FAIL
     }
 
     def "A header click forward runs the series of Next and stops at the first failing step"() {
@@ -290,10 +316,11 @@ class StepperTest extends FlowuiTestSpecification {
         events.clear()
 
         when: "Completing the options step shows the confirm step again"
-        view.wizard.finish()
+        def result = view.wizard.finish()
 
         then:
         !events.contains("finish")
+        result.status == OperationResult.Status.FAIL
     }
 
     def "A listener that moves the selection back does not make a forward jump loop"() {

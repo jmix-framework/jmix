@@ -4748,6 +4748,7 @@
 
                 <xs:attribute name="orientation" type="orientationType"/>
                 <xs:attribute name="themeNames" type="stepperThemeNames"/>
+                <xs:attribute name="showValidationErrors" type="xs:boolean"/>
             </xs:extension>
         </xs:complexContent>
     </xs:complexType>

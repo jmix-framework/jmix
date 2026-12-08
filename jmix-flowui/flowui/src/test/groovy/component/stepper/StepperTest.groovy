@@ -22,8 +22,11 @@ import component.stepper.view.StepperFragmentStepView
 import component.stepper.view.StepperTestView
 import io.jmix.flowui.UiComponents
 import io.jmix.flowui.component.stepper.Stepper
+import io.jmix.flowui.component.validation.ValidationErrors
 import io.jmix.flowui.kit.component.stepper.JmixStepper
 import io.jmix.flowui.kit.component.stepper.StepperStep
+import io.jmix.flowui.testassist.notification.NotificationInfo
+import io.jmix.flowui.testassist.notification.OpenedNotifications
 import io.jmix.flowui.util.OperationResult
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -69,6 +72,53 @@ class StepperTest extends FlowuiTestSpecification {
         view.wizard.selectedStep.is(view.addressStep)
         events == ["complete:accountStep>addressStep", "change:accountStep>addressStep:false"]
         result.status == OperationResult.Status.SUCCESS
+    }
+
+    def "A failed check shows the notification only while showValidationErrors is on"() {
+        given:
+        view.wizard.showValidationErrors = false
+
+        when: "The required name is empty"
+        view.wizard.next()
+
+        then:
+        view.wizard.selectedStep.is(view.accountStep)
+        openedNotifications().isEmpty()
+
+        when:
+        view.wizard.showValidationErrors = true
+        view.wizard.next()
+
+        then:
+        openedNotifications().size() == 1
+    }
+
+    def "Errors added to BeforeStepCompleteEvent fail the completion and are shown"() {
+        given: "A listener finds the name taken and also prevents the completion"
+        view.nameField.value = "Alice"
+        Stepper.BeforeStepCompleteEvent refused = null
+        view.wizard.addBeforeStepCompleteListener {
+            refused = it
+            def errors = new ValidationErrors()
+            errors.add(view.nameField, "The name is taken")
+            it.addErrors(errors)
+            it.preventStepComplete()
+        }
+
+        when:
+        def result = view.wizard.next()
+
+        then: "The errors win over the prevention: the operation fails at once"
+        view.wizard.selectedStep.is(view.accountStep)
+        result.status == OperationResult.Status.FAIL
+        openedNotifications().size() == 1
+        openedNotifications()[0].message.contains("The name is taken")
+
+        when: "The prevented completion is resumed, for example from a dialog"
+        refused.resume()
+
+        then: "The failed operation does not go on"
+        view.wizard.selectedStep.is(view.accountStep)
     }
 
     def "Next checks a step whose content is a single field"() {
@@ -606,6 +656,10 @@ class StepperTest extends FlowuiTestSpecification {
                 it.preventStepComplete()
             }
         }
+    }
+
+    List<NotificationInfo> openedNotifications() {
+        applicationContext.getBean(OpenedNotifications).notifications
     }
 
     static List<String> outcomeOf(OperationResult result) {

@@ -108,6 +108,22 @@ public class JmixStepper extends Component implements HasSize, HasStyle, HasThem
     }
 
     /**
+     * Creates a step with the given label and content and adds it after the existing ones.
+     *
+     * @param label   the step label, or {@code null} for a step without a label
+     * @param content the content of the step, or {@code null} for a step without content
+     * @return the added step
+     */
+    public StepperStep add(@Nullable String label, @Nullable Component content) {
+        StepperStep step = new StepperStep();
+        step.setLabel(label);
+        step.setContent(content);
+
+        add(step);
+        return step;
+    }
+
+    /**
      * Removes a step. Removing the selected step selects the nearest visible step before it, or after it when
      * there is none before.
      *
@@ -154,6 +170,24 @@ public class JmixStepper extends Component implements HasSize, HasStyle, HasThem
     @Nullable
     public StepperStep getFurthestReachedStep() {
         return furthestReachedStep;
+    }
+
+    /**
+     * Sets the furthest reached step, for example when the steps edit existing data or a saved draft is restored:
+     * the steps after the selected one up to it show as visited. A step before the selected one leaves the selected
+     * step the furthest.
+     *
+     * @param step a step of this stepper
+     * @throws IllegalArgumentException if the step is not added to this stepper
+     */
+    public void setFurthestReachedStep(StepperStep step) {
+        Preconditions.checkNotNull(step, "Step cannot be null");
+        int index = steps.indexOf(step);
+        Preconditions.checkArgument(index >= 0, "The step is not added to this stepper");
+
+        int selectedIndex = selectedStep != null ? steps.indexOf(selectedStep) : -1;
+        furthestReachedStep = index >= selectedIndex ? step : selectedStep;
+        updateStepStates();
     }
 
     /**

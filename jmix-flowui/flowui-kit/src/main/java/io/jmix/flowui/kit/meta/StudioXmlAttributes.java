@@ -848,6 +848,7 @@ public final class StudioXmlAttributes {
     public static final String SHOW_SYMBOL = "showSymbol";
     public static final String SHOW_TITLE = "showTitle";
     public static final String SHOW_UI = "showUI";
+    public static final String SHOW_VALIDATION_ERRORS = "showValidationErrors";
     public static final String SHOW_VERSION = "showVersion";
     public static final String SIDE_PANEL_HORIZONTAL_MAX_SIZE = "sidePanelHorizontalMaxSize";
     public static final String SIDE_PANEL_HORIZONTAL_MIN_SIZE = "sidePanelHorizontalMinSize";

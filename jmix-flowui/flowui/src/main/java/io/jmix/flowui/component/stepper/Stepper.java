@@ -63,6 +63,8 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
 
     protected StepperActionsSupport actionsSupport;
 
+    protected boolean showValidationErrors = true;
+
     @NullMarked
     @Override
     public void setApplicationContext(ApplicationContext applicationContext) throws BeansException {
@@ -180,6 +182,24 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
         StepperStep first = getFirstVisibleStep();
         furthestReachedStep = first;
         setSelectedStepInternal(first, false);
+    }
+
+    /**
+     * @return {@code true} if a failed step check shows a notification with the errors
+     */
+    public boolean isShowValidationErrors() {
+        return showValidationErrors;
+    }
+
+    /**
+     * Sets whether a failed step check shows a notification with the errors, as
+     * {@link io.jmix.flowui.view.StandardDetailView#setShowValidationErrors(boolean)} does. The first invalid
+     * component gets the focus either way.
+     *
+     * @param showValidationErrors {@code true} to show the notification, {@code false} otherwise
+     */
+    public void setShowValidationErrors(boolean showValidationErrors) {
+        this.showValidationErrors = showValidationErrors;
     }
 
     /**
@@ -327,8 +347,9 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
     }
 
     /**
-     * Checks a step and fires {@link BeforeStepCompleteEvent}. If no listener prevents the completion, goes on
-     * with the operation at once; otherwise the event keeps it for {@link BeforeStepCompleteEvent#resume()}.
+     * Checks a step and fires {@link BeforeStepCompleteEvent}. If no listener adds errors or prevents the
+     * completion, goes on with the operation at once; a prevented completion is kept by the event for
+     * {@link BeforeStepCompleteEvent#resume()}.
      *
      * @param goOn the rest of the operation after the step is completed
      * @return the result of the operation
@@ -346,6 +367,11 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
 
         BeforeStepCompleteEvent event = new BeforeStepCompleteEvent(this, fromClient, step, nextStep, goOnFromStep);
         fireEvent(event);
+
+        if (!event.getErrors().isEmpty()) {
+            handleValidationErrors(event.getErrors());
+            return OperationResult.fail();
+        }
 
         OperationResult preventedResult = event.stepCompleteResult;
         return preventedResult != null ? preventedResult : goOnFromStep.get();
@@ -365,10 +391,22 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
             return true;
         }
 
-        viewValidation.showValidationErrors(errors);
-        viewValidation.focusProblemComponent(errors);
-
+        handleValidationErrors(errors);
         return false;
+    }
+
+    /**
+     * Shows the errors of a failed step check, unless {@link #setShowValidationErrors(boolean)} turned it off, and
+     * focuses the first invalid component.
+     *
+     * @param errors the errors to show
+     */
+    protected void handleValidationErrors(ValidationErrors errors) {
+        if (showValidationErrors) {
+            viewValidation.showValidationErrors(errors);
+        }
+
+        viewValidation.focusProblemComponent(errors);
     }
 
     /**
@@ -480,6 +518,7 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
         @Nullable
         protected final StepperStep nextStep;
         protected final Supplier<OperationResult> resumeAction;
+        protected final ValidationErrors errors = new ValidationErrors();
 
         @Nullable
         protected OperationResult stepCompleteResult;
@@ -512,6 +551,26 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
         }
 
         /**
+         * Adds errors found by a custom check, as {@link io.jmix.flowui.view.StandardDetailView.ValidationEvent}
+         * does for a detail view. The step is not completed: the stepper shows the errors and focuses the first
+         * invalid component, as for a failed field check, and the operation fails at once, whether or not the
+         * completion is also prevented.
+         *
+         * @param errors the errors to add
+         */
+        public void addErrors(ValidationErrors errors) {
+            Preconditions.checkNotNullArgument(errors);
+            this.errors.addAll(errors);
+        }
+
+        /**
+         * @return the errors added by the listeners
+         */
+        public ValidationErrors getErrors() {
+            return errors;
+        }
+
+        /**
          * Keeps the user on the step for now. The operation that completes the step, that is Next, a forward jump
          * or Finish, returns an unknown result: call {@link #resume()} to complete the step after all and go on,
          * or {@link #resume(OperationResult)} to end the operation with a result.
@@ -534,11 +593,11 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
          * Completes the step after all, without checking it again, and goes on with the operation that was
          * prevented: selects the next step, runs the rest of a forward jump, or finishes. If the step is no longer
          * selected, nothing changes and the operation fails. Does nothing if the completion was prevented with a
-         * result, or if the event was already resumed. Call it after the listener has returned, for example from
-         * a dialog.
+         * result, if a listener added errors, or if the event was already resumed. Call it after the listener has
+         * returned, for example from a dialog.
          */
         public void resume() {
-            if (stepCompleteResult instanceof UnknownOperationResult unknownResult && !resumed) {
+            if (stepCompleteResult instanceof UnknownOperationResult unknownResult && !resumed && errors.isEmpty()) {
                 resumed = true;
                 unknownResult.resume(resumeAction.get());
             }

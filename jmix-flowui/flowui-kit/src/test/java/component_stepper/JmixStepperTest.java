@@ -248,6 +248,61 @@ class JmixStepperTest {
     }
 
     @Test
+    void add_labelAndContent_addsAStepWithThem() {
+        TestStepper stepper = new TestStepper();
+        Div content = new Div();
+
+        StepperStep step = stepper.add("First", content);
+
+        assertEquals(List.of(step), stepper.getSteps());
+        assertEquals("First", step.getLabel());
+        assertSame(content, step.getContent());
+    }
+
+    @Test
+    void setFurthestReachedStep_makesTheStepsUpToItVisited() {
+        TestStepper stepper = new TestStepper();
+        StepperStep a = step("a");
+        StepperStep b = step("b");
+        StepperStep c = step("c");
+        StepperStep d = step("d");
+        stepper.add(a);
+        stepper.add(b);
+        stepper.add(c);
+        stepper.add(d);
+
+        stepper.setFurthestReachedStep(c);
+
+        assertSame(c, stepper.getFurthestReachedStep());
+        assertEquals(State.CURRENT, a.getState());
+        assertEquals(State.VISITED, b.getState());
+        assertEquals(State.VISITED, c.getState());
+        assertEquals(State.UNAVAILABLE, d.getState());
+    }
+
+    @Test
+    void setFurthestReachedStep_beforeTheSelectedStep_keepsTheSelectedStepTheFurthest() {
+        TestStepper stepper = new TestStepper();
+        StepperStep a = step("a");
+        StepperStep b = step("b");
+        stepper.add(a);
+        stepper.add(b);
+        stepper.select(b);
+
+        stepper.setFurthestReachedStep(a);
+
+        assertSame(b, stepper.getFurthestReachedStep());
+    }
+
+    @Test
+    void setFurthestReachedStep_ofAStepOfAnotherStepper_isRejected() {
+        TestStepper stepper = new TestStepper();
+        stepper.add(step("a"));
+
+        assertThrows(IllegalArgumentException.class, () -> stepper.setFurthestReachedStep(step("foreign")));
+    }
+
+    @Test
     void visibleStepNeighbours_ofAStepOfAnotherStepper_areNull() {
         TestStepper stepper = new TestStepper();
         stepper.add(step("a"));

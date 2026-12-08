@@ -66,6 +66,12 @@ export const stepperStyles = css`
         padding: var(--jmix-stepper-content-padding, var(--vaadin-padding-m, 1rem));
     }
 
+    /* The content area takes the focus while it scrolls */
+    [part='content']:focus-visible {
+        outline: var(--vaadin-focus-ring-width, 2px) solid var(--vaadin-focus-ring-color, currentColor);
+        outline-offset: calc(var(--vaadin-focus-ring-width, 2px) * -1);
+    }
+
     /* The rest of the width, whichever step is current */
     :host([orientation='vertical']) [part='content'] {
         flex-basis: 0;

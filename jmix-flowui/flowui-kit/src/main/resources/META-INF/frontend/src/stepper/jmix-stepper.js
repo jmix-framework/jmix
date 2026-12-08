@@ -48,6 +48,8 @@ import './jmix-step.js';
  *
  * `accessibleName` names the list of steps; `accessibleNameRef` is the id of an element whose text names it.
  *
+ * The content area is a tab stop while it scrolls, so that keyboard users can scroll a step without fields.
+ *
  * Parts: `header`, `content`.
  *
  * @fires {CustomEvent} jmix-stepper-step-click - Fired when the user selects a completed or visited step.
@@ -99,6 +101,7 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
         super();
 
         this.__stepObserver = new MutationObserver((records) => this.__onStepMutations(records));
+        this.__contentObserver = new ResizeObserver(() => this.__updateContentTabStop());
         this.addEventListener('jmix-step-text-changed', (event) => {
             // A step of a nested stepper is not one of this header's steps
             if (event.target.parentElement === this) {
@@ -115,7 +118,7 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
                 <slot name="steps" @slotchange="${this.__onStepsChange}"></slot>
             </div>
             <div part="content">
-                <slot></slot>
+                <slot @slotchange="${this.__onContentChange}"></slot>
             </div>
         `;
     }
@@ -133,6 +136,7 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
         this.__themeObserver.observe(this, {attributes: true, attributeFilter: ['theme']});
 
         this.__updateLabelledBy(this.accessibleNameRef);
+        this.__observeContent();
     }
 
     disconnectedCallback() {
@@ -145,6 +149,7 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
             this.__themeObserver.disconnect();
         }
         this.__stepObserver.disconnect();
+        this.__contentObserver.disconnect();
     }
 
     connectedCallback() {
@@ -157,6 +162,50 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
             this.__themeObserver.observe(this, {attributes: true, attributeFilter: ['theme']});
         }
         this.__observeSteps();
+        this.__observeContent();
+    }
+
+    /** @private */
+    __onContentChange() {
+        this.__observeContent();
+    }
+
+    /**
+     * Watches the size of the content area and of the content of the current step: either can make the area scroll.
+     * @private
+     */
+    __observeContent() {
+        const content = this.__getContent();
+        if (!content) {
+            return;
+        }
+
+        this.__contentObserver.disconnect();
+        this.__contentObserver.observe(content);
+        content.querySelector('slot').assignedElements().forEach((element) => this.__contentObserver.observe(element));
+    }
+
+    /**
+     * Keyboard users scroll an area that has the focus, so the content area is a tab stop while it scrolls.
+     * @private
+     */
+    __updateContentTabStop() {
+        const content = this.__getContent();
+        if (!content) {
+            return;
+        }
+
+        const scrolls = content.scrollHeight > content.clientHeight || content.scrollWidth > content.clientWidth;
+        if (scrolls) {
+            content.setAttribute('tabindex', '0');
+        } else {
+            content.removeAttribute('tabindex');
+        }
+    }
+
+    /** @private */
+    __getContent() {
+        return this.shadowRoot && this.shadowRoot.querySelector('[part="content"]');
     }
 
     /**

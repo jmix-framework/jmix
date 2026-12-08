@@ -27,8 +27,9 @@ import {stepStyles} from './styles/jmix-step-base-styles.js';
  *
  * The server sets `label`, `description`, `number`, `state`, `stateText` and `last`; `<jmix-stepper>` sets
  * `orientation`, `collapsed`, `tabbable` and the `theme` attribute. The step never changes its state by itself.
- * `stateText` is read by assistive technologies only, for example that the step is completed. A collapsed step
- * shows its label and description in a tooltip.
+ * `stateText` is read by assistive technologies only, for example that the step is completed. A step with a label
+ * is named by its label and `stateText`, and its description is its accessible description. A collapsed step shows
+ * its label and description in a tooltip.
  *
  * Slots:
  * - `icon` — an icon shown in the indicator instead of the number and the check mark.
@@ -115,20 +116,28 @@ class JmixStep extends ThemableMixin(DirMixin(PolylitMixin(LumoInjectionMixin(Li
         // A collapsed step shows the tooltip on its indicator, which screen readers skip, so the accessible name is
         // not read twice. The current step shows it on its text, whose label may be cut.
         const tooltip = this.collapsed ? [this.label, this.description].filter((text) => text).join('\n') : '';
+        // A labeled step is named by its label and state only, and its description is read as a description, so
+        // that moving between the steps reads short names
+        const described = this.label && this.description;
+        const labelledBy = ['label', this.stateText ? 'state-text' : ''].filter((id) => id).join(' ');
         return html`
             <div part="button" role="button"
                  tabindex="${this.tabbable ? 0 : -1}"
                  aria-current="${current ? 'step' : 'false'}"
                  aria-disabled="${this.state === 'unavailable' ? 'true' : 'false'}"
-                 aria-label="${this.label || this.description ? nothing : this.__getFallbackLabel()}">
+                 aria-label="${this.label || this.description ? nothing : this.__getFallbackLabel()}"
+                 aria-labelledby="${described ? labelledBy : nothing}"
+                 aria-describedby="${described ? 'description' : nothing}">
                 <span part="indicator" aria-hidden="true" title="${!current && tooltip ? tooltip : nothing}">
                     <slot name="icon" @slotchange="${this.__onIconSlotChange}"></slot>
                     ${this.__renderIndicatorContent()}
                 </span>
                 <span part="text" title="${current && tooltip ? tooltip : nothing}">
-                    <span part="label">${this.label}</span>
-                    ${this.description ? html`<span part="description">${this.description}</span>` : nothing}
-                    ${this.stateText ? html`<span part="state-text">${this.stateText}</span>` : nothing}
+                    <span part="label" id="label">${this.label}</span>
+                    ${this.description
+                        ? html`<span part="description" id="description">${this.description}</span>`
+                        : nothing}
+                    ${this.stateText ? html`<span part="state-text" id="state-text">${this.stateText}</span>` : nothing}
                 </span>
             </div>
             <span part="connector" aria-hidden="true"></span>

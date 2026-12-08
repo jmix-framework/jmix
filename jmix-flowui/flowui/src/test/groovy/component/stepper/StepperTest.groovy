@@ -190,12 +190,12 @@ class StepperTest extends FlowuiTestSpecification {
     def "Forged header clicks change nothing"() {
         given:
         reachAddressStep()
-        view.optionsStep.visible = false
+        view.accountStep.visible = false
         events.clear()
 
-        when: "Clicks for the current step, a hidden step, an unreached step and an index out of range"
+        when: "Clicks for the current step, a hidden completed step, an unreached step and an index out of range"
         clickHeader(view.addressStep)
-        clickHeader(view.optionsStep)
+        clickHeader(view.accountStep)
         clickHeader(view.confirmStep)
         clickIndex(42)
 

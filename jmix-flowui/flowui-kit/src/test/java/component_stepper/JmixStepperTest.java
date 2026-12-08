@@ -109,8 +109,10 @@ class JmixStepperTest {
         TestStepper stepper = new TestStepper();
         StepperStep a = step("a");
         StepperStep b = step("b");
+        StepperStep c = step("c");
         stepper.add(a);
         stepper.add(b);
+        stepper.add(c);
         stepper.select(b);
 
         b.setVisible(false);
@@ -136,14 +138,28 @@ class JmixStepperTest {
         TestStepper stepper = new TestStepper();
         StepperStep a = step("a");
         StepperStep b = step("b");
+        StepperStep c = step("c");
         stepper.add(a);
         stepper.add(b);
+        stepper.add(c);
         stepper.select(b);
 
         stepper.remove(b);
 
         assertSame(a, stepper.getSelectedStep());
         assertFalse(stepper.getElement().getChildren().anyMatch(b.getElement()::equals));
+    }
+
+    @Test
+    void selectingTheSelectedStepAgain_reportsNoChange() {
+        TestStepper stepper = new TestStepper();
+        StepperStep a = step("a");
+        stepper.add(a);
+        int changes = stepper.selectionChanges;
+
+        stepper.select(a);
+
+        assertEquals(changes, stepper.selectionChanges);
     }
 
     @Test

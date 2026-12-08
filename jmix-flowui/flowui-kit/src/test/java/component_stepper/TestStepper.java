@@ -18,10 +18,19 @@ package component_stepper;
 
 import io.jmix.flowui.kit.component.stepper.JmixStepper;
 import io.jmix.flowui.kit.component.stepper.StepperStep;
+import org.jspecify.annotations.Nullable;
 
 class TestStepper extends JmixStepper {
 
+    int selectionChanges;
+
     void select(StepperStep step) {
         setSelectedStepInternal(step, false);
+    }
+
+    @Override
+    protected void onSelectedStepChanged(@Nullable StepperStep fromStep, @Nullable StepperStep toStep,
+                                         boolean fromClient) {
+        selectionChanges++;
     }
 }

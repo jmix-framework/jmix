@@ -200,13 +200,12 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
     @Override
     protected void onStepClick(StepClickEvent event) {
         StepperStep step = event.getStep();
-        StepperStep current = getSelectedStep();
-        if (step == null || current == null || step == current || !step.isVisible()) {
+        if (step == null || !step.isVisible()) {
             return;
         }
 
         int index = steps.indexOf(step);
-        if (index < steps.indexOf(current)) {
+        if (index < steps.indexOf(getSelectedStep())) {
             setSelectedStepInternal(step, event.isFromClient());
         } else if (furthestReachedStep != null && index <= steps.indexOf(furthestReachedStep)) {
             moveForwardTo(step, event.isFromClient());

@@ -54,10 +54,12 @@ class StepperXmlLoadTest extends FlowuiTestSpecification {
             label == "First"
             description == "First description"
             icon != null
+            content != null
             content.is(view.firstContent)
         }
         !view.hiddenStep.visible
         view.hiddenStep.content.is(view.hiddenContent)
+        view.hiddenContent.text == "Hidden"
         view.emptyStep.content == null
     }
 

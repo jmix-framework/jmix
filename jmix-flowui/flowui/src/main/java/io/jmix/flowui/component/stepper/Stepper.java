@@ -509,22 +509,22 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
      * back. Prevent it to keep the user on the step.
      * <p>
      * Ask the user and go on after the answer:
-     * <pre>
-     *     &#64;Subscribe("wizard")
-     *     public void onWizardBeforeStepComplete(final Stepper.BeforeStepCompleteEvent event) {
-     *         if (event.getStep() == contactsStep &amp;&amp; contactsDc.getItems().isEmpty()) {
-     *             event.preventStepComplete();
+     * <pre>{@code
+     * @Subscribe("wizard")
+     * public void onWizardBeforeStepComplete(final Stepper.BeforeStepCompleteEvent event) {
+     *     if (event.getStep() == contactsStep && contactsDc.getItems().isEmpty()) {
+     *         event.preventStepComplete();
      *
-     *             dialogs.createOptionDialog()
-     *                     .withText("No contacts are added. Go on?")
-     *                     .withActions(
-     *                             new DialogAction(DialogAction.Type.YES).withHandler(e -&gt; event.resume()),
-     *                             new DialogAction(DialogAction.Type.NO).withHandler(e -&gt;
-     *                                     event.resume(OperationResult.fail())))
-     *                     .open();
-     *         }
+     *         dialogs.createOptionDialog()
+     *                 .withText("No contacts are added. Go on?")
+     *                 .withActions(
+     *                         new DialogAction(DialogAction.Type.YES).withHandler(e -> event.resume()),
+     *                         new DialogAction(DialogAction.Type.NO).withHandler(e ->
+     *                                 event.resume(OperationResult.fail())))
+     *                 .open();
      *     }
-     * </pre>
+     * }
+     * }</pre>
      */
     @NullMarked
     public static class BeforeStepCompleteEvent extends ComponentEvent<Stepper> {

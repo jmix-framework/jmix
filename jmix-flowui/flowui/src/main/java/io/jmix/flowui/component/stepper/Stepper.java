@@ -643,7 +643,7 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
          */
         public void resume(OperationResult result) {
             Preconditions.checkNotNullArgument(result);
-            if (stepCompleteResult instanceof UnknownOperationResult unknownResult && !resumed) {
+            if (stepCompleteResult instanceof UnknownOperationResult unknownResult && !resumed && errors.isEmpty()) {
                 resumed = true;
                 unknownResult.resume(result);
             }

@@ -244,5 +244,14 @@ class StudioLayoutComponentProcessorTest {
         // Adding a step again moves it, as HasComponents does with a child
         assertTrue(processor.addChild(stepper, second, 0));
         assertEquals(List.of(second, inserted, first), stepper.getSteps());
+
+        // So is a step of another stepper moved here
+        JmixStepper other = new JmixStepper();
+        StepperStep foreign = new StepperStep();
+        other.add(foreign);
+
+        assertTrue(processor.addChild(stepper, foreign, 1));
+        assertEquals(List.of(second, foreign, inserted, first), stepper.getSteps());
+        assertTrue(other.getSteps().isEmpty());
     }
 }

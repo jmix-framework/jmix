@@ -105,7 +105,7 @@ class JmixStepperTest {
     }
 
     @Test
-    void hidingSelectedStep_selectsNearestVisibleStepBefore() {
+    void setVisible_hidingSelectedStep_selectsNearestVisibleStepBefore() {
         TestStepper stepper = new TestStepper();
         StepperStep a = step("a");
         StepperStep b = step("b");
@@ -121,7 +121,7 @@ class JmixStepperTest {
     }
 
     @Test
-    void hidingSelectedFirstStep_selectsNearestVisibleStepAfter() {
+    void setVisible_hidingSelectedFirstStep_selectsNearestVisibleStepAfter() {
         TestStepper stepper = new TestStepper();
         StepperStep a = step("a");
         StepperStep b = step("b");
@@ -134,7 +134,18 @@ class JmixStepperTest {
     }
 
     @Test
-    void removingSelectedStep_selectsNearestVisibleStepBefore() {
+    void getSteps_removingEveryStepWhileIterating_removesThemAll() {
+        TestStepper stepper = new TestStepper();
+        stepper.add(step("a"));
+        stepper.add(step("b"));
+
+        stepper.getSteps().forEach(stepper::remove);
+
+        assertTrue(stepper.getSteps().isEmpty());
+    }
+
+    @Test
+    void remove_selectedStep_selectsNearestVisibleStepBefore() {
         TestStepper stepper = new TestStepper();
         StepperStep a = step("a");
         StepperStep b = step("b");
@@ -151,7 +162,7 @@ class JmixStepperTest {
     }
 
     @Test
-    void selectingTheSelectedStepAgain_reportsNoChange() {
+    void setSelectedStepInternal_selectedStepAgain_reportsNoChange() {
         TestStepper stepper = new TestStepper();
         StepperStep a = step("a");
         stepper.add(a);
@@ -189,7 +200,7 @@ class JmixStepperTest {
     }
 
     @Test
-    void removingFurthestReachedStep_keepsTheStepBeforeItReachable() {
+    void remove_furthestReachedStep_keepsTheStepBeforeItReachable() {
         TestStepper stepper = new TestStepper();
         StepperStep a = step("a");
         StepperStep b = step("b");
@@ -222,7 +233,7 @@ class JmixStepperTest {
     }
 
     @Test
-    void replacingContent_attachesTheNewContentAndDetachesTheOldOne() {
+    void setContent_attachesTheNewContentAndDetachesTheOldOne() {
         TestStepper stepper = new TestStepper();
         StepperStep a = stepWithContent("a");
         StepperStep b = stepWithContent("b");
@@ -313,26 +324,26 @@ class JmixStepperTest {
         assertNull(stepper.getPreviousVisibleStep(foreign));
     }
 
-    private static StepperStep step(String id) {
+    static StepperStep step(String id) {
         StepperStep step = new StepperStep();
         step.setId(id);
         return step;
     }
 
-    private static StepperStep stepWithContent(String id) {
+    static StepperStep stepWithContent(String id) {
         StepperStep step = step(id);
         step.setContent(new Div());
         return step;
     }
 
-    private static void assertActiveContent(StepperStep step) {
+    static void assertActiveContent(StepperStep step) {
         Component content = step.getContent();
         assertNotNull(content);
         assertFalse(content.getElement().hasAttribute("slot"));
         assertTrue(content.getElement().getNode().isEnabledSelf());
     }
 
-    private static void assertInactiveContent(StepperStep step) {
+    static void assertInactiveContent(StepperStep step) {
         Component content = step.getContent();
         assertNotNull(content);
         assertEquals("inactive", content.getElement().getAttribute("slot"));

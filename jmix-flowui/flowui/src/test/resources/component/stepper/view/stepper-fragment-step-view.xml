@@ -17,9 +17,6 @@
 <view xmlns="http://jmix.io/schema/flowui/view">
     <layout>
         <stepper id="fragmentWizard">
-            <step id="fragmentStep" label="Fragment">
-                <fragment class="component.stepper.view.StepperTestFragment"/>
-            </step>
             <step id="nestedFragmentStep" label="Nested fragment">
                 <vbox>
                     <fragment class="component.stepper.view.StepperTestFragment"/>

@@ -226,15 +226,23 @@ class StudioLayoutComponentProcessorTest {
     }
 
     @Test
-    void testStepperMovesAStepAddedAgain() {
+    void testStepperSelectsTheFirstStepOnInsertionAndMovesAStepAddedAgain() {
         JmixStepper stepper = new JmixStepper();
         StepperStep first = new StepperStep();
         StepperStep second = new StepperStep();
+        StepperStep inserted = new StepperStep();
         stepper.add(first);
         stepper.add(second);
 
-        assertTrue(processor.addChild(stepper, second, 0));
+        assertTrue(processor.addChild(stepper, inserted, 0));
 
-        assertEquals(List.of(second, first), stepper.getSteps());
+        // As when the XML is loaded: the first step is current, the others are not reached yet
+        assertSame(inserted, stepper.getSelectedStep());
+        assertEquals(StepperStep.State.CURRENT, inserted.getState());
+        assertEquals(StepperStep.State.UNAVAILABLE, first.getState());
+
+        // Adding a step again moves it, as HasComponents does with a child
+        assertTrue(processor.addChild(stepper, second, 0));
+        assertEquals(List.of(second, inserted, first), stepper.getSteps());
     }
 }

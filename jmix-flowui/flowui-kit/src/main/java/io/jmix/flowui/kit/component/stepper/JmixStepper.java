@@ -32,7 +32,6 @@ import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -62,16 +61,21 @@ public class JmixStepper extends Component implements HasSize, HasStyle, HasThem
     protected Orientation orientation = Orientation.HORIZONTAL;
 
     public JmixStepper() {
+        initComponent();
+    }
+
+    protected void initComponent() {
         getElement().setProperty("orientation", orientation.getValue());
 
         addListener(StepClickEvent.class, this::onStepClick);
     }
 
     /**
-     * @return an unmodifiable list of all steps, hidden ones included
+     * @return an unmodifiable copy of the list of all steps, hidden ones included, so that steps can be added or
+     * removed while iterating it
      */
     public List<StepperStep> getSteps() {
-        return Collections.unmodifiableList(steps);
+        return List.copyOf(steps);
     }
 
     /**

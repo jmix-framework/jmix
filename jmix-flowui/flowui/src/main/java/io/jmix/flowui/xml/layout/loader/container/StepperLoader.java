@@ -119,6 +119,7 @@ public class StepperLoader extends AbstractContainerLoader<Stepper> {
                     resultComponent::setLabel);
             loaderSupport.loadResourceString(element, "description", context.getMessageGroup(),
                     resultComponent::setDescription);
+
             getIconLoaderSupport().loadIcon(element, resultComponent::setIcon);
             componentLoader().loadClassNames(resultComponent, element);
 

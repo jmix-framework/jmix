@@ -157,15 +157,13 @@ class StepperActionsTest extends FlowuiTestSpecification {
         finished
     }
 
-    def "Actions have default texts"() {
+    def "Actions have default texts and icons"() {
         expect:
         view.wizard.getAction("backAction").text == "Back"
         view.wizard.getAction("nextAction").text == "Next"
         view.wizard.getAction("finishAction").text == "Finish"
-    }
 
-    def "Actions have default icons"() {
-        expect:
+        and:
         iconClassNames("backAction").contains("jmix-font-icon-stepper-back-action")
         iconClassNames("nextAction").contains("jmix-font-icon-stepper-next-action")
         iconClassNames("finishAction").contains("jmix-font-icon-stepper-finish-action")

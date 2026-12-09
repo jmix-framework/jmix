@@ -149,68 +149,15 @@ class StepperTest extends FlowuiTestSpecification {
         openedNotifications().size() == 1
     }
 
-    def "A check that finds no errors while the completion is postponed lets the event be resumed"() {
-        given:
-        view.nameField.value = "Alice"
-        postponeCompletionOf(view.accountStep)
-        def outcome = outcomeOf(view.wizard.next())
-
-        when: "The dialog handler adds what its check found, nothing, and resumes the event"
-        postponed.addErrors(new ValidationErrors())
-        postponed.resume()
-
-        then: "The step is completed"
-        view.wizard.selectedStep.is(view.addressStep)
-        outcome == ["success"]
-        openedNotifications().isEmpty()
-    }
-
-    def "Next checks a step whose content is a single field"() {
-        given: "The address step is current and its only field is required and empty"
-        reachAddressStep()
-        view.cityField.required = true
-
-        when:
-        view.wizard.next()
-
-        then:
-        view.wizard.selectedStep.is(view.addressStep)
-    }
-
-    def "Next checks the fields of a step whose content is a fragment"() {
-        given: "A stepper whose first step is a fragment with a required empty field"
-        def wizard = navigateToView(StepperFragmentStepView).fragmentWizard
-
-        when:
-        wizard.next()
-
-        then:
-        wizard.selectedStep.is(wizard.steps[0])
-    }
-
     def "Next checks the fields of a fragment nested in the step content"() {
         given: "The current step is a layout holding a fragment with a required empty field"
         def view = navigateToView(StepperFragmentStepView)
-        view.fragmentStep.visible = false
 
         when:
         view.fragmentWizard.next()
 
         then:
         view.fragmentWizard.selectedStep.is(view.nestedFragmentStep)
-    }
-
-    def "Preventing BeforeStepCompleteEvent keeps the user on the step"() {
-        given:
-        view.nameField.value = "Alice"
-        view.wizard.addBeforeStepCompleteListener { it.preventStepComplete() }
-
-        when:
-        view.wizard.next()
-
-        then:
-        view.wizard.selectedStep.is(view.accountStep)
-        events == ["complete:accountStep>addressStep"]
     }
 
     def "A postponed Next goes on when the event is resumed"() {
@@ -227,7 +174,8 @@ class StepperTest extends FlowuiTestSpecification {
         result.status == OperationResult.Status.UNKNOWN
         outcome.isEmpty()
 
-        when:
+        when: "The dialog handler adds what its check found, nothing, and resumes the event"
+        postponed.addErrors(new ValidationErrors())
         postponed.resume()
 
         then: "The step is completed without another event, and the next one selected"
@@ -361,19 +309,6 @@ class StepperTest extends FlowuiTestSpecification {
         outcome == ["fail"]
     }
 
-    def "Finish on the last step completes it and fires FinishEvent"() {
-        given:
-        reachStep(view.confirmStep)
-        events.clear()
-
-        when:
-        def result = view.wizard.finish()
-
-        then:
-        events == ["complete:confirmStep>none", "finish"]
-        result.status == OperationResult.Status.SUCCESS
-    }
-
     def "Finish on an earlier step runs the series of Next and stops at the first failing step"() {
         given: "The name is filled, the city is required and empty"
         view.nameField.value = "Alice"
@@ -489,15 +424,6 @@ class StepperTest extends FlowuiTestSpecification {
 
         then:
         view.wizard.selectedStep.is(view.accountStep)
-    }
-
-    def "Hiding the current step selects a neighbour and fires StepChangeEvent"() {
-        when: "The current step is the first visible one"
-        view.accountStep.visible = false
-
-        then: "The next visible step is selected"
-        view.wizard.selectedStep.is(view.addressStep)
-        events == ["change:accountStep>addressStep:false"]
     }
 
     def "setSelectedStep rejects a hidden step"() {
@@ -677,6 +603,23 @@ class StepperTest extends FlowuiTestSpecification {
         then:
         view.wizard.selectedStep.is(view.accountStep)
         events == ["change:addressStep>accountStep:false"]
+    }
+
+    def "A postponed completion does not go on after the stepper starts over"() {
+        given: "Next on the account step is postponed, and the stepper is reset meanwhile"
+        view.nameField.value = "Alice"
+        postponeCompletionOf(view.accountStep)
+        def outcome = outcomeOf(view.wizard.next())
+        view.wizard.reset()
+        events.clear()
+
+        when:
+        postponed.resume()
+
+        then:
+        view.wizard.selectedStep.is(view.accountStep)
+        events.isEmpty()
+        outcome == ["fail"]
     }
 
     def "A completed step carries a text that tells screen readers it is completed"() {

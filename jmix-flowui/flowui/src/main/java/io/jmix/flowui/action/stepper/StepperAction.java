@@ -89,7 +89,7 @@ public abstract class StepperAction<A extends StepperAction<A>> extends SecuredB
     @Deprecated(since = "3.2", forRemoval = true)
     @Override
     public void actionPerform(Component component) {
-        // if standard behaviour
+        // The standard behavior, as no ActionPerformedEvent listener replaces it.
         if (!hasListener(ActionPerformedEvent.class)) {
             getUiObservationSupport()
                     .map(support -> support.createActionExecutionObservation(this, component))

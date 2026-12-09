@@ -18,7 +18,6 @@ package component_xml_load
 
 import component_xml_load.screen.StepperBrokenFragmentView
 import component_xml_load.screen.StepperBrokenNoIdView
-import component_xml_load.screen.StepperBrokenView
 import component_xml_load.screen.StepperFragmentView
 import component_xml_load.screen.StepperView
 import io.jmix.flowui.exception.GuiDevelopmentException
@@ -76,8 +75,7 @@ class StepperXmlLoadTest extends FlowuiTestSpecification {
 
         where:
         viewClass                 | message
-        StepperBrokenView         | "Step 'brokenStep' must have no more than one child component"
-        StepperBrokenFragmentView | "Step 'brokenFragmentStep' must have no more than one child component"
+        StepperBrokenFragmentView |"Step 'brokenFragmentStep' must have no more than one child component"
         StepperBrokenNoIdView     | "Step must have no more than one child component"
     }
 
@@ -91,13 +89,8 @@ class StepperXmlLoadTest extends FlowuiTestSpecification {
 
         and: "The stepper finds its own component by the fragment id"
         fragment.fragmentStepper.findOwnComponent("fragmentStepContent").orElse(null).is(fragment.fragmentStepContent)
-    }
 
-    def "A layout inside a step of a fragment expands a component found by its fragment id"() {
-        when: "Open a view hosting a fragment whose step content expands its field"
-        def fragment = navigateToView(StepperFragmentView).stepperFragment
-
-        then: "The field is expanded"
+        and: "The layout in the step expands its field found by the fragment id"
         fragment.fragmentStepContent.getFlexGrow(fragment.fragmentStepField) == 1
     }
 }

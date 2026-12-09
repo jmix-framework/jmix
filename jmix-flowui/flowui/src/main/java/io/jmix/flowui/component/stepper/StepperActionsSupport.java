@@ -19,10 +19,12 @@ package io.jmix.flowui.component.stepper;
 import io.jmix.flowui.action.stepper.StepperAction;
 import io.jmix.flowui.kit.action.Action;
 import io.jmix.flowui.kit.component.delegate.AbstractActionsHolderSupport;
+import org.jspecify.annotations.NullMarked;
 
 /**
  * Keeps the actions of a {@link Stepper} and sets the stepper as the target of its {@link StepperAction}s.
  */
+@NullMarked
 public class StepperActionsSupport extends AbstractActionsHolderSupport<Stepper> {
 
     public StepperActionsSupport(Stepper component) {

@@ -31,6 +31,9 @@ import io.jmix.flowui.kit.component.stepper.JmixStepper;
 import io.jmix.flowui.kit.component.stepper.StepperStep;
 import io.jmix.flowui.kit.meta.component.preview.StudioPreviewChildProcessor;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Studio preview processor for generic layout containers: {@link Scroller}, {@link SplitLayout},
  * {@link Accordion}, {@link Tabs}, {@link JmixStepper} and its {@link StepperStep}s, and any other
@@ -94,12 +97,14 @@ public class StudioLayoutComponentProcessor implements StudioPreviewChildProcess
         if (parent instanceof JmixStepper stepper) {
             if (child instanceof StepperStep step) {
                 // Adding a step again moves it, as HasComponents does with a child.
-                if (stepper.getSteps().contains(step)) {
-                    stepper.remove(step);
-                }
+                List<StepperStep> steps = new ArrayList<>(stepper.getSteps());
+                steps.remove(step);
+                steps.add(index < 0 ? steps.size() : Math.min(index, steps.size()), step);
 
-                int size = stepper.getSteps().size();
-                stepper.add(step, index < 0 ? size : Math.min(index, size));
+                // Added again in order, as when the XML is loaded: the first visible step is current, the steps
+                // after it are not reached yet, so a step inserted before the current one is not completed.
+                stepper.getSteps().forEach(stepper::remove);
+                steps.forEach(stepper::add);
                 return true;
             }
 

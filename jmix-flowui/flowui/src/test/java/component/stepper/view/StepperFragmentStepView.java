@@ -32,7 +32,5 @@ public class StepperFragmentStepView extends StandardView {
     @ViewComponent
     public Stepper fragmentWizard;
     @ViewComponent
-    public StepperStep fragmentStep;
-    @ViewComponent
     public StepperStep nestedFragmentStep;
 }

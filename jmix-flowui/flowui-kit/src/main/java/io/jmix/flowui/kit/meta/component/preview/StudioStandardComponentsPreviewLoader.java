@@ -629,7 +629,7 @@ final class StudioStandardComponentsPreviewLoader implements StudioPreviewCompon
     private void loadStepAttributes(StepperStep step, Element element, StudioPreviewEnvironment environment) {
         loadLocalizedString(element, "label", environment, step::setLabel);
         loadLocalizedString(element, "description", environment, step::setDescription);
-        // The runtime icon comes from the icon attribute only: a child <icon> is the step content.
+        // The icon attribute only: the child element of a step is its content.
         loadString(element, "icon").ifPresent(icon -> parse(icon, ComponentUtils::parseIcon, step::setIcon));
     }
 

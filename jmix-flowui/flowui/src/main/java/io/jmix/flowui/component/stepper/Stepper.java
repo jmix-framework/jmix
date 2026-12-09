@@ -64,6 +64,8 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
     protected StepperActionsSupport actionsSupport;
 
     protected boolean showValidationErrors = true;
+    // Grows with every change of the selected step and with every reset: a completion prevented before it is stale.
+    protected int selectionVersion;
 
     @NullMarked
     @Override
@@ -74,7 +76,7 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
     @Override
     public void afterPropertiesSet() {
         autowireDependencies();
-        initComponent();
+        initComponentMessages();
     }
 
     protected void autowireDependencies() {
@@ -82,7 +84,7 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
         messages = applicationContext.getBean(Messages.class);
     }
 
-    protected void initComponent() {
+    protected void initComponentMessages() {
         // The client announces the new current step with it, filling in {number}, {count} and {label}.
         getElement().setProperty("announcementTemplate", messages.getMessage("stepper.step.announcement"));
     }
@@ -179,6 +181,9 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
      * entered in the steps are kept.
      */
     public void reset() {
+        // A prevented completion does not go on after the reset, even when its step is selected again.
+        selectionVersion++;
+
         StepperStep first = getFirstVisibleStep();
         furthestReachedStep = first;
         setSelectedStepInternal(first, false);
@@ -284,6 +289,8 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
     @Override
     protected void onSelectedStepChanged(@Nullable StepperStep fromStep, @Nullable StepperStep toStep,
                                          boolean fromClient) {
+        selectionVersion++;
+
         fireEvent(new StepChangeEvent(this, fromStep, toStep, fromClient));
     }
 
@@ -360,8 +367,10 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
             return OperationResult.fail();
         }
 
-        // A listener, or code run while the completion is prevented, may have selected another step.
-        Supplier<OperationResult> goOnFromStep = () -> getSelectedStep() == step
+        // A listener, or code run while the completion is prevented, may have selected another step or reset the
+        // stepper: the operation does not go on then, even if the step is selected again.
+        int version = selectionVersion;
+        Supplier<OperationResult> goOnFromStep = () -> selectionVersion == version
                 ? goOn.get()
                 : OperationResult.fail();
 
@@ -517,6 +526,7 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
      *     }
      * </pre>
      */
+    @NullMarked
     public static class BeforeStepCompleteEvent extends ComponentEvent<Stepper> {
 
         protected final StepperStep step;
@@ -608,8 +618,9 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
 
         /**
          * Completes the step after all, without checking it again, and goes on with the operation that was
-         * prevented: selects the next step, runs the rest of a forward jump, or finishes. If the step is no longer
-         * selected, nothing changes and the operation fails. Does nothing if the completion was prevented with a
+         * prevented: selects the next step, runs the rest of a forward jump, or finishes. If another step was selected
+         * meanwhile, even if the user came back to this one, or the stepper was reset, nothing changes and the
+         * operation fails. Does nothing if the completion was prevented with a
          * result, if errors were added, or if the event was already resumed. Call it after the listener has
          * returned, for example from a dialog.
          */
@@ -648,6 +659,7 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
      * happens while the view's XML is loaded, before {@code @Subscribe} handlers are attached, so read the
      * initial step with {@link Stepper#getSelectedStep()}.
      */
+    @NullMarked
     public static class StepChangeEvent extends ComponentEvent<Stepper> {
 
         @Nullable
@@ -682,6 +694,7 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
     /**
      * Fired after the last step is completed.
      */
+    @NullMarked
     public static class FinishEvent extends ComponentEvent<Stepper> {
 
         public FinishEvent(Stepper source, boolean fromClient) {

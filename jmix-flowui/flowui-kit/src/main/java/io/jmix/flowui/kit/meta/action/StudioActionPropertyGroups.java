@@ -660,6 +660,12 @@ final class StudioActionPropertyGroups {
     @StudioPropertyGroup(
             properties = {
                     @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.ICON,
+                            type = StudioPropertyType.ICON,
+                            category = StudioProperty.Category.LOOK_AND_FEEL,
+                            defaultValue = "ARROW_LEFT",
+                            setParameterFqn = "com.vaadin.flow.component.Component"),
+                    @StudioProperty(
                             xmlAttribute = StudioXmlAttributes.ID,
                             type = StudioPropertyType.COMPONENT_ID,
                             category = StudioProperty.Category.GENERAL,
@@ -672,11 +678,17 @@ final class StudioActionPropertyGroups {
                             defaultValue = "msg:///actions.stepper.Back")
             }
     )
-    public interface StepperBackActionComponent extends BaseAction, StudioPropertyGroups.Icon {
+    public interface StepperBackActionComponent extends BaseAction {
     }
 
     @StudioPropertyGroup(
             properties = {
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.ICON,
+                            type = StudioPropertyType.ICON,
+                            category = StudioProperty.Category.LOOK_AND_FEEL,
+                            defaultValue = "ARROW_RIGHT",
+                            setParameterFqn = "com.vaadin.flow.component.Component"),
                     @StudioProperty(
                             xmlAttribute = StudioXmlAttributes.ID,
                             type = StudioPropertyType.COMPONENT_ID,
@@ -690,11 +702,17 @@ final class StudioActionPropertyGroups {
                             defaultValue = "msg:///actions.stepper.Next")
             }
     )
-    public interface StepperNextActionComponent extends BaseAction, StudioPropertyGroups.Icon {
+    public interface StepperNextActionComponent extends BaseAction {
     }
 
     @StudioPropertyGroup(
             properties = {
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.ICON,
+                            type = StudioPropertyType.ICON,
+                            category = StudioProperty.Category.LOOK_AND_FEEL,
+                            defaultValue = "CHECK",
+                            setParameterFqn = "com.vaadin.flow.component.Component"),
                     @StudioProperty(
                             xmlAttribute = StudioXmlAttributes.ID,
                             type = StudioPropertyType.COMPONENT_ID,
@@ -708,7 +726,7 @@ final class StudioActionPropertyGroups {
                             defaultValue = "msg:///actions.stepper.Finish")
             }
     )
-    public interface StepperFinishActionComponent extends BaseAction, StudioPropertyGroups.Icon {
+    public interface StepperFinishActionComponent extends BaseAction {
     }
 
     @StudioPropertyGroup(

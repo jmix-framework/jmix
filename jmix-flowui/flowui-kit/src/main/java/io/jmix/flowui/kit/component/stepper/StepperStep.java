@@ -148,7 +148,9 @@ public class StepperStep extends Component implements HasStyle {
 
     /**
      * Binds the visibility of the step to a signal. The stepper follows the changes as it does for
-     * {@link #setVisible(boolean)}.
+     * {@link #setVisible(boolean)}. As with any signal binding, a listener of an event the binding causes, such as
+     * the stepper's step change event, must not write this signal at once: Vaadin then reports an infinite loop
+     * and deactivates the binding.
      *
      * @param visibleSignal the signal to bind
      * @return the binding

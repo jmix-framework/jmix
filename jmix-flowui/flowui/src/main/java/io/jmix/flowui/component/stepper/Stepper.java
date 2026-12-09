@@ -508,6 +508,10 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
      * Fired before a step is completed: before the user leaves it forward, and on finish. Not fired on the way
      * back. Prevent it to keep the user on the step.
      * <p>
+     * A forward header click or {@link Stepper#setSelectedStep(StepperStep)} goes through the steps one Next at a
+     * time, so the event fires for every step it passes, including the steps the user has passed before: a listener
+     * that asks the user asks again on every pass unless it remembers the answer.
+     * <p>
      * Ask the user and go on after the answer:
      * <pre>{@code
      * @Subscribe("wizard")

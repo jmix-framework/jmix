@@ -19,3 +19,13 @@ jmix-step {
     --_jmix-stepper-accent-contrast-color-default: var(--aura-accent-contrast-color);
     --_jmix-stepper-completed-success-color-default: var(--aura-green);
 }
+
+/*
+ * Aura makes every element with the small theme smaller, together with everything inside it. The small variant of
+ * the stepper is for its header only: the steps take it from the theme the stepper copies onto them, while the stepper
+ * keeps the size of its surroundings, and so does the step content.
+ */
+jmix-stepper[theme~='small'] {
+    --aura-base-size: inherit;
+    --aura-base-font-size: inherit;
+}

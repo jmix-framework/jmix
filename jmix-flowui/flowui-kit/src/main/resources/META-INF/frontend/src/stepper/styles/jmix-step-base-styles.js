@@ -50,9 +50,9 @@ export const stepStyles = css`
         flex: none;
     }
 
-    /* The space to the next step, which the connector crosses */
+    /* The space to the next step, which the connector crosses: at least 1rem of it is left between its gaps */
     :host([orientation='vertical']:not([last])) {
-        padding-bottom: calc(1rem + var(--vaadin-gap-xs, 0.25rem) * 2);
+        padding-bottom: calc(1rem + var(--vaadin-gap-s, 0.5rem) * 2);
     }
 
     [part='button'] {
@@ -252,11 +252,14 @@ export const stepStyles = css`
         display: none;
     }
 
-    /* From under the indicator to over the next one, whatever the height of the text */
+    /*
+     * From under the indicator to over the next one, whatever the height of the text, as far from them as the
+     * connector of a horizontal row is from the next indicator
+     */
     :host([orientation='vertical']) [part='connector'] {
         position: absolute;
-        top: calc(var(--vaadin-padding-xs, 0.25rem) + var(--_indicator-size) + var(--vaadin-gap-xs, 0.25rem));
-        bottom: calc(var(--vaadin-gap-xs, 0.25rem) - var(--vaadin-padding-xs, 0.25rem));
+        top: calc(var(--vaadin-padding-xs, 0.25rem) * 2 + var(--_indicator-size) + var(--vaadin-gap-s, 0.5rem));
+        bottom: var(--vaadin-gap-s, 0.5rem);
         inset-inline-start: calc(var(--vaadin-padding-xs, 0.25rem) + var(--_indicator-size) / 2 - 0.5px);
         width: 1px;
         min-width: 0;

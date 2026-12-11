@@ -33,3 +33,15 @@
 vaadin-select.jmix-login-form-locales-select vaadin-select-value-button {
     width: 0;
 }
+
+/* CAUTION: copied from @vaadin/aura/src/components/login.css [last update Vaadin 25.3.5] */
+/* Aura binds these rules to the vaadin-login-form tag, so they do not reach jmix-login-form */
+jmix-login-form::part(error-message) {
+    border-radius: var(--vaadin-radius-m);
+    padding: var(--vaadin-padding-m);
+    background: color-mix(in srgb, var(--aura-red) 10%, transparent);
+}
+
+jmix-login-form::part(error-message-title) {
+    font-weight: var(--aura-font-weight-semibold);
+}

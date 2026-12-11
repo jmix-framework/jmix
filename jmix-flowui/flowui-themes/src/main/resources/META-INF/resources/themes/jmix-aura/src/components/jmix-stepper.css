@@ -29,3 +29,62 @@ jmix-stepper[theme~='small'] {
     --aura-base-size: inherit;
     --aura-base-font-size: inherit;
 }
+
+/*
+ * The scroll buttons of Aura tabs over the ends of the row. Nothing is drawn under a button, which stands 5px from the
+ * end and has a 1px border, and the steps fade in over 12px after it: the clearance keeps the current step out of the
+ * fade.
+ */
+jmix-stepper::part(header) {
+    --_jmix-stepper-fade-start: calc(var(--vaadin-icon-size, 1lh) + var(--vaadin-padding-xs) * 2 + 7px);
+    --_jmix-stepper-scroll-clearance: calc(var(--_jmix-stepper-fade-start) + 12px);
+}
+
+jmix-stepper[overflow]:not([orientation='vertical'])::part(header) {
+    mask-image: linear-gradient(var(--_jmix-stepper-fade-direction, to right),
+            var(--_jmix-stepper-fade-start-color, black) var(--_jmix-stepper-fade-start),
+            black var(--_jmix-stepper-scroll-clearance),
+            black calc(100% - var(--_jmix-stepper-scroll-clearance)),
+            var(--_jmix-stepper-fade-end-color, black) calc(100% - var(--_jmix-stepper-fade-start)));
+}
+
+jmix-stepper[dir='rtl']::part(header) {
+    --_jmix-stepper-fade-direction: to left;
+}
+
+jmix-stepper[overflow~='start']::part(header) {
+    --_jmix-stepper-fade-start-color: transparent;
+}
+
+jmix-stepper[overflow~='end']::part(header) {
+    --_jmix-stepper-fade-end-color: transparent;
+}
+
+jmix-stepper::part(back-button),
+jmix-stepper::part(forward-button) {
+    top: var(--_jmix-stepper-indicator-center);
+    translate: 0 -50%;
+    height: auto;
+    padding: var(--vaadin-padding-xs);
+    border: 1px solid var(--vaadin-border-color-secondary);
+    border-radius: var(--vaadin-radius-m);
+    background: var(--aura-background-color) padding-box;
+    box-shadow: var(--aura-shadow-s);
+    transition: opacity 120ms;
+}
+
+jmix-stepper::part(back-button) {
+    inset-inline-start: 5px;
+}
+
+jmix-stepper::part(forward-button) {
+    inset-inline-end: 5px;
+}
+
+/* A touch screen has no buttons: the steps fade out at the very ends, as in Aura tabs */
+@media (pointer: coarse) {
+    jmix-stepper::part(header) {
+        --_jmix-stepper-fade-start: 0px;
+        --_jmix-stepper-scroll-clearance: 20px;
+    }
+}

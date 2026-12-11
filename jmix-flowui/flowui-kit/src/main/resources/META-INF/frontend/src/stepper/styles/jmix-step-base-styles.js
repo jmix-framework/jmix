@@ -134,7 +134,10 @@ export const stepStyles = css`
         height: 1em;
     }
 
-    /* A completed step keeps its icon, with a small check mark in the corner, so it does not look current */
+    /*
+     * A completed step keeps its icon, with a small check mark in the success color in the corner, so it does not
+     * look current
+     */
     :host([has-icon][state='completed']) [part='indicator'] {
         position: relative;
     }
@@ -149,10 +152,6 @@ export const stepStyles = css`
         height: 1.15em;
         border: 2px solid var(--vaadin-background-color);
         border-radius: 50%;
-        background: var(--_accent-color);
-    }
-
-    :host([theme~='completed-success'][has-icon][state='completed']) [part='indicator']::before {
         background: var(--_completed-success-color);
     }
 
@@ -213,9 +212,13 @@ export const stepStyles = css`
         white-space: nowrap;
     }
 
-    /* Shrinks by the label only: keeps the padded indicator and the connector with its margins */
+    /*
+     * Keeps its label in a collapsed row, which scrolls instead. The label ends with an ellipsis only when the stepper
+     * is narrower than the step between the scroll buttons of the header, and the padded indicator and the connector
+     * with its margins stay.
+     */
     :host([collapsed][state='current']) {
-        flex-shrink: 1;
+        max-width: calc(100% - var(--_jmix-stepper-scroll-clearance, 0px) * 2);
         min-width: calc(var(--_indicator-size) + var(--vaadin-padding-xs, 0.25rem) * 2
                 + 1rem + var(--vaadin-gap-s, 0.5rem) * 2);
     }
@@ -288,8 +291,7 @@ export const stepStyles = css`
             color: HighlightText;
         }
 
-        :host([has-icon][state='completed']) [part='indicator']::before,
-        :host([theme~='completed-success'][has-icon][state='completed']) [part='indicator']::before {
+        :host([has-icon][state='completed']) [part='indicator']::before {
             border-color: Canvas;
             background: Highlight;
         }

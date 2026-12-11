@@ -38,9 +38,20 @@ import './jmix-step.js';
  * tab stop, which follows the focused step and returns to the current step when the focus leaves the header.
  *
  * In horizontal orientation the labels of the steps other than the current one collapse when the row of steps does
- * not fit, and the header scrolls the current step into view when even the collapsed row does not fit. In vertical
- * orientation the column of steps takes at most half of the width and wraps long labels, and it scrolls the current
- * step into view when the stepper is lower than its steps.
+ * not fit. The current step keeps its label, which ends with an ellipsis only when the stepper is narrower than the
+ * step between the scroll buttons, and the collapsed row keeps the height of the expanded one, so that the header does
+ * not get lower on a step without a description.
+ *
+ * When even the collapsed row does not fit, the header scrolls like `vaadin-tabs`: it hides its scrollbar and shows a
+ * scroll button on each side with steps out of view, except on touch screens. A press scrolls by about half of the
+ * width, to where a whole step follows the back button. The current step and a focused one stay clear of the buttons,
+ * as far as the `scroll-padding` of the header, which the theme sets; when they come into view at the end, the row
+ * goes on to where a whole step follows the back button too.
+ *
+ * In vertical orientation the column of steps takes at most half of the width and wraps long labels, and it scrolls
+ * the current step into view when the stepper is lower than its steps.
+ *
+ * The `overflow` attribute holds the sides of the header with steps out of view: `start`, `end`, or both.
  *
  * When another step becomes current, a screen reader learns it: a focused step header is read as it is; when the
  * change hides the focused element — the Next button hides on the last step — the current step gets the focus;
@@ -53,7 +64,7 @@ import './jmix-step.js';
  *
  * The content area is a tab stop while it scrolls, so that keyboard users can scroll a step without fields.
  *
- * Parts: `header`, `content`.
+ * Parts: `header`, `back-button`, `forward-button`, `content`.
  *
  * @fires {CustomEvent} jmix-stepper-step-click - Fired when the user selects a completed or visited step.
  */
@@ -116,14 +127,32 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
 
     render() {
         return html`
-            <div part="header" role="list" aria-label="${this.accessibleName || nothing}"
-                 @click="${this.__onClick}" @keydown="${this.__onKeyDown}"
-                 @focusout="${this.__onFocusOut}">
-                <slot name="steps" @slotchange="${this.__onStepsChange}"></slot>
+            <div class="header-container">
+                ${this.__renderScrollButton('back-button')}
+                <div part="header" role="list" aria-label="${this.accessibleName || nothing}"
+                     @click="${this.__onClick}" @keydown="${this.__onKeyDown}" @focusin="${this.__onFocusIn}"
+                     @focusout="${this.__onFocusOut}" @scroll="${this.__updateOverflow}">
+                    <slot name="steps" @slotchange="${this.__onStepsChange}"></slot>
+                </div>
+                ${this.__renderScrollButton('forward-button')}
             </div>
             <div part="content">
                 <slot @slotchange="${this.__onContentChange}"></slot>
             </div>
+        `;
+    }
+
+    /**
+     * A scroll button is not a tab stop, like the ones of `vaadin-tabs`: the arrow keys move the focus to the steps
+     * out of view.
+     * @private
+     */
+    __renderScrollButton(part) {
+        return html`
+            <div part="${part}" aria-hidden="true"
+                 @pointerdown="${this.__onScrollButtonPointerDown}" @pointerup="${this.__stopScrollRepeat}"
+                 @pointerleave="${this.__stopScrollRepeat}" @pointercancel="${this.__stopScrollRepeat}"
+                 @click="${this.__onScrollButtonClick}"></div>
         `;
     }
 
@@ -132,11 +161,15 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
 
         this.__resizeObserver = new ResizeObserver(() => {
             this.__updateCollapsed();
-            requestAnimationFrame(() => this.__scrollCurrentStepIntoView());
+            this.__requestScrollUpdate();
         });
         this.__resizeObserver.observe(this.__getHeader());
 
-        this.__themeObserver = new MutationObserver(() => this.__updateSteps());
+        this.__themeObserver = new MutationObserver(() => {
+            this.__updateSteps();
+            // A theme variant can change the size of the steps, and so the width and the height of the expanded row
+            this.__requestCollapseCheck();
+        });
         this.__themeObserver.observe(this, {attributes: true, attributeFilter: ['theme']});
 
         this.__updateLabelledBy(this.accessibleNameRef);
@@ -154,6 +187,7 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
         }
         this.__stepObserver.disconnect();
         this.__contentObserver.disconnect();
+        this.__stopScrollRepeat();
         document.removeEventListener('focusout', this.__onDocumentFocusOut, true);
         this.__focusLoss = undefined;
     }
@@ -286,7 +320,10 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
         if (records.some((record) => record.attributeName === 'state')) {
             this.__updateTabStops();
             requestAnimationFrame(() => {
+                // The current step keeps its label in a collapsed row, so the row may get longer or shorter
+                this.__updateEndSpace();
                 this.__scrollCurrentStepIntoView();
+                this.__updateOverflow();
                 this.__onCurrentStepChange();
             });
         }
@@ -375,6 +412,18 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
         });
     }
 
+    /**
+     * Scrolls a focused step clear of the scroll buttons: the browser scrolls to the focus without regard to them.
+     * @private
+     */
+    __onFocusIn(event) {
+        const step = this.__findStep(event);
+        if (step) {
+            // After the browser's own scrolling to the focus
+            requestAnimationFrame(() => this.__scrollStepIntoView(step));
+        }
+    }
+
     /** @private */
     __onFocusOut() {
         // The focus has already left the step here, so the current step becomes the tab stop again,
@@ -413,30 +462,211 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
         }
 
         this.__updateCollapsed();
-        requestAnimationFrame(() => this.__scrollCurrentStepIntoView());
+        this.__requestScrollUpdate();
+    }
+
+    /**
+     * Brings the current step into view and marks the sides with steps out of view once the layout is done.
+     * @private
+     */
+    __requestScrollUpdate() {
+        requestAnimationFrame(() => {
+            this.__updateEndSpace();
+            this.__scrollCurrentStepIntoView();
+            this.__updateOverflow();
+        });
+    }
+
+    /**
+     * Leaves room after the last step, less than a step, so that the row scrolled to its end has a whole step after
+     * the back button, as everywhere else the buttons scroll it to.
+     * @private
+     */
+    __updateEndSpace() {
+        const header = this.__getHeader();
+        if (!header) {
+            return;
+        }
+
+        let space = 0;
+        const steps = this.__getSteps().filter((step) => !step.hidden);
+        if (this.orientation === 'horizontal' && steps.length) {
+            const row = this.__measureRow();
+            const position = Math.abs(header.scrollLeft);
+            const rowEnd = Math.max(...steps.map((step) => row.inline(step.getBoundingClientRect()).end)) + position;
+            const range = rowEnd - row.width;
+            const ends = row.stops.map((stop) => stop + position).filter((stop) => stop >= range - 0.5);
+            if (range > 1 && ends.length) {
+                space = Math.max(0, Math.min(...ends) - range);
+            }
+        }
+
+        if (Math.abs(space - (this.__endSpace || 0)) > 0.5) {
+            this.__endSpace = space;
+            header.style.setProperty('--_jmix-stepper-end-space', `${space}px`);
+        }
     }
 
     /** @private */
     __scrollCurrentStepIntoView() {
-        const header = this.__getHeader();
         const current = this.__getSteps().find((step) => !step.hidden && step.state === 'current');
-        if (!header || !current) {
+        if (current) {
+            this.__scrollStepIntoView(current);
+        }
+    }
+
+    /** @private */
+    __scrollStepIntoView(step) {
+        const header = this.__getHeader();
+        if (!header || step.hidden || step.parentElement !== this) {
             return;
         }
 
         const headerRect = header.getBoundingClientRect();
-        const stepRect = current.getBoundingClientRect();
+        const stepRect = step.getBoundingClientRect();
         if (this.orientation === 'vertical') {
             if (stepRect.top < headerRect.top) {
                 header.scrollBy({top: stepRect.top - headerRect.top});
             } else if (stepRect.bottom > headerRect.bottom) {
                 header.scrollBy({top: stepRect.bottom - headerRect.bottom});
             }
-        } else if (stepRect.left < headerRect.left) {
-            header.scrollBy({left: stepRect.left - headerRect.left});
-        } else if (stepRect.right > headerRect.right) {
-            header.scrollBy({left: stepRect.right - headerRect.right});
+            return;
         }
+
+        const row = this.__measureRow();
+        const target = row.inline(stepRect);
+        if (target.end - target.start > row.clearEnd - row.clearStart) {
+            // Only a very narrow stepper has no room for the step between the buttons: centered, it stays between them
+            this.__scrollRowBy(row, (target.start + target.end - row.width) / 2);
+        } else if (target.start < row.clearStart) {
+            this.__scrollRowBy(row, target.start - row.clearStart);
+        } else if (target.end > row.clearEnd) {
+            // On to where a whole step follows the back button, as long as this step stays between the buttons
+            const needed = target.end - row.clearEnd;
+            const furthest = target.start - row.clearStart;
+            const stops = row.stops.filter((stop) => stop >= needed - 0.5 && stop <= furthest + 0.5);
+            this.__scrollRowBy(row, stops.length ? Math.min(...stops) : needed);
+        }
+    }
+
+    /**
+     * Measures the row from the inline start of the header. The scroll buttons and the faded ends cover the ends of
+     * the row; the theme sets how much with the scroll padding of the header, and the steps come to rest between
+     * `clearStart` and `clearEnd`. `stops` are the distances to scroll by, toward the inline end, that bring the start
+     * of a step to `clearStart`.
+     * @private
+     */
+    __measureRow() {
+        const header = this.__getHeader();
+        const rtl = this.getAttribute('dir') === 'rtl';
+        const headerRect = header.getBoundingClientRect();
+        const style = getComputedStyle(header);
+        const paddingLeft = parseFloat(style.scrollPaddingLeft) || 0;
+        const paddingRight = parseFloat(style.scrollPaddingRight) || 0;
+        const inline = (rect) => rtl
+            ? {start: headerRect.right - rect.right, end: headerRect.right - rect.left}
+            : {start: rect.left - headerRect.left, end: rect.right - headerRect.left};
+        const clearStart = rtl ? paddingRight : paddingLeft;
+        const stops = this.__getSteps()
+            .filter((step) => !step.hidden)
+            .map((step) => inline(step.getBoundingClientRect()).start - clearStart);
+
+        return {
+            header,
+            rtl,
+            inline,
+            stops,
+            width: headerRect.width,
+            clearStart,
+            clearEnd: headerRect.width - (rtl ? paddingLeft : paddingRight)
+        };
+    }
+
+    /**
+     * Scrolls the row by an inline distance: a positive one moves the steps toward the inline start.
+     * @private
+     */
+    __scrollRowBy(row, distance) {
+        row.header.scrollBy({left: row.rtl ? -distance : distance});
+    }
+
+    /**
+     * Sets the `overflow` attribute to the sides of the header with steps out of view, like the one of `vaadin-tabs`.
+     * @private
+     */
+    __updateOverflow() {
+        const header = this.__getHeader();
+        if (!header) {
+            return;
+        }
+
+        const vertical = this.orientation === 'vertical';
+        // The distance from the start of the steps: scrollLeft runs from 0 to negative values in RTL
+        const position = Math.abs(vertical ? header.scrollTop : header.scrollLeft);
+        const range = vertical
+            ? header.scrollHeight - header.clientHeight
+            : header.scrollWidth - header.clientWidth;
+
+        // A pixel of tolerance: a scroll position can be fractional, and Chromium reports it off by one in RTL
+        const sides = [];
+        if (position > 1) {
+            sides.push('start');
+        }
+        if (position < range - 1) {
+            sides.push('end');
+        }
+
+        if (sides.length) {
+            this.setAttribute('overflow', sides.join(' '));
+        } else {
+            this.removeAttribute('overflow');
+        }
+    }
+
+    /**
+     * A press scrolls the row by half of its width and keeps scrolling while the button is held, like the scroll
+     * buttons of `vaadin-tabs`.
+     * @private
+     */
+    __onScrollButtonPointerDown(event) {
+        if (event.button !== 0) {
+            return;
+        }
+
+        const forward = event.currentTarget.getAttribute('part') === 'forward-button';
+        this.__stopScrollRepeat();
+        this.__scrollRow(forward);
+        this.__scrollRepeat = setInterval(() => this.__scrollRow(forward), 300);
+    }
+
+    /**
+     * A click without a press, such as `click()` from a script, scrolls once: a press has scrolled already.
+     * @private
+     */
+    __onScrollButtonClick(event) {
+        if (event.detail === 0) {
+            this.__scrollRow(event.currentTarget.getAttribute('part') === 'forward-button');
+        }
+    }
+
+    /** @private */
+    __stopScrollRepeat() {
+        clearInterval(this.__scrollRepeat);
+        this.__scrollRepeat = undefined;
+    }
+
+    /**
+     * Scrolls the row by about half of its width, to where a whole step follows the back button.
+     * @private
+     */
+    __scrollRow(forward) {
+        const row = this.__measureRow();
+        const wanted = (forward ? 1 : -1) * row.width / 2;
+        const stops = row.stops.filter((stop) => forward ? stop > 1 : stop < -1);
+        const distance = stops.length
+            ? stops.reduce((best, stop) => Math.abs(stop - wanted) < Math.abs(best - wanted) ? stop : best)
+            : wanted;
+        this.__scrollRowBy(row, distance);
     }
 
     /** @private */
@@ -458,6 +688,9 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
         const header = this.__getHeader();
         if (!header || this.orientation !== 'horizontal') {
             this._collapsed = false;
+            if (header) {
+                header.style.minHeight = '';
+            }
             return;
         }
 
@@ -465,9 +698,19 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
             // Expand again once the header is as wide as the expanded row needed.
             if (header.clientWidth >= this.__expandedWidth) {
                 this._collapsed = false;
+                header.style.minHeight = '';
             }
-        } else if (header.scrollWidth > header.clientWidth) {
-            this.__expandedWidth = header.scrollWidth;
+            return;
+        }
+
+        // The room after the last step does not count
+        const rowWidth = header.scrollWidth - (this.__endSpace || 0);
+        header.style.minHeight = '';
+        if (rowWidth > header.clientWidth) {
+            this.__expandedWidth = rowWidth;
+            // A collapsed row shows the text of the current step only. It keeps the height of the expanded row, so
+            // that the header does not get lower on a step without a description.
+            header.style.minHeight = `${header.getBoundingClientRect().height}px`;
             this._collapsed = true;
         }
     }
@@ -502,7 +745,8 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
         const focusable = this.__getSteps().filter((s) => !s.hidden && !s.disabled && s.state !== 'unavailable');
         const index = focusable.indexOf(step);
         if (index >= 0) {
-            focusable[(index + delta + focusable.length) % focusable.length].focus();
+            // The header scrolls the step into view itself, in one smooth move
+            focusable[(index + delta + focusable.length) % focusable.length].focus({preventScroll: true});
             this.__updateTabStops();
         }
     }

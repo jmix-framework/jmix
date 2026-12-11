@@ -2876,7 +2876,7 @@ public final class StudioPropertyGroups {
                             xmlAttribute = StudioXmlAttributes.THEME_NAMES,
                             type = StudioPropertyType.VALUES_LIST,
                             category = StudioProperty.Category.LOOK_AND_FEEL,
-                            options = {"completed-success", "small", "no-padding"}),
+                            options = {"completed-success", "small", "no-padding", "content-before-steps"}),
                     @StudioProperty(
                             xmlAttribute = StudioXmlAttributes.SHOW_VALIDATION_ERRORS,
                             type = StudioPropertyType.BOOLEAN,

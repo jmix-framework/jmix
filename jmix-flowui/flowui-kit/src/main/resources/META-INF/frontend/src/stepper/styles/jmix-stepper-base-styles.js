@@ -34,25 +34,153 @@ export const stepperStyles = css`
         flex-direction: row;
     }
 
-    /* Scrolls when even the collapsed row of steps does not fit */
-    [part='header'] {
+    /* The content before the steps: above them, or at the inline start in the vertical orientation */
+    :host([theme~='content-before-steps']) {
+        flex-direction: column-reverse;
+    }
+
+    :host([orientation='vertical'][theme~='content-before-steps']) {
+        flex-direction: row-reverse;
+    }
+
+    /* The header, with the scroll buttons over its ends, on the middle line of the indicators */
+    .header-container {
+        --_jmix-stepper-indicator-center: calc(var(--vaadin-padding-xs, 0.25rem)
+                + var(--jmix-stepper-indicator-size, 1.75rem) / 2);
+        position: relative;
         display: flex;
         flex: none;
+        min-width: 0;
+    }
+
+    :host([theme~='small']) .header-container {
+        --_jmix-stepper-indicator-center: calc(var(--vaadin-padding-xs, 0.25rem)
+                + var(--jmix-stepper-indicator-size, 1.375rem) / 2);
+    }
+
+    /* At most half of the width */
+    :host([orientation='vertical']) .header-container {
+        flex: 0 1 auto;
+        max-width: 50%;
+        min-height: 0;
+    }
+
+    /*
+     * Scrolls when even the collapsed row of steps does not fit, with the scroll buttons instead of a scrollbar. The
+     * clearance, as the scroll padding, keeps the current and the focused step clear of the buttons, and the current
+     * step of a collapsed row gets no wider than the space between them.
+     */
+    [part='header'] {
+        --_jmix-stepper-scroll-clearance: calc(var(--vaadin-icon-size, 1lh) + var(--vaadin-padding-xs, 0.25rem) * 2);
+        display: flex;
+        flex: 1 1 auto;
         align-items: flex-start;
         min-width: 0;
         overflow-x: auto;
         overflow-y: hidden;
+        scrollbar-width: none;
+        scroll-padding-inline: var(--_jmix-stepper-scroll-clearance);
+        animation: jmix-stepper-smooth-scroll-after-first-render 1s both;
+    }
+
+    /* scrollbar-width needs Safari 18.2 */
+    :host(:not([orientation='vertical'])) [part='header']::-webkit-scrollbar {
+        display: none;
+    }
+
+    /* The room after the last step that lets the row scrolled to its end have a whole step after the back button */
+    [part='header']::after {
+        content: '';
+        flex: none;
+        width: var(--_jmix-stepper-end-space, 0px);
+    }
+
+    /* The first scroll to the current step is instant, the later ones are smooth */
+    @keyframes jmix-stepper-smooth-scroll-after-first-render {
+        100% {
+            scroll-behavior: smooth;
+        }
+    }
+
+    /* Scrolls with its scrollbar when the stepper is lower than its steps */
+    :host([orientation='vertical']) [part='header'] {
+        flex-direction: column;
+        align-items: stretch;
+        overflow-x: hidden;
+        overflow-y: auto;
         scrollbar-width: thin;
     }
 
-    /* At most half of the width; scrolls when the stepper is lower than its steps */
-    :host([orientation='vertical']) [part='header'] {
-        flex-direction: column;
-        flex: 0 1 auto;
-        align-items: stretch;
-        max-width: 50%;
-        overflow-x: hidden;
-        overflow-y: auto;
+    /* Over the ends of the row, shown on the sides with steps out of view */
+    [part='back-button'],
+    [part='forward-button'] {
+        position: absolute;
+        z-index: 1;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        box-sizing: border-box;
+        height: 100%;
+        padding-inline: var(--vaadin-padding-xs, 0.25rem);
+        padding-top: calc(var(--_jmix-stepper-indicator-center) - var(--vaadin-icon-size, 1lh) / 2);
+        background: var(--vaadin-background-color);
+        cursor: var(--vaadin-clickable-cursor, pointer);
+        opacity: 0;
+        pointer-events: none;
+        -webkit-tap-highlight-color: transparent;
+        user-select: none;
+        touch-action: manipulation;
+    }
+
+    [part='back-button'] {
+        inset-inline-start: 0;
+    }
+
+    [part='forward-button'] {
+        inset-inline-end: 0;
+    }
+
+    :host([overflow~='start']) [part='back-button'],
+    :host([overflow~='end']) [part='forward-button'] {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    [part='back-button']::before,
+    [part='forward-button']::before {
+        content: '';
+        display: block;
+        width: var(--vaadin-icon-size, 1lh);
+        height: var(--vaadin-icon-size, 1lh);
+        background: currentColor;
+        mask: var(--_vaadin-icon-chevron-down) 50% / var(--vaadin-icon-visual-size, 100%) no-repeat;
+        rotate: 90deg;
+    }
+
+    [part='forward-button']::before {
+        rotate: -90deg;
+    }
+
+    :host([dir='rtl']) [part='back-button']::before,
+    :host([dir='rtl']) [part='forward-button']::before {
+        scale: 1 -1;
+    }
+
+    /* A column scrolls with its scrollbar, and a touch screen scrolls the row with a swipe */
+    :host([orientation='vertical']) [part='back-button'],
+    :host([orientation='vertical']) [part='forward-button'] {
+        display: none;
+    }
+
+    @media (pointer: coarse) {
+        [part='header'] {
+            --_jmix-stepper-scroll-clearance: 0px;
+        }
+
+        [part='back-button'],
+        [part='forward-button'] {
+            display: none;
+        }
     }
 
     [part='content'] {

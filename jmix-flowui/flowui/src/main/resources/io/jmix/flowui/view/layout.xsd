@@ -2386,6 +2386,7 @@
                     <xs:enumeration value="completed-success"/>
                     <xs:enumeration value="small"/>
                     <xs:enumeration value="no-padding"/>
+                    <xs:enumeration value="content-before-steps"/>
                 </xs:restriction>
             </xs:simpleType>
         </xs:union>

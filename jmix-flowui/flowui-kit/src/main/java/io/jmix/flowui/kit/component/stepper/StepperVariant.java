@@ -38,7 +38,13 @@ public enum StepperVariant implements ThemeVariant {
     /**
      * Removes the padding of the content area.
      */
-    NO_PADDING("no-padding");
+    NO_PADDING("no-padding"),
+
+    /**
+     * Places the content area before the steps: above them in the horizontal orientation and at the inline start in
+     * the vertical one. The steps stay first in the DOM and in the focus order.
+     */
+    CONTENT_BEFORE_STEPS("content-before-steps");
 
     private final String variant;
 

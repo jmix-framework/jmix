@@ -24,6 +24,13 @@
     white-space: normal;
   }
 
+  ::slotted(.jmix-ai-message-component) {
+    max-width: 100%;
+    overflow-x: auto;
+    padding: var(--vaadin-focus-ring-width, 2px);
+    margin: calc(var(--vaadin-focus-ring-width, 2px) * -1);
+  }
+
   :host([message-last-assistant]) [part='actions'] {
     opacity: 1;
     pointer-events: auto;

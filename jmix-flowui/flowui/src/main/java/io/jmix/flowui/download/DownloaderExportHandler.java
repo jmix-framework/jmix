@@ -88,7 +88,7 @@ public class DownloaderExportHandler extends AbstractDownloadHandler<DownloaderE
         response.setHeader("Cache-Control", "private, max-age=%s"
                 .formatted(downloadContext.cacheMaxAgeSec()));
 
-        if (isInline() && !Strings.isNullOrEmpty(contentType)) {
+        if (!Strings.isNullOrEmpty(contentType)) {
             event.setContentType(contentType);
         }
 

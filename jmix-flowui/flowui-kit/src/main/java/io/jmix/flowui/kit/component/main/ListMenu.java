@@ -151,7 +151,7 @@ public class ListMenu extends Composite<UnorderedList> implements HasSize, HasSt
     public void removeMenuItem(MenuItem menuItem) {
         if (!menuItem.isAttachedToMenu()
                 || menuItem.getMenuComponent() != this) {
-            throw new IllegalArgumentException(MenuItem.class.getSimpleName() + "is not attached to the menu");
+            throw new IllegalArgumentException(MenuItem.class.getSimpleName() + " is not attached to the menu");
         }
 
         MenuBarItem parentMenuBarItem = findParentMenuBarItem(menuItem);
@@ -493,7 +493,7 @@ public class ListMenu extends Composite<UnorderedList> implements HasSize, HasSt
         return item.getValue().getChildren()
                 .findFirst()
                 .map(details -> (Details) details)
-                .orElseThrow(() -> new IllegalStateException(ListItem.class.getSimpleName() + "cannot be empty"));
+                .orElseThrow(() -> new IllegalStateException(ListItem.class.getSimpleName() + " cannot be empty"));
     }
 
     protected Component getMenuItemComponent(MenuItem menuItem) {
@@ -501,7 +501,7 @@ public class ListMenu extends Composite<UnorderedList> implements HasSize, HasSt
 
         return item.getValue().getChildren()
                 .findFirst()
-                .orElseThrow(() -> new IllegalStateException(ListItem.class.getSimpleName() + "cannot be empty"));
+                .orElseThrow(() -> new IllegalStateException(ListItem.class.getSimpleName() + " cannot be empty"));
     }
 
     protected String getTitle(MenuItem menuItem) {

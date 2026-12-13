@@ -33,4 +33,6 @@ public class DataGridTestView extends StandardView {
     public DataGrid<Order> dataGridWithoutColumns;
     @ViewComponent
     public DataGrid<Order> dataGridMoveColumns;
+    @ViewComponent
+    public DataGrid<Order> dataGridFrozenColumns;
 }

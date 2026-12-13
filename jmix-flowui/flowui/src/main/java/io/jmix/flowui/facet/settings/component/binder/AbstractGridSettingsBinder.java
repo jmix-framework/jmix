@@ -28,6 +28,7 @@ import org.slf4j.LoggerFactory;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
@@ -99,6 +100,12 @@ public abstract class AbstractGridSettingsBinder<V extends Grid<?>, S extends Da
                 newColumnsOrder.add(index + 1, notProcessedColumn);
             }
         }
+
+        // Users cannot move a column across a frozen boundary, but the saved order may still put other columns
+        // in front of a frozen one, e.g. if it was saved before the frozen column was moved in the descriptor.
+        // The sort is stable, so the saved order is kept within frozen, regular and frozen-to-end columns.
+        newColumnsOrder.sort(Comparator.comparingInt(column ->
+                column.isFrozen() ? 0 : column.isFrozenToEnd() ? 2 : 1));
 
         component.setColumnOrder((List) newColumnsOrder);
 

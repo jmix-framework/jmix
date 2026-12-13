@@ -40,5 +40,15 @@
                 <column property="amount"/>
             </columns>
         </dataGrid>
+        <dataGrid id="dataGridFrozenColumns"
+                  dataContainer="ordersDc">
+            <columns>
+                <column property="number" frozen="true"/>
+                <column property="date"/>
+                <column property="dateTime"/>
+                <column property="time"/>
+                <column property="amount" frozenToEnd="true"/>
+            </columns>
+        </dataGrid>
     </layout>
 </view>

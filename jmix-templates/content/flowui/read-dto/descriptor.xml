@@ -15,7 +15,7 @@ def formXml = api.processSnippet('dto_form.xml',
     <data>
         <instance id="${dcId}"
                   class="${entity.fqn}">
-            <loader id="${dlId}"/>
+            <loader id="${dlId}" readOnly="true"/>
         </instance>
     </data>
     <facets>

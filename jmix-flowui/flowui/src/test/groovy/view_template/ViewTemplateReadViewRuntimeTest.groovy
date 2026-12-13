@@ -98,6 +98,9 @@ class ViewTemplateReadViewRuntimeTest extends FlowuiTestSpecification {
         container.item.name == "read-me"
         container.item.active
 
+        and: "the shown entity stays out of the view's data context, because the generated loader is read-only"
+        !ViewControllerUtils.getViewData(view).getDataContext().contains(container.item)
+
         and: "the generated fields are read-only, which nothing in the descriptor asks for"
         UiComponentUtils.getComponent(view, "nameField").readOnly
         UiComponentUtils.getComponent(view, "activeField").readOnly
@@ -165,10 +168,9 @@ class ViewTemplateReadViewRuntimeTest extends FlowuiTestSpecification {
         when: "the action is performed"
         grid.getAction("readAction").actionPerform(grid)
 
-        then: "the line opens in a dialog, read-only, instead of failing on the read view's data context"
-        // The read view's own DataContext is a NoopDataContext, which cannot be a parent of the opened
-        // view's context. The line has no read view of its own, so resolution falls back to its
-        // generated detail view and switches that one to read-only.
+        then: "the line opens in a dialog, read-only"
+        // The line has no read view of its own, so resolution falls back to its generated detail view
+        // and switches that one to read-only.
         def dialogView = UiTestUtils.lastOpenedViewDialog
         dialogView != null
         (dialogView as ReadOnlyAwareView).readOnly

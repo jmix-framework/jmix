@@ -259,10 +259,9 @@ public class DetailWindowBuilderProcessor extends AbstractWindowBuilderProcessor
      * Returns the given context if it can be a parent of another {@code DataContext}, otherwise
      * {@code null}.
      * <p>
-     * A view whose {@code <data>} section is read-only — which every {@link io.jmix.flowui.view.ReadView}
-     * is, and any view that declares {@code readOnly="true"} — holds a {@code NoopDataContext}. It tracks
-     * nothing and cannot be a parent, so composition editing started from such a view gets no parent
-     * context instead of failing.
+     * A view whose {@code <data>} section declares {@code readOnly="true"} holds a {@code NoopDataContext}.
+     * It tracks nothing and cannot be a parent, so composition editing started from such a view gets no
+     * parent context instead of failing.
      *
      * @param dataContext context to check, or {@code null}
      * @return the context, or {@code null} if it cannot be a parent

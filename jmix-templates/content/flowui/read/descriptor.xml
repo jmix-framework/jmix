@@ -31,7 +31,7 @@ def optionsDatasourceXml = api.processSnippet('optionsDsSource.xml',
                     class="${entity.fqn}"<%if (!entity.isDeepInheritor('com.haulmont.cuba.core.entity.AbstractNotPersistentEntity')) {%> <%if (!is_inline_readFetchPlan) {%>
                     fetchPlan="${readFetchPlan.name}"<%}%><%}%>> <%if (is_inline_readFetchPlan) {%>
             ${inline_readFetchPlan}
-                    <%}%><loader id="${dlId}"/>
+                    <%}%><loader id="${dlId}" readOnly="true"/>
         <%
         nestedDatasourceProperties.each {%>
         <instance id="${it}Dc" property="${it}"/>

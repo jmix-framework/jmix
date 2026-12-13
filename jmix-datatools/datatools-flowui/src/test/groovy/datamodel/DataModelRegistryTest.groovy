@@ -160,4 +160,41 @@ class DataModelRegistryTest extends Specification {
         expect:
         dataModelRegistry.hasContributors()
     }
+
+    def "a many-to-many attribute #entityName #attributeName has column name #columnName"() {
+        when:
+        DataModel dataModel = dataModelRegistry.getDataModels("main").get(entityName)
+        def attribute = dataModel.attributeModels().find { it.attributeName == attributeName }
+
+        then:
+        attribute != null
+        attribute.columnName == columnName
+        dataModel.relations().get(RelationType.MANY_TO_MANY)?.any { it.referencedClass() == referencedEntity }
+
+        where:
+        entityName              | attributeName     | referencedEntity        | columnName
+        "test_DataModelStudent" | "courses"         | "test_DataModelCourse"  | "TEST_DATA_MODEL_STUDENT_COURSE_LINK.STUDENT_ID"
+        "test_DataModelCourse"  | "students"        | "test_DataModelStudent" | "TEST_DATA_MODEL_STUDENT_COURSE_LINK.COURSE_ID"
+        "test_DataModelCourse"  | "mentors"         | "test_DataModelStudent" | null
+        "test_DataModelStudent" | "mentoredCourses" | "test_DataModelCourse"  | null
+        "test_DataModelCourse"  | "reviewers"       | "test_DataModelStudent" | null
+    }
+
+    def "an element collection attribute #entityName #attributeName has column name #columnName and DB type #dbType"() {
+        when:
+        DataModel dataModel = dataModelRegistry.getDataModels("main").get(entityName)
+        def attribute = dataModel.attributeModels().find { it.attributeName == attributeName }
+
+        then:
+        attribute != null
+        attribute.columnName == columnName
+        attribute.dbType == dbType
+
+        where:
+        entityName                    | attributeName | columnName                           | dbType
+        "test_DataModelCourse"        | "tags"        | "TEST_DATA_MODEL_COURSE_TAG.TAG"     | "VARCHAR(255)"
+        "test_DataModelCourse"        | "keywords"    | null                                 | null
+        "test_DataModelCourse"        | "aliases"     | null                                 | null
+        "test_DataModelCourseDetails" | "topics"      | "TEST_DATA_MODEL_COURSE_TOPIC.TOPIC" | "VARCHAR(255)"
+    }
 }

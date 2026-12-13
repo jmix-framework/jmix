@@ -109,6 +109,21 @@ class PickerReadOnlyShortcutTest extends FlowuiTestSpecification {
         UiTestUtils.getLastOpenedViewDialog() instanceof OrderLookupTestView
     }
 
+    def "a disabled action's shortcut is not performed"() {
+        given: "an editable picker with a disabled application action that has a shortcut"
+        def picker = createPicker()
+        def counter = new TestCounter()
+        def action = createCountingAction(counter)
+        picker.addAction(action)
+        action.setEnabled(false)
+
+        when: "the action's shortcut is pressed"
+        fireShortcut('KeyX')
+
+        then: "the action is not performed"
+        counter.count == 0
+    }
+
     def "the read shortcut still works on a read-only picker"() {
         given: "a saved order"
         def order = dataManager.create(Order)

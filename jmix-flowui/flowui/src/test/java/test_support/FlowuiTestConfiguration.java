@@ -16,6 +16,7 @@
 
 package test_support;
 
+import io.jmix.core.AccessConstraintsRegistry;
 import io.jmix.core.CoreConfiguration;
 import io.jmix.core.JmixModules;
 import io.jmix.core.Resources;
@@ -77,6 +78,13 @@ public class FlowuiTestConfiguration {
     JpaTransactionManager db1TransactionManager(
             @Qualifier("db1EntityManagerFactory") EntityManagerFactory entityManagerFactory) {
         return new JmixEclipselinkTransactionManager("db1", entityManagerFactory);
+    }
+
+    @Bean
+    TestUiEntityViewConstraint testUiEntityViewConstraint(AccessConstraintsRegistry accessConstraintsRegistry) {
+        TestUiEntityViewConstraint constraint = new TestUiEntityViewConstraint();
+        accessConstraintsRegistry.register(constraint);
+        return constraint;
     }
 
     @Bean(name = "test_InMemoryStoreDescriptor")

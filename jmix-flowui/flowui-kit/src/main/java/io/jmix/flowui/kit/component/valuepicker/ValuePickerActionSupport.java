@@ -149,7 +149,8 @@ public class ValuePickerActionSupport extends AbstractActionsHolderSupport<Compo
 
     @Override
     protected void performActionByShortcut(Action action) {
-        if (!isReadOnly() || isActionVisibleWhenReadOnly(action)) {
+        if (action.isEnabled()
+                && (!isReadOnly() || isActionVisibleWhenReadOnly(action))) {
             super.performActionByShortcut(action);
         }
     }

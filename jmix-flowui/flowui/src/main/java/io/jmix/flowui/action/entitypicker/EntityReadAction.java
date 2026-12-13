@@ -17,6 +17,7 @@
 package io.jmix.flowui.action.entitypicker;
 
 import com.vaadin.flow.component.HasValue;
+import io.jmix.core.AccessManager;
 import io.jmix.core.DevelopmentException;
 import io.jmix.core.Messages;
 import io.jmix.core.entity.EntityValues;
@@ -24,6 +25,7 @@ import io.jmix.core.metamodel.model.MetaClass;
 import io.jmix.flowui.DialogWindows;
 import io.jmix.flowui.Notifications;
 import io.jmix.flowui.UiComponentProperties;
+import io.jmix.flowui.accesscontext.UiEntityContext;
 import io.jmix.flowui.action.ActionType;
 import io.jmix.flowui.action.AdjustWhenFieldReadOnly;
 import io.jmix.flowui.action.ViewOpeningAction;
@@ -53,7 +55,7 @@ import static com.google.common.base.Preconditions.checkState;
  * {@link io.jmix.flowui.view.PrimaryReadView}, otherwise the view with the {@code <entity>.read} id, otherwise
  * the entity's detail view opened in the read-only mode. In contrast to {@link EntityOpenAction} the action
  * never saves: it requires no UPDATE permission, stays enabled on a read-only view and stays visible on
- * a read-only picker.
+ * a read-only picker. It is disabled if the user has no READ permission on the referenced entity.
  *
  * @param <E> entity type
  */
@@ -68,6 +70,7 @@ public class EntityReadAction<E> extends PickerAction<EntityReadAction<E>, Entit
     protected Messages messages;
     protected Notifications notifications;
     protected DialogWindows dialogWindows;
+    protected AccessManager accessManager;
 
     protected ActionViewInitializer viewInitializer = new ActionViewInitializer();
 
@@ -82,6 +85,11 @@ public class EntityReadAction<E> extends PickerAction<EntityReadAction<E>, Entit
     @Autowired
     public void setDialogWindows(DialogWindows dialogWindows) {
         this.dialogWindows = dialogWindows;
+    }
+
+    @Autowired
+    public void setAccessManager(AccessManager accessManager) {
+        this.accessManager = accessManager;
     }
 
     @Autowired
@@ -115,6 +123,25 @@ public class EntityReadAction<E> extends PickerAction<EntityReadAction<E>, Entit
                 "A component must implement " + HasValue.class.getSimpleName());
 
         super.setTarget(target);
+    }
+
+    @Override
+    protected boolean isPermitted() {
+        if (target == null) {
+            return false;
+        }
+
+        MetaClass metaClass = target.getMetaClass();
+        if (metaClass != null && accessManager != null) {
+            UiEntityContext entityContext = new UiEntityContext(metaClass);
+            accessManager.applyRegisteredConstraints(entityContext);
+
+            if (!entityContext.isViewPermitted()) {
+                return false;
+            }
+        }
+
+        return super.isPermitted();
     }
 
     @Override

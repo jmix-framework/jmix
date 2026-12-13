@@ -26,6 +26,7 @@ import io.jmix.flowui.testassist.UiTestUtils
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.jdbc.core.JdbcTemplate
+import test_support.TestUiEntityViewConstraint
 import test_support.entity.sales.Customer
 import test_support.entity.sales.Order
 import test_support.spec.FlowuiTestSpecification
@@ -37,6 +38,8 @@ class EntityReadActionTest extends FlowuiTestSpecification {
     DataManager dataManager
     @Autowired
     JdbcTemplate jdbcTemplate
+    @Autowired
+    TestUiEntityViewConstraint uiEntityViewConstraint
 
     Order order
 
@@ -51,6 +54,7 @@ class EntityReadActionTest extends FlowuiTestSpecification {
 
     @Override
     void cleanup() {
+        uiEntityViewConstraint.clear()
         jdbcTemplate.execute("delete from TEST_ORDER")
     }
 
@@ -90,6 +94,33 @@ class EntityReadActionTest extends FlowuiTestSpecification {
 
         cleanup:
         dataManager.remove(dataManager.load(Customer).id(customer.id).one())
+    }
+
+    def "action is enabled only with read permission on the referenced entity: viewDenied = #viewDenied"() {
+        given: "a customer"
+        def customer = dataManager.create(Customer)
+        customer.name = 'customer-1'
+
+        and: "viewing customers is denied or not"
+        if (viewDenied) {
+            uiEntityViewConstraint.denyView('test_Customer')
+        }
+
+        when: "a view with the customer set to its picker is opened"
+        def listView = navigateToView(CustomerListTestView)
+        listView.customerPicker.setValue(customer)
+
+        then: "the action's enabled state follows the permission"
+        listView.customerPicker.getAction('read').enabled == !viewDenied
+
+        when: "the picker becomes read-only"
+        listView.customerPicker.setReadOnly(true)
+
+        then: "the action keeps its enabled state"
+        listView.customerPicker.getAction('read').enabled == !viewDenied
+
+        where:
+        viewDenied << [true, false]
     }
 
     def "action takes its shortcut from the application property"() {

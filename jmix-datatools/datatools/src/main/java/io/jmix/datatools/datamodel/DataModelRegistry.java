@@ -491,12 +491,7 @@ public class DataModelRegistry {
                 field.getJavaType().getSimpleName(), getElementTypeFromCollection(field));
 
         AttributeModel attributeModel = constructAttribute(fieldName, fieldType, isAnnotationPresent(field, NotNull.class));
-
-        JoinTable annotation = getAnnotation(field, JoinTable.class);
-        String columnName = annotation.name()
-                + "."
-                + annotation.joinColumns()[0].name();
-        attributeModel.setColumnName(columnName);
+        attributeModel.setColumnName(getManyToManyColumnName(field));
         attributeModelsList.add(attributeModel);
 
         String referencedClassName = field.getRange().asClass().getName();
@@ -513,8 +508,16 @@ public class DataModelRegistry {
         AttributeModel attributeModel = constructAttribute(fieldName, fieldType,
                 isAnnotationPresent(field, NotNull.class));
 
-        String collectionTableName = getAnnotation(field, CollectionTable.class).name();
-        String valueColumnName = getAnnotation(field, Column.class).name();
+        CollectionTable collectionTable = field.getAnnotatedElement().getAnnotation(CollectionTable.class);
+        Column column = field.getAnnotatedElement().getAnnotation(Column.class);
+        if (collectionTable == null || collectionTable.name().isEmpty()
+                || column == null || column.name().isEmpty()) {
+            attributeModelsList.add(attributeModel);
+            return;
+        }
+
+        String collectionTableName = collectionTable.name();
+        String valueColumnName = column.name();
         String columnName = "%s.%s".formatted(collectionTableName, valueColumnName);
         attributeModel.setColumnName(columnName);
 
@@ -522,8 +525,8 @@ public class DataModelRegistry {
         String storeName = entity.getStore().getName();
         attributeModel.setDbType(getDatabaseColumnType(
                 storeName,
-                getSchemaName(tableAnnotation),
-                getCatalogName(tableAnnotation),
+                tableAnnotation != null ? getSchemaName(tableAnnotation) : null,
+                tableAnnotation != null ? getCatalogName(tableAnnotation) : null,
                 applyRegister(collectionTableName, storeName),
                 applyRegister(valueColumnName, storeName)
         ));
@@ -778,6 +781,50 @@ public class DataModelRegistry {
                 .map(JoinColumn::name)
                 .filter(name -> !name.isEmpty())
                 .toList();
+    }
+
+    /**
+     * Returns the join table columns of the given many-to-many attribute that reference the entity declaring it,
+     * qualified by the join table name, e.g. {@code STUDENT_COURSE_LINK.STUDENT_ID}. For the inverse side of a
+     * bidirectional association ({@code mappedBy}), the join table of the owning side is used. Several columns
+     * are separated by a comma.
+     *
+     * @param field the many-to-many attribute
+     * @return qualified column names, or {@code null} if the join table or its columns are not named explicitly
+     */
+    @Nullable
+    protected String getManyToManyColumnName(MetaProperty field) {
+        JoinTable joinTable = field.getAnnotatedElement().getAnnotation(JoinTable.class);
+        JoinColumn[] joinColumns;
+        if (joinTable != null) {
+            joinColumns = joinTable.joinColumns();
+        } else {
+            ManyToMany manyToMany = field.getAnnotatedElement().getAnnotation(ManyToMany.class);
+            if (manyToMany == null || manyToMany.mappedBy().isBlank()) {
+                return null;
+            }
+
+            MetaProperty owningProperty = field.getRange().asClass().findProperty(manyToMany.mappedBy());
+            joinTable = owningProperty != null
+                    ? owningProperty.getAnnotatedElement().getAnnotation(JoinTable.class)
+                    : null;
+            if (joinTable == null) {
+                return null;
+            }
+            joinColumns = joinTable.inverseJoinColumns();
+        }
+
+        String tableName = joinTable.name();
+        if (tableName.isEmpty()) {
+            return null;
+        }
+
+        String columnNames = Arrays.stream(joinColumns)
+                .map(JoinColumn::name)
+                .filter(name -> !name.isEmpty())
+                .map(name -> tableName + "." + name)
+                .collect(Collectors.joining(COLUMN_NAME_SEPARATOR));
+        return columnNames.isEmpty() ? null : columnNames;
     }
 
     protected <T extends Annotation> T getAnnotation(MetaProperty field, Class<T> annotationClass) {

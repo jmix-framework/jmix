@@ -33,8 +33,8 @@ import test_support.spec.FlowuiTestSpecification
 
 /**
  * A read view of an entity with a composition collection: the grid's {@code list_read} action must open
- * the line, even though the read view's own {@code DataContext} is a {@link NoopDataContext} that cannot
- * be a parent of the opened view's context.
+ * the line, even when the read view declares a read-only {@code <data>} section, whose
+ * {@link NoopDataContext} cannot be a parent of the opened view's context.
  */
 @SpringBootTest
 class ReadActionCompositionTest extends FlowuiTestSpecification {
@@ -80,7 +80,7 @@ class ReadActionCompositionTest extends FlowuiTestSpecification {
 
         def readView = UiTestUtils.currentView as OrderCompositionReadTestView
 
-        and: "its data context cannot be a parent of another one"
+        and: "its data context is read-only, as its descriptor declares, so it cannot be a parent of another one"
         ViewControllerUtils.getViewData(readView).dataContextOrNull instanceof NoopDataContext
 
         and: "a line is selected in the composition grid"

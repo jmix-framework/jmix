@@ -35,7 +35,7 @@
             <#list collectionProperties as collectionProperty>
             <collection id="${collectionProperty.name}Dc" property="${collectionProperty.name}"/>
             </#list>
-            <loader/>
+            <loader readOnly="true"/>
         </instance>
         <#list properties as property>
         ${componentXmlFactory.createItemsContainerXml(property)}

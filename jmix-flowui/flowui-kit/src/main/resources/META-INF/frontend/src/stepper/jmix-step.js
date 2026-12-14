@@ -26,10 +26,14 @@ import {stepStyles} from './styles/jmix-step-base-styles.js';
  * `<jmix-step>` is the header item of a step in `<jmix-stepper>`.
  *
  * The server sets `label`, `description`, `number`, `state`, `stateText` and `last`; `<jmix-stepper>` sets
- * `orientation`, `collapsed`, `tabbable` and the `theme` attribute. The step never changes its state by itself.
- * `stateText` is read by assistive technologies only, for example that the step is completed. A step with a label
- * is named by its label and `stateText`, and its description is its accessible description. A collapsed step shows
- * its label and description in a tooltip.
+ * `orientation`, `collapsed`, `tabbable`, `readonly` and the `theme` attribute. The step never changes its state by
+ * itself. `stateText` is read by assistive technologies only, for example that the step is completed. A step with a
+ * label is named by its label and `stateText`, and its description is its accessible description. A collapsed step
+ * shows its label and description in a tooltip.
+ *
+ * A read-only step, in a stepper with header navigation off, only shows its state: it is not a button and not a tab
+ * stop, and its text, the hidden state text included, is read as it is. Only the current one takes the focus, from
+ * the stepper, when the update that changed the step took the focus away.
  *
  * Slots:
  * - `icon` — an icon shown in the indicator instead of the number and the check mark.
@@ -37,7 +41,8 @@ import {stepStyles} from './styles/jmix-step-base-styles.js';
  * Parts: `button`, `indicator`, `number`, `checkmark`, `text`, `label`, `description`, `state-text`, `connector`.
  *
  * State attributes: `state` (`current`, `completed`, `visited`, `unavailable`), `last`, `orientation`,
- * `collapsed`, `has-icon`, and `disabled`, which Flow sets when the stepper or a container of it is disabled.
+ * `collapsed`, `readonly`, `has-icon`, and `disabled`, which Flow sets when the stepper or a container of it is
+ * disabled.
  */
 class JmixStep extends ThemableMixin(DirMixin(PolylitMixin(LumoInjectionMixin(LitElement)))) {
 
@@ -87,6 +92,11 @@ class JmixStep extends ThemableMixin(DirMixin(PolylitMixin(LumoInjectionMixin(Li
                 value: false,
                 reflectToAttribute: true
             },
+            readonly: {
+                type: Boolean,
+                value: false,
+                reflectToAttribute: true
+            },
             disabled: {
                 type: Boolean,
                 value: false
@@ -124,14 +134,18 @@ class JmixStep extends ThemableMixin(DirMixin(PolylitMixin(LumoInjectionMixin(Li
         // that moving between the steps reads short names
         const described = this.label && this.description;
         const labelledBy = ['label', this.stateText ? 'state-text' : ''].filter((id) => id).join(' ');
+        const named = this.label || this.description;
+        // A read-only step is no button and is read by its text, so the hidden text carries the number of a step
+        // without a label and a description
+        const hiddenText = this.readonly && !named ? this.__getFallbackLabel() : this.stateText;
         return html`
-            <div part="button" role="button"
-                 tabindex="${this.tabbable && !this.disabled ? 0 : -1}"
+            <div part="button" role="${this.readonly ? nothing : 'button'}"
+                 tabindex="${this.__getTabIndex(current)}"
                  aria-current="${current ? 'step' : 'false'}"
-                 aria-disabled="${this.disabled || this.state === 'unavailable' ? 'true' : 'false'}"
-                 aria-label="${this.label || this.description ? nothing : this.__getFallbackLabel()}"
-                 aria-labelledby="${described ? labelledBy : nothing}"
-                 aria-describedby="${described ? 'description' : nothing}">
+                 aria-disabled="${this.readonly ? nothing : String(this.disabled || this.state === 'unavailable')}"
+                 aria-label="${this.readonly || named ? nothing : this.__getFallbackLabel()}"
+                 aria-labelledby="${!this.readonly && described ? labelledBy : nothing}"
+                 aria-describedby="${!this.readonly && described ? 'description' : nothing}">
                 <span part="indicator" aria-hidden="true" title="${!current && tooltip ? tooltip : nothing}">
                     <slot name="icon" @slotchange="${this.__onIconSlotChange}"></slot>
                     ${this.__renderIndicatorContent()}
@@ -141,7 +155,7 @@ class JmixStep extends ThemableMixin(DirMixin(PolylitMixin(LumoInjectionMixin(Li
                     ${this.description
                         ? html`<span part="description" id="description">${this.description}</span>`
                         : nothing}
-                    ${this.stateText ? html`<span part="state-text" id="state-text">${this.stateText}</span>` : nothing}
+                    ${hiddenText ? html`<span part="state-text" id="state-text">${hiddenText}</span>` : nothing}
                 </span>
             </div>
             <span part="connector" aria-hidden="true"></span>
@@ -156,6 +170,19 @@ class JmixStep extends ThemableMixin(DirMixin(PolylitMixin(LumoInjectionMixin(Li
         if (button) {
             button.focus(options);
         }
+    }
+
+    /**
+     * A read-only step takes the focus only from the stepper, and only the current one; otherwise the tab stop of the
+     * header follows `tabbable`.
+     * @private
+     */
+    __getTabIndex(current) {
+        if (this.readonly) {
+            return current ? -1 : nothing;
+        }
+
+        return this.tabbable && !this.disabled ? 0 : -1;
     }
 
     /**

@@ -37,6 +37,10 @@ import './jmix-step.js';
  * the server decides. Arrow keys move the focus between the steps that are not unavailable; the header is a single
  * tab stop, which follows the focused step and returns to the current step when the focus leaves the header.
  *
+ * With `headerNavigationEnabled` off, the server's choice, the steps only show their states: they are read-only, not
+ * buttons and not tab stops, and the header ignores clicks and keys on them. The header itself is a tab stop while
+ * it scrolls, so that keyboard users can scroll it with the arrow keys.
+ *
  * In horizontal orientation the labels of the steps other than the current one collapse when the row of steps does
  * not fit. The current step keeps its label, which ends with an ellipsis only when the stepper is narrower than the
  * step between the scroll buttons, and the collapsed row keeps the height of the expanded one, so that the header does
@@ -103,12 +107,20 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
             },
             accessibleNameRef: {
                 type: String
+            },
+            headerNavigationEnabled: {
+                type: Boolean,
+                value: true
             }
         };
     }
 
     static get observers() {
-        return ['__updateSteps(orientation, _collapsed)', '__updateLabelledBy(accessibleNameRef)'];
+        return [
+            '__updateSteps(orientation, _collapsed, headerNavigationEnabled)',
+            '__updateLabelledBy(accessibleNameRef)',
+            '__onHeaderNavigationChange(headerNavigationEnabled)'
+        ];
     }
 
     constructor() {
@@ -400,13 +412,15 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
     }
 
     /**
-     * Makes the focused step the tab stop of the header, or the current step when the focus is elsewhere.
+     * Makes the focused step the tab stop of the header, or the current step when the focus is elsewhere. Without
+     * header navigation no step is a tab stop.
      * @private
      */
     __updateTabStops() {
         const steps = this.__getSteps().filter((step) => !step.hidden);
-        const target = steps.find((step) => step.matches(':focus-within'))
-            || steps.find((step) => step.state === 'current');
+        const target = this.headerNavigationEnabled
+            ? steps.find((step) => step.matches(':focus-within')) || steps.find((step) => step.state === 'current')
+            : undefined;
         this.__getSteps().forEach((step) => {
             step.tabbable = step === target;
         });
@@ -621,6 +635,14 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
         } else {
             this.removeAttribute('overflow');
         }
+
+        // Without header navigation no step takes the focus, so the header does while it scrolls, for the arrow keys
+        const tabStop = !this.headerNavigationEnabled && range > 1;
+        if (tabStop && !header.hasAttribute('tabindex')) {
+            header.setAttribute('tabindex', '0');
+        } else if (!tabStop && header.hasAttribute('tabindex')) {
+            header.removeAttribute('tabindex');
+        }
     }
 
     /**
@@ -675,6 +697,7 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
         this.__getSteps().forEach((step) => {
             step.orientation = this.orientation;
             step.collapsed = this._collapsed;
+            step.readonly = !this.headerNavigationEnabled;
             if (theme) {
                 step.setAttribute('theme', theme);
             } else {
@@ -724,9 +747,17 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
     }
 
     /** @private */
+    __onHeaderNavigationChange() {
+        this.__updateTabStops();
+        this.__updateOverflow();
+    }
+
+    /** @private */
     __onKeyDown(event) {
         const step = this.__findStep(event);
-        if (!step || event.altKey || event.shiftKey || event.ctrlKey || event.metaKey) {
+        // Without header navigation the arrow keys scroll the header, as the browser does
+        if (!this.headerNavigationEnabled || !step || event.altKey || event.shiftKey || event.ctrlKey
+            || event.metaKey) {
             return;
         }
 
@@ -765,7 +796,8 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
 
     /** @private */
     __requestStep(step) {
-        if (step.hidden || step.disabled || (step.state !== 'completed' && step.state !== 'visited')) {
+        if (!this.headerNavigationEnabled || step.hidden || step.disabled
+            || (step.state !== 'completed' && step.state !== 'visited')) {
             return;
         }
         this.dispatchEvent(new CustomEvent('jmix-stepper-step-click', {

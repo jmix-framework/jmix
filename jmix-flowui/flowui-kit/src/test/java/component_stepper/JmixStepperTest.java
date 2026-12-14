@@ -200,6 +200,15 @@ class JmixStepperTest {
     }
 
     @Test
+    void setHeaderNavigationEnabled_sendsItToTheClient() {
+        TestStepper stepper = new TestStepper();
+
+        stepper.setHeaderNavigationEnabled(false);
+
+        assertFalse(stepper.getElement().getProperty("headerNavigationEnabled", true));
+    }
+
+    @Test
     void remove_furthestReachedStep_keepsTheStepBeforeItReachable() {
         TestStepper stepper = new TestStepper();
         StepperStep a = step("a");

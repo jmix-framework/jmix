@@ -408,6 +408,28 @@ class StepperTest extends FlowuiTestSpecification {
         events.isEmpty()
     }
 
+    def "Header clicks change nothing while header navigation is off, and setSelectedStep still works"() {
+        given:
+        reachAddressStep()
+        view.wizard.headerNavigationEnabled = false
+        events.clear()
+
+        when: "The user clicks the completed step before the current one"
+        clickHeader(view.accountStep)
+
+        then:
+        view.wizard.selectedStep.is(view.addressStep)
+        events.isEmpty()
+
+        when: "The developer selects it, and the user clicks the visited step after it"
+        view.wizard.setSelectedStep(view.accountStep)
+        clickHeader(view.addressStep)
+
+        then: "Only the developer's selection is made"
+        view.wizard.selectedStep.is(view.accountStep)
+        events == ["change:addressStep>accountStep:false"]
+    }
+
     def "Next and Back skip a hidden step"() {
         given:
         view.nameField.value = "Alice"

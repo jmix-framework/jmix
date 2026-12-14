@@ -40,7 +40,8 @@ import java.util.Optional;
  * that shows every visible step with its state, and the content of the selected step.
  * <p>
  * This class keeps the steps, the selected step, the furthest step reached so far and the state of each step.
- * It applies no navigation rules: a click on a step header only fires {@link StepClickEvent}.
+ * It applies no navigation rules: a click on a step header only fires {@link StepClickEvent}, unless header
+ * navigation is off ({@link #setHeaderNavigationEnabled(boolean)}).
  */
 @NullMarked
 @Tag("jmix-stepper")
@@ -59,6 +60,7 @@ public class JmixStepper extends Component implements HasSize, HasStyle, HasThem
     protected StepperStep furthestReachedStep;
 
     protected Orientation orientation = Orientation.HORIZONTAL;
+    protected boolean headerNavigationEnabled = true;
 
     public JmixStepper() {
         initComponent();
@@ -67,7 +69,12 @@ public class JmixStepper extends Component implements HasSize, HasStyle, HasThem
     protected void initComponent() {
         getElement().setProperty("orientation", orientation.getValue());
 
-        addListener(StepClickEvent.class, this::onStepClick);
+        addListener(StepClickEvent.class, event -> {
+            // The client sends no clicks with header navigation off, and a request sent anyway changes nothing
+            if (headerNavigationEnabled) {
+                onStepClick(event);
+            }
+        });
     }
 
     /**
@@ -276,6 +283,28 @@ public class JmixStepper extends Component implements HasSize, HasStyle, HasThem
     }
 
     /**
+     * @return whether the user can select a step in the header
+     * @see #setHeaderNavigationEnabled(boolean)
+     */
+    public boolean isHeaderNavigationEnabled() {
+        return headerNavigationEnabled;
+    }
+
+    /**
+     * Sets whether the user can select a completed or visited step in the header, by a click or by Enter or Space on
+     * it. With header navigation off, the header only shows the steps and their states: the steps are not buttons
+     * and not tab stops, and a click on them changes nothing. Navigation in other ways, such as Next and Back, is not
+     * affected. Header navigation is on by default.
+     *
+     * @param headerNavigationEnabled {@code true} to let the user select a step in the header, {@code false}
+     *                                otherwise
+     */
+    public void setHeaderNavigationEnabled(boolean headerNavigationEnabled) {
+        this.headerNavigationEnabled = headerNavigationEnabled;
+        getElement().setProperty("headerNavigationEnabled", headerNavigationEnabled);
+    }
+
+    /**
      * Sets the accessible name of the list of steps. The list is rendered inside the component, which has no role
      * itself, so the name goes to the list on the client instead of the {@code aria-label} attribute of the host.
      *
@@ -361,7 +390,8 @@ public class JmixStepper extends Component implements HasSize, HasStyle, HasThem
     }
 
     /**
-     * Handles a click on a step header. Does nothing on this level: navigation rules belong to subclasses.
+     * Handles a click on a step header. Does nothing on this level: navigation rules belong to subclasses. Not called
+     * while header navigation is off.
      *
      * @param event the click event
      */

@@ -2881,6 +2881,11 @@ public final class StudioPropertyGroups {
                             xmlAttribute = StudioXmlAttributes.SHOW_VALIDATION_ERRORS,
                             type = StudioPropertyType.BOOLEAN,
                             category = StudioProperty.Category.VALIDATION,
+                            defaultValue = "true"),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.HEADER_NAVIGATION_ENABLED,
+                            type = StudioPropertyType.BOOLEAN,
+                            category = StudioProperty.Category.GENERAL,
                             defaultValue = "true")
             }
     )

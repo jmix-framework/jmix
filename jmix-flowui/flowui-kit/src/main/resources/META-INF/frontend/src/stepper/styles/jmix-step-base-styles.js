@@ -68,8 +68,8 @@ export const stepStyles = css`
         outline: none;
     }
 
-    :host([state='completed']) [part='button'],
-    :host([state='visited']) [part='button'] {
+    :host([state='completed']:not([readonly])) [part='button'],
+    :host([state='visited']:not([readonly])) [part='button'] {
         cursor: var(--vaadin-clickable-cursor, pointer);
     }
 

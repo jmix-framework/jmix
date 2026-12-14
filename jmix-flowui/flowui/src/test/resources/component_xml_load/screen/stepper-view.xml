@@ -19,6 +19,7 @@
         <stepper id="stepperId"
                  ariaLabel="Order steps"
                  showValidationErrors="false"
+                 headerNavigationEnabled="false"
                  orientation="VERTICAL"
                  themeNames="small completed-success"
                  classNames="cssClassName1, cssClassName2"

@@ -41,6 +41,7 @@ class StepperXmlLoadTest extends FlowuiTestSpecification {
         verifyAll(view.stepperId) {
             ariaLabel.orElse(null) == "Order steps"
             !showValidationErrors
+            !headerNavigationEnabled
             orientation == JmixStepper.Orientation.VERTICAL
             element.themeList.containsAll(["small", "completed-success"])
             classNames.containsAll(["cssClassName1", "cssClassName2"])

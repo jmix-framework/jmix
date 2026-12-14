@@ -88,6 +88,19 @@ export const stepperStyles = css`
         display: none;
     }
 
+    /*
+     * The header takes the focus while it scrolls with header navigation off. The focus ring goes around it, where
+     * the fade of its ends does not hide it.
+     */
+    [part='header']:focus-visible {
+        outline: none;
+    }
+
+    .header-container:has(> [part='header']:focus-visible) {
+        outline: var(--vaadin-focus-ring-width, 2px) solid var(--vaadin-focus-ring-color, currentColor);
+        outline-offset: calc(var(--vaadin-focus-ring-width, 2px) * -1);
+    }
+
     /* The room after the last step that lets the row scrolled to its end have a whole step after the back button */
     [part='header']::after {
         content: '';

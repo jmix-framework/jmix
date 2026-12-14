@@ -61,6 +61,7 @@ public class StepperLoader extends AbstractContainerLoader<Stepper> {
     public void loadComponent() {
         loadEnum(element, JmixStepper.Orientation.class, "orientation", resultComponent::setOrientation);
         loaderSupport.loadBoolean(element, "showValidationErrors", resultComponent::setShowValidationErrors);
+        loaderSupport.loadBoolean(element, "headerNavigationEnabled", resultComponent::setHeaderNavigationEnabled);
 
         componentLoader().loadThemeNames(resultComponent, element);
         componentLoader().loadClassNames(resultComponent, element);

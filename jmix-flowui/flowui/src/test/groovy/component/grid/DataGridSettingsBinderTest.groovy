@@ -34,18 +34,37 @@ class DataGridSettingsBinderTest extends FlowuiTestSpecification {
         registerViewBasePackages("component.grid")
     }
 
-    def "A saved column order keeps frozen columns at the start and frozen-to-end columns at the end"() {
-        given: "A grid with a frozen column and a frozen-to-end column"
+    def "A saved column order keeps the leading frozen and trailing frozen-to-end columns at the edges"() {
+        given: "Frozen columns at the start and inside the grid, a frozen-to-end column at the end"
         def grid = navigateToView(DataGridTestView).dataGridFrozenColumns
 
-        and: "Settings saved with other columns around the frozen ones"
-        def settings = new DataGridSettings(
-                columns: ["time", "amount", "date", "number", "dateTime"].collect { new DataGridSettings.Column(key: it) })
+        and: "Settings saved with other columns before the first frozen column and after the frozen-to-end one"
+        def settings = createSettings("dateTime", "amount", "date", "number", "time")
 
         when: "Apply the settings"
         dataGridSettingsBinder.applySettings(grid, settings)
 
-        then: "The frozen columns are at the edges, the other columns keep the saved order"
-        grid.columns*.key == ["number", "time", "date", "dateTime", "amount"]
+        then: "The edge columns return to the edges, the other columns keep the saved order"
+        grid.columns*.key == ["number", "dateTime", "date", "time", "amount"]
+    }
+
+    def "A saved column order that would split a joined header cell keeps the current order"() {
+        given: "A grid with a header cell joining the first frozen column and the column after it"
+        def grid = navigateToView(DataGridTestView).dataGridFrozenColumns
+        grid.prependHeaderRow().join(grid.getColumnByKey("number"), grid.getColumnByKey("date"))
+
+        and: "Settings saved with a column before the joined columns"
+        def settings = createSettings("dateTime", "number", "date", "time", "amount")
+
+        when: "Apply the settings"
+        dataGridSettingsBinder.applySettings(grid, settings)
+
+        then: "The view keeps working with the current column order"
+        noExceptionThrown()
+        grid.columns*.key == ["number", "date", "time", "dateTime", "amount"]
+    }
+
+    DataGridSettings createSettings(String... keys) {
+        new DataGridSettings(columns: keys.collect { new DataGridSettings.Column(key: it) })
     }
 }

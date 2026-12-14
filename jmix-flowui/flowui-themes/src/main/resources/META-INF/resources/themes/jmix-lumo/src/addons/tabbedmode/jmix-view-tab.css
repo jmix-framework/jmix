@@ -20,7 +20,7 @@
     --_lumo-jmix-view-tab-inject-modules: lumo_components_jmix-view-tab;
 }
 
-/* CAUTION: copied from @vaadin/vaadin-lumo-styles/src/components/tab.css [last update Vaadin 25.1.0] */
+/* CAUTION: copied from @vaadin/vaadin-lumo-styles/src/components/tab.css [last update Vaadin 25.3.10] */
 @media lumo_components_jmix-view-tab {
     :host {
         box-sizing: border-box;
@@ -93,7 +93,6 @@
         transform: translateX(-50%) scale(0);
         transform-origin: 50% 100%;
         transition: 0.14s transform cubic-bezier(0.12, 0.32, 0.54, 1);
-        will-change: transform;
     }
 
     :host::after {

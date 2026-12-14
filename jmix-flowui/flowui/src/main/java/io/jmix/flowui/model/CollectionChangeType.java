@@ -40,8 +40,10 @@ public enum CollectionChangeType {
     REMOVE_ITEMS,
 
     /**
-     * An item was replaced in the collection.
+     * An item was replaced in the collection with another instance of the same entity.
      * An event of this type contains the new item.
+     * <p>
+     * Setting another entity in place of an item, for example when swapping items, is reported as {@link #REFRESH}.
      */
     SET_ITEM
 }

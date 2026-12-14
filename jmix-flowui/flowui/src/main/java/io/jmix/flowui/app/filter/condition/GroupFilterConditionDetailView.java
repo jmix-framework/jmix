@@ -198,8 +198,8 @@ public class GroupFilterConditionDetailView extends LogicalFilterConditionDetail
 
             if (selectedOwnItemIndex > 0) {
                 Collections.swap(ownConditions, selectedOwnItemIndex, selectedOwnItemIndex - 1);
-                // Reload the container instead of swapping its items: the grid repaints an item set
-                // in place of another one in the row of the replaced item, so the rows would not move.
+                // The container lists the whole tree of conditions built from the groups,
+                // so it is rebuilt from the moved conditions instead of swapping its items.
                 refreshChildrenConditions();
                 refreshMoveButtonsState(selectedCondition);
             }
@@ -222,8 +222,8 @@ public class GroupFilterConditionDetailView extends LogicalFilterConditionDetail
 
             if (selectedOwnItemIndex >= 0 && selectedOwnItemIndex < ownConditions.size() - 1) {
                 Collections.swap(ownConditions, selectedOwnItemIndex, selectedOwnItemIndex + 1);
-                // Reload the container instead of swapping its items: the grid repaints an item set
-                // in place of another one in the row of the replaced item, so the rows would not move.
+                // The container lists the whole tree of conditions built from the groups,
+                // so it is rebuilt from the moved conditions instead of swapping its items.
                 refreshChildrenConditions();
                 refreshMoveButtonsState(selectedCondition);
             }

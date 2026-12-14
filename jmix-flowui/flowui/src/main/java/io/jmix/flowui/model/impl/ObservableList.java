@@ -140,9 +140,32 @@ public class ObservableList<T> extends ForwardingList<T> implements Serializable
         if (prev != element) {
             doOnRemoveItem(prev);
             doOnAddItem(element);
-            fireCollectionChanged(CollectionChangeType.SET_ITEM, Collections.singletonList(element));
+            // Components update a replaced item in place, so only another instance of the same entity is
+            // reported as a replaced item; any other entity set at this index is reported as a refresh.
+            if (Objects.equals(prev, element)) {
+                fireCollectionChanged(CollectionChangeType.SET_ITEM, Collections.singletonList(element));
+            } else if (!isFirstSetOfSwap(index, element)) {
+                fireCollectionRefreshed();
+            }
         }
         return prev;
+    }
+
+    /**
+     * Returns whether the element set at the index still stands at its previous index, as after the first of the
+     * two sets that swap items. Such a list holds the element twice and misses the replaced one, so the change is
+     * reported only by the second set, which completes the swap.
+     */
+    protected boolean isFirstSetOfSwap(int index, T element) {
+        if (idMap == null || !(element instanceof Entity)) {
+            return false;
+        }
+
+        Integer prevIndex = idMap.get(IndexKey.ofEntity(element));
+        return prevIndex != null
+                && prevIndex != index
+                && prevIndex < delegate.size()
+                && delegate.get(prevIndex) == element;
     }
 
     @Override

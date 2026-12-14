@@ -21,6 +21,8 @@ import java.util.Set;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.HasComponents;
 import com.vaadin.flow.component.orderedlayout.Scroller;
+import io.jmix.flowui.kit.component.stepper.JmixStepper;
+import io.jmix.flowui.kit.component.stepper.StepperStep;
 import io.jmix.flowui.kit.meta.StudioXmlElements;
 import org.jspecify.annotations.Nullable;
 import org.dom4j.Element;
@@ -100,6 +102,10 @@ final class StudioPreviewSubtreeBuilder {
                 hasComponents.add(childComponent);
             } else if (component instanceof Scroller scroller) {
                 scroller.setContent(childComponent);
+            } else if (component instanceof JmixStepper stepper && childComponent instanceof StepperStep step) {
+                stepper.add(step);
+            } else if (component instanceof StepperStep step) {
+                step.setContent(childComponent);
             }
             // other exotic containers are left childless: better a partial fragment than a crash
         }

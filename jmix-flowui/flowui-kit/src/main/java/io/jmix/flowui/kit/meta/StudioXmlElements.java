@@ -445,6 +445,8 @@ public final class StudioXmlElements {
     public static final String START_POINT = "startPoint";
     public static final String START_SLOT = "startSlot";
     public static final String STATE_ANIMATION = "stateAnimation";
+    public static final String STEP = "step";
+    public static final String STEPPER = "stepper";
     public static final String SUBTEXT_STYLE = "subtextStyle";
     public static final String SUBTITLE = "subtitle";
     public static final String SUFFIX = "suffix";

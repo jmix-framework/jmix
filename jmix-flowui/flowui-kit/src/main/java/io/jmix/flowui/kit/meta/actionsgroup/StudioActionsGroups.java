@@ -69,6 +69,13 @@ interface StudioActionsGroups {
 
     @StudioActionsGroup(
             name = "Actions",
+            actionClassFqn = "io.jmix.flowui.action.stepper.StepperAction",
+            target = {"io.jmix.flowui.component.stepper.Stepper"}
+    )
+    void stepperActions();
+
+    @StudioActionsGroup(
+            name = "Actions",
             actionClassFqn = "io.jmix.flowui.fragment.FragmentAction",
             target = {"io.jmix.flowui.fragment.Fragment"}
     )

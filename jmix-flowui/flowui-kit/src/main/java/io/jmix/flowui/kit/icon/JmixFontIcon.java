@@ -811,6 +811,10 @@ public enum JmixFontIcon implements IconFactory<FontIcon> {
     NOTIFICATIONS_INDICATOR,
     NOTIFICATIONS_INDICATOR_REFRESH,
 
+    STEPPER_BACK_ACTION,
+    STEPPER_NEXT_ACTION,
+    STEPPER_FINISH_ACTION,
+
     COLUMNS_GROUPER_ITEM_ADD("jmix-font-icon-lumo"),
     COLUMNS_GROUPER_ITEM_REMOVE("jmix-font-icon-lumo"),
 

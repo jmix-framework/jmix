@@ -436,6 +436,7 @@ public final class StudioXmlAttributes {
     public static final String HAS_IN_EXPRESSION = "hasInExpression";
     public static final String HEADER = "header";
     public static final String HEADER_FILTER_APPLY_SHORTCUT = "headerFilterApplyShortcut";
+    public static final String HEADER_NAVIGATION_ENABLED = "headerNavigationEnabled";
     public static final String HEADING_LEVEL = "headingLevel";
     public static final String HEIGHT = "height";
     public static final String HELPER_TEXT = "helperText";
@@ -848,6 +849,7 @@ public final class StudioXmlAttributes {
     public static final String SHOW_SYMBOL = "showSymbol";
     public static final String SHOW_TITLE = "showTitle";
     public static final String SHOW_UI = "showUI";
+    public static final String SHOW_VALIDATION_ERRORS = "showValidationErrors";
     public static final String SHOW_VERSION = "showVersion";
     public static final String SIDE_PANEL_HORIZONTAL_MAX_SIZE = "sidePanelHorizontalMaxSize";
     public static final String SIDE_PANEL_HORIZONTAL_MIN_SIZE = "sidePanelHorizontalMinSize";

@@ -27,11 +27,17 @@ import com.vaadin.flow.component.orderedlayout.Scroller;
 import com.vaadin.flow.component.splitlayout.SplitLayout;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
+import io.jmix.flowui.kit.component.stepper.JmixStepper;
+import io.jmix.flowui.kit.component.stepper.StepperStep;
 import io.jmix.flowui.kit.meta.component.preview.StudioPreviewChildProcessor;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Studio preview processor for generic layout containers: {@link Scroller}, {@link SplitLayout},
- * {@link Accordion}, {@link Tabs}, and any other {@link HasComponents}.
+ * {@link Accordion}, {@link Tabs}, {@link JmixStepper} and its {@link StepperStep}s, and any other
+ * {@link HasComponents}.
  */
 public class StudioLayoutComponentProcessor implements StudioPreviewChildProcessor {
 
@@ -42,6 +48,8 @@ public class StudioLayoutComponentProcessor implements StudioPreviewChildProcess
                 || parent instanceof Accordion
                 || parent instanceof Tabs
                 || parent instanceof NativeDetails
+                || parent instanceof JmixStepper
+                || parent instanceof StepperStep
                 || parent instanceof HasComponents;
     }
 
@@ -84,6 +92,35 @@ public class StudioLayoutComponentProcessor implements StudioPreviewChildProcess
                 return true;
             }
             return false;
+        }
+
+        if (parent instanceof JmixStepper stepper) {
+            if (child instanceof StepperStep step) {
+                // Adding a step again moves it, as HasComponents does with a child, from another stepper as well.
+                if (step.getParent().orElse(null) instanceof JmixStepper owner && owner != stepper) {
+                    owner.remove(step);
+                }
+
+                List<StepperStep> steps = new ArrayList<>(stepper.getSteps());
+                steps.remove(step);
+                steps.add(index < 0 ? steps.size() : Math.min(index, steps.size()), step);
+
+                // Added again in order, as when the XML is loaded: the first visible step is current, the steps
+                // after it are not reached yet, so a step inserted before the current one is not completed.
+                stepper.getSteps().forEach(stepper::remove);
+                steps.forEach(stepper::add);
+                return true;
+            }
+
+            return false;
+        }
+
+        if (parent instanceof StepperStep step) {
+            // Studio may give a component to another step before it removes it from the first one: the first step
+            // gives it up now, so that removing it there later takes nothing away from this step.
+            releaseStepContent(child, step);
+            step.setContent(child);
+            return true;
         }
 
         if (parent instanceof HasComponents hasComponents) {
@@ -150,10 +187,38 @@ public class StudioLayoutComponentProcessor implements StudioPreviewChildProcess
             return false;
         }
 
+        if (parent instanceof JmixStepper stepper) {
+            if (child instanceof StepperStep step && stepper.getSteps().contains(step)) {
+                stepper.remove(step);
+                return true;
+            }
+
+            return false;
+        }
+
+        if (parent instanceof StepperStep step) {
+            if (step.getContent() == child) {
+                step.setContent(null);
+                return true;
+            }
+
+            return false;
+        }
+
         if (parent instanceof HasComponents hasComponents) {
             hasComponents.remove(child);
             return true;
         }
         return false;
+    }
+
+    private void releaseStepContent(Component content, StepperStep newStep) {
+        // The content of a step is a child of its stepper, next to the steps
+        content.getParent()
+                .filter(JmixStepper.class::isInstance)
+                .map(JmixStepper.class::cast)
+                .ifPresent(stepper -> stepper.getSteps().stream()
+                        .filter(other -> other != newStep && other.getContent() == content)
+                        .forEach(other -> other.setContent(null)));
     }
 }

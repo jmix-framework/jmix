@@ -1,0 +1,97 @@
+/*
+ * Copyright 2026 Haulmont.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+jmix-step {
+    --_jmix-stepper-accent-color-default: var(--aura-accent-color);
+    --_jmix-stepper-accent-contrast-color-default: var(--aura-accent-contrast-color);
+    --_jmix-stepper-completed-success-color-default: var(--aura-green);
+}
+
+/*
+ * Aura makes every element with the small theme smaller, together with everything inside it. The small variant of
+ * the stepper is for its header only: the steps take it from the theme the stepper copies onto them, while the stepper
+ * keeps the size of its surroundings, and so does the step content.
+ */
+jmix-stepper[theme~='small'] {
+    --aura-base-size: inherit;
+    --aura-base-font-size: inherit;
+}
+
+/*
+ * The scroll buttons of Aura tabs over the ends of the row. Nothing is drawn under a button, which stands 5px from the
+ * end and has a 1px border, and the steps fade in over 12px after it: the clearance keeps the current step out of the
+ * fade.
+ */
+jmix-stepper::part(header) {
+    --_jmix-stepper-fade-start: calc(var(--vaadin-icon-size, 1lh) + var(--vaadin-padding-xs) * 2 + 7px);
+    --_jmix-stepper-scroll-clearance: calc(var(--_jmix-stepper-fade-start) + 12px);
+}
+
+jmix-stepper[overflow]:not([orientation='vertical'])::part(header) {
+    mask-image: linear-gradient(var(--_jmix-stepper-fade-direction, to right),
+            var(--_jmix-stepper-fade-start-color, black) var(--_jmix-stepper-fade-start),
+            black var(--_jmix-stepper-scroll-clearance),
+            black calc(100% - var(--_jmix-stepper-scroll-clearance)),
+            var(--_jmix-stepper-fade-end-color, black) calc(100% - var(--_jmix-stepper-fade-start)));
+}
+
+jmix-stepper[dir='rtl']::part(header) {
+    --_jmix-stepper-fade-direction: to left;
+}
+
+jmix-stepper[overflow~='start']::part(header) {
+    --_jmix-stepper-fade-start-color: transparent;
+}
+
+jmix-stepper[overflow~='end']::part(header) {
+    --_jmix-stepper-fade-end-color: transparent;
+}
+
+jmix-stepper::part(back-button),
+jmix-stepper::part(forward-button) {
+    top: var(--_jmix-stepper-indicator-center);
+    translate: 0 -50%;
+    height: auto;
+    padding: var(--vaadin-padding-xs);
+    border: 1px solid var(--vaadin-border-color-secondary);
+    border-radius: var(--vaadin-radius-m);
+    background: var(--aura-background-color) padding-box;
+    box-shadow: var(--aura-shadow-s);
+    transition: opacity 120ms;
+}
+
+jmix-stepper::part(back-button) {
+    inset-inline-start: 5px;
+}
+
+jmix-stepper::part(forward-button) {
+    inset-inline-end: 5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    jmix-stepper::part(back-button),
+    jmix-stepper::part(forward-button) {
+        transition: none;
+    }
+}
+
+/* A touch screen has no buttons: the steps fade out at the very ends, as in Aura tabs */
+@media (pointer: coarse) {
+    jmix-stepper::part(header) {
+        --_jmix-stepper-fade-start: 0px;
+        --_jmix-stepper-scroll-clearance: 20px;
+    }
+}

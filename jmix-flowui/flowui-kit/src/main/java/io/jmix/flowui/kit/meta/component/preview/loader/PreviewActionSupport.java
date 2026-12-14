@@ -160,6 +160,9 @@ public final class PreviewActionSupport {
             Map.entry("entity_open", new ActionDefaults(null, JmixFontIcon.ENTITY_OPEN_ACTION)),
             Map.entry("entity_read", new ActionDefaults(null, JmixFontIcon.READ_ACTION)),
             Map.entry("value_clear", new ActionDefaults(null, JmixFontIcon.VALUE_CLEAR_ACTION)),
+            Map.entry("stepper_back", new ActionDefaults("Back", JmixFontIcon.STEPPER_BACK_ACTION)),
+            Map.entry("stepper_next", new ActionDefaults("Next", JmixFontIcon.STEPPER_NEXT_ACTION)),
+            Map.entry("stepper_finish", new ActionDefaults("Finish", JmixFontIcon.STEPPER_FINISH_ACTION)),
             // add-on action types: icon only, the text falls back to the humanized action id
             Map.entry("sec_showRoleAssignments",
                     new ActionDefaults(null, JmixFontIcon.SHOW_ROLE_ASSIGNMENTS_ACTION)),

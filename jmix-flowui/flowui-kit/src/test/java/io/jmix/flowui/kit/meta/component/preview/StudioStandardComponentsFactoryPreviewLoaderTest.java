@@ -35,6 +35,8 @@ import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.timepicker.TimePicker;
 import io.jmix.flowui.kit.component.button.JmixButton;
 import io.jmix.flowui.kit.component.menubar.JmixMenuBar;
+import io.jmix.flowui.kit.component.stepper.JmixStepper;
+import io.jmix.flowui.kit.component.stepper.StepperStep;
 import org.dom4j.Namespace;
 import org.dom4j.tree.BaseElement;
 import org.junit.jupiter.api.Test;
@@ -407,5 +409,36 @@ class StudioStandardComponentsFactoryPreviewLoaderTest {
         assertEquals("tooltip", popover.getAriaRole().orElse(null));
         assertEquals("20em", popover.getElement().getProperty("width"));
         assertTrue(popover.getClassNames().contains("my-popover"));
+    }
+
+    @Test
+    void testStepperAndStepAttributes() {
+        BaseElement stepperElement = element("stepper");
+        stepperElement.addAttribute("orientation", "VERTICAL");
+        BaseElement stepElement = element("step");
+        stepElement.addAttribute("label", "msg://account");
+        stepElement.addAttribute("description", "Who you are");
+        stepElement.addAttribute("icon", "USER");
+
+        FakeEnv environment = new FakeEnv();
+        environment.messages.put("msg://account", "Account");
+
+        JmixStepper stepper = (JmixStepper) loader.load(stepperElement, element("view"), environment);
+        StepperStep step = (StepperStep) loader.load(stepElement, element("view"), environment);
+
+        assertEquals(JmixStepper.Orientation.VERTICAL, stepper.getOrientation());
+        assertEquals("Account", step.getLabel());
+        assertEquals("Who you are", step.getDescription());
+        assertInstanceOf(Icon.class, step.getIcon());
+    }
+
+    @Test
+    void testStepWithUnknownIconLoadsWithoutIcon() {
+        BaseElement stepElement = element("step");
+        stepElement.addAttribute("icon", "NOT_AN_ICON");
+
+        StepperStep step = (StepperStep) loader.load(stepElement, element("view"), new FakeEnv());
+
+        assertNull(step.getIcon());
     }
 }

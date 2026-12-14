@@ -273,6 +273,18 @@ class StudioPreviewParityTest {
     }
 
     @Test
+    void actionButton_stepperActionsGetTheirTextAndIcon() {
+        for (var entry : Map.of("stepper_back", "Back", "stepper_next", "Next", "stepper_finish", "Finish")
+                .entrySet()) {
+            Element view = view("<actions><action id='test' type='" + entry.getKey()
+                    + "'/></actions><button action='test'/>");
+            JmixButton button = assertInstanceOf(JmixButton.class, load(view.element("button"), view));
+            assertEquals(entry.getValue(), button.getText(), entry.getKey());
+            assertNotNull(button.getIcon(), entry.getKey());
+        }
+    }
+
+    @Test
     void actionButton_xmlOverridesActionDefaultsAndProperties() {
         Element view = view("""
                 <actions>

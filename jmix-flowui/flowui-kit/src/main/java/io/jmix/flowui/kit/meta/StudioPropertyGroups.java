@@ -2863,6 +2863,39 @@ public final class StudioPropertyGroups {
             EnabledWithoutDefaultValue {
     }
 
+    @StudioPropertyGroup(
+            properties = {
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.ORIENTATION,
+                            type = StudioPropertyType.ENUMERATION,
+                            category = StudioProperty.Category.LOOK_AND_FEEL,
+                            classFqn = "io.jmix.flowui.kit.component.stepper.JmixStepper$Orientation",
+                            defaultValue = "HORIZONTAL",
+                            options = {"HORIZONTAL", "VERTICAL"}),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.THEME_NAMES,
+                            type = StudioPropertyType.VALUES_LIST,
+                            category = StudioProperty.Category.LOOK_AND_FEEL,
+                            options = {"completed-success", "small", "no-padding", "content-before-steps"}),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.SHOW_VALIDATION_ERRORS,
+                            type = StudioPropertyType.BOOLEAN,
+                            category = StudioProperty.Category.VALIDATION,
+                            defaultValue = "true"),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.HEADER_NAVIGATION_ENABLED,
+                            type = StudioPropertyType.BOOLEAN,
+                            category = StudioProperty.Category.GENERAL,
+                            defaultValue = "true")
+            }
+    )
+    public interface StepperComponent extends AutoWidthLayoutDefaultProperties, HasAriaLabel {
+    }
+
+    @StudioPropertyGroup
+    public interface StepComponent extends IdAndVisible, Label, Description, Icon, ClassNamesAndCss {
+    }
+
     @StudioPropertyGroup
     public interface TextUserItemUserMenuItemComponent extends Icon, Visible, Checked, Checkable, RequiredId,
             RequiredText, UserMenuItemThemeNames, EnabledWithoutDefaultValue {

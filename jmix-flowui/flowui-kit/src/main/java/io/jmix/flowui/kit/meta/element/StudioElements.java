@@ -30,6 +30,7 @@ import com.vaadin.flow.component.shared.Tooltip;
 import com.vaadin.flow.component.tabs.Tab;
 import io.jmix.flowui.kit.component.dropdownbutton.DropdownButtonItem;
 import io.jmix.flowui.kit.component.loginform.JmixLoginI18n;
+import io.jmix.flowui.kit.component.stepper.StepperStep;
 import io.jmix.flowui.kit.component.usermenu.UserMenuItem;
 import io.jmix.flowui.kit.meta.*;
 import io.jmix.flowui.kit.meta.GenericResolvingInfo.ResolvingStrategy;
@@ -437,6 +438,23 @@ interface StudioElements {
             visible = true,
             propertyGroups = StudioPropertyGroups.TabComponent.class)
     Tab tab();
+
+    @StudioElement(
+            name = "Step",
+            classFqn = "io.jmix.flowui.kit.component.stepper.StepperStep",
+            target = {"io.jmix.flowui.component.stepper.Stepper"},
+            xmlElement = StudioXmlElements.STEP,
+            icon = "io/jmix/flowui/kit/meta/icon/element/step.svg",
+            documentationLink = "%VERSION%/flow-ui/vc/layouts/stepper.html#step",
+            visible = true,
+            availableChildren = @StudioAvailableChildrenInfo(
+                    availableClasses = @StudioAvailableChildrenInfo.ClassInfo(
+                            qualifiedName = StudioAvailableChildrenInfo.FLOW_COMPONENT_FQN,
+                            maxCount = 1
+                    )
+            ),
+            propertyGroups = StudioPropertyGroups.StepComponent.class)
+    StepperStep step();
 
     @StudioElement(
             name = "TextItem",

@@ -663,6 +663,78 @@ final class StudioActionPropertyGroups {
                             xmlAttribute = StudioXmlAttributes.ICON,
                             type = StudioPropertyType.ICON,
                             category = StudioProperty.Category.LOOK_AND_FEEL,
+                            defaultValue = "ARROW_LEFT",
+                            setParameterFqn = "com.vaadin.flow.component.Component"),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.ID,
+                            type = StudioPropertyType.COMPONENT_ID,
+                            category = StudioProperty.Category.GENERAL,
+                            required = true,
+                            initialValue = "backAction"),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.TEXT,
+                            type = StudioPropertyType.LOCALIZED_STRING,
+                            category = StudioProperty.Category.GENERAL,
+                            defaultValue = "msg:///actions.stepper.Back")
+            }
+    )
+    public interface StepperBackActionComponent extends BaseAction {
+    }
+
+    @StudioPropertyGroup(
+            properties = {
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.ICON,
+                            type = StudioPropertyType.ICON,
+                            category = StudioProperty.Category.LOOK_AND_FEEL,
+                            defaultValue = "ARROW_RIGHT",
+                            setParameterFqn = "com.vaadin.flow.component.Component"),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.ID,
+                            type = StudioPropertyType.COMPONENT_ID,
+                            category = StudioProperty.Category.GENERAL,
+                            required = true,
+                            initialValue = "nextAction"),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.TEXT,
+                            type = StudioPropertyType.LOCALIZED_STRING,
+                            category = StudioProperty.Category.GENERAL,
+                            defaultValue = "msg:///actions.stepper.Next")
+            }
+    )
+    public interface StepperNextActionComponent extends BaseAction {
+    }
+
+    @StudioPropertyGroup(
+            properties = {
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.ICON,
+                            type = StudioPropertyType.ICON,
+                            category = StudioProperty.Category.LOOK_AND_FEEL,
+                            defaultValue = "CHECK",
+                            setParameterFqn = "com.vaadin.flow.component.Component"),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.ID,
+                            type = StudioPropertyType.COMPONENT_ID,
+                            category = StudioProperty.Category.GENERAL,
+                            required = true,
+                            initialValue = "finishAction"),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.TEXT,
+                            type = StudioPropertyType.LOCALIZED_STRING,
+                            category = StudioProperty.Category.GENERAL,
+                            defaultValue = "msg:///actions.stepper.Finish")
+            }
+    )
+    public interface StepperFinishActionComponent extends BaseAction {
+    }
+
+    @StudioPropertyGroup(
+            properties = {
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.ICON,
+                            type = StudioPropertyType.ICON,
+                            category = StudioProperty.Category.LOOK_AND_FEEL,
                             defaultValue = "CHECK",
                             setParameterFqn = "com.vaadin.flow.component.Component"),
                     @StudioProperty(

@@ -95,6 +95,7 @@ import com.vaadin.flow.component.upload.Upload;
 import com.vaadin.flow.component.virtuallist.VirtualList;
 import com.vaadin.flow.data.provider.HasListDataView;
 import io.jmix.flowui.kit.action.BaseAction;
+import io.jmix.flowui.kit.component.ComponentUtils;
 import io.jmix.flowui.kit.component.HasActions;
 import io.jmix.flowui.kit.component.button.JmixButton;
 import io.jmix.flowui.kit.component.checkbox.JmixSwitch;
@@ -112,6 +113,8 @@ import io.jmix.flowui.kit.component.pagination.JmixSimplePagination;
 import io.jmix.flowui.kit.component.richtexteditor.JmixRichTextEditor;
 import io.jmix.flowui.kit.component.sidepanellayout.JmixSidePanelLayout;
 import io.jmix.flowui.kit.component.sidepanellayout.JmixSidePanelLayoutCloser;
+import io.jmix.flowui.kit.component.stepper.JmixStepper;
+import io.jmix.flowui.kit.component.stepper.StepperStep;
 import io.jmix.flowui.kit.component.twincolumn.JmixTwinColumn;
 import io.jmix.flowui.kit.component.upload.AbstractSingleUploadField;
 import io.jmix.flowui.kit.component.upload.JmixFileStorageUploadField;
@@ -163,6 +166,8 @@ final class StudioStandardComponentsPreviewLoader implements StudioPreviewCompon
             Map.entry(StudioXmlElements.ACCORDION, Accordion::new),
             Map.entry(StudioXmlElements.ACCORDION_PANEL, AccordionPanel::new),
             Map.entry(StudioXmlElements.TAB_SHEET, TabSheet::new),
+            Map.entry(StudioXmlElements.STEPPER, JmixStepper::new),
+            Map.entry(StudioXmlElements.STEP, StepperStep::new),
             Map.entry(StudioXmlElements.TABS, Tabs::new),
             Map.entry(StudioXmlElements.TAB, Tab::new),
             Map.entry(StudioXmlElements.DETAILS, Details::new),
@@ -470,6 +475,10 @@ final class StudioStandardComponentsPreviewLoader implements StudioPreviewCompon
             // Tab is not HasLabel: its label is the element text
             case StudioXmlElements.TAB ->
                     loadLocalizedString(element, "label", environment, ((Tab) component)::setLabel);
+            // An orientation being typed is no orientation yet: the preview keeps the default
+            case StudioXmlElements.STEPPER -> loadString(element, "orientation").ifPresent(orientation ->
+                    parse(orientation, JmixStepper.Orientation::valueOf, ((JmixStepper) component)::setOrientation));
+            case StudioXmlElements.STEP -> loadStepAttributes((StepperStep) component, element, environment);
             case StudioXmlElements.DETAILS, StudioXmlElements.ACCORDION_PANEL ->
                     loadDetailsAttributes((Details) component, element, environment);
             case StudioXmlElements.CARD -> loadCardAttributes((Card) component, element, environment);
@@ -616,6 +625,13 @@ final class StudioStandardComponentsPreviewLoader implements StudioPreviewCompon
     private void loadDetailsAttributes(Details details, Element element, StudioPreviewEnvironment environment) {
         loadLocalizedString(element, "summaryText", environment, details::setSummaryText);
         loadBoolean(element, "opened", details::setOpened);
+    }
+
+    private void loadStepAttributes(StepperStep step, Element element, StudioPreviewEnvironment environment) {
+        loadLocalizedString(element, "label", environment, step::setLabel);
+        loadLocalizedString(element, "description", environment, step::setDescription);
+        // The icon attribute only: the child element of a step is its content.
+        loadString(element, "icon").ifPresent(icon -> parse(icon, ComponentUtils::parseIcon, step::setIcon));
     }
 
     private void loadCardAttributes(Card card, Element element, StudioPreviewEnvironment environment) {

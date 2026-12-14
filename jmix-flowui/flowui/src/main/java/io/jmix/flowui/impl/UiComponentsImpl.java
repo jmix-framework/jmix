@@ -81,6 +81,7 @@ import io.jmix.flowui.component.select.JmixSelect;
 import io.jmix.flowui.component.slider.JmixDecimalSlider;
 import io.jmix.flowui.component.slider.JmixIntegerSlider;
 import io.jmix.flowui.component.splitlayout.JmixSplitLayout;
+import io.jmix.flowui.component.stepper.Stepper;
 import io.jmix.flowui.component.tabsheet.JmixTabs;
 import io.jmix.flowui.component.textarea.JmixTextArea;
 import io.jmix.flowui.component.textfield.JmixBigDecimalField;
@@ -95,6 +96,7 @@ import io.jmix.flowui.kit.component.checkbox.JmixSwitch;
 import io.jmix.flowui.kit.component.markdowneditor.JmixMarkdownEditor;
 import io.jmix.flowui.kit.component.menubar.JmixMenuBar;
 import io.jmix.flowui.kit.component.richtexteditor.JmixRichTextEditor;
+import io.jmix.flowui.kit.component.stepper.JmixStepper;
 import io.jmix.flowui.kit.component.usermenu.JmixUserMenu;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -165,6 +167,7 @@ public class UiComponentsImpl implements UiComponents {
         register(UserMenu.class, JmixUserMenu.class);
         register(JmixCard.class, Card.class);
         register(GridLayout.class, JmixGridLayout.class);
+        register(Stepper.class, JmixStepper.class);
         register(MarkdownEditor.class, JmixMarkdownEditor.class);
     }
 

@@ -28,6 +28,7 @@ import com.vaadin.flow.component.splitlayout.SplitLayout;
 import com.vaadin.flow.component.tabs.TabSheet;
 import io.jmix.flowui.kit.component.sidepanellayout.JmixSidePanelLayout;
 import io.jmix.flowui.kit.component.gridlayout.JmixGridLayout;
+import io.jmix.flowui.kit.component.stepper.JmixStepper;
 import io.jmix.flowui.kit.meta.*;
 import io.jmix.flowui.kit.meta.StudioAvailableChildrenInfo.ClassInfo;
 import io.jmix.flowui.kit.meta.StudioAvailableChildrenInfo.TagInfo;
@@ -241,6 +242,85 @@ interface StudioLayouts {
             documentationLink = "%VERSION%/flow-ui/vc/layouts/tabSheet.html",
             propertyGroups = StudioPropertyGroups.TabSheetComponent.class)
     TabSheet tabSheet();
+
+    @StudioComponent(
+            name = "Stepper",
+            classFqn = "io.jmix.flowui.component.stepper.Stepper",
+            category = "Layouts",
+            xmlElement = StudioXmlElements.STEPPER,
+            icon = "io/jmix/flowui/kit/meta/icon/layout/stepper.svg",
+            documentationLink = "%VERSION%/flow-ui/vc/layouts/stepper.html",
+            propertyGroups = StudioPropertyGroups.StepperComponent.class,
+            xmlElementInitializer = @StudioXmlElementInitializer(
+                    preview = """
+                            <stepper width="100%">
+                                <actions>
+                                    <action id="backAction" type="stepper_back"/>
+                                    <action id="nextAction" type="stepper_next"/>
+                                    <action id="finishAction" type="stepper_finish"/>
+                                </actions>
+                                <step id="firstStep" label="Step 1">
+                                    <vbox id="firstStepBox" padding="false"/>
+                                </step>
+                                <step id="secondStep" label="Step 2">
+                                    <vbox id="secondStepBox" padding="false"/>
+                                </step>
+                            </stepper>
+                            """,
+                    attributeInitializers = {
+                            @AttributeInitializer(qualifiedName = "width", attributeValue = "100%")
+                    },
+                    childElementInitializers = {
+                            @ChildXmlElementInitializer(path = "actions", qualifiedName = "actions"),
+                            @ChildXmlElementInitializer(
+                                    path = "backAction", parentPath = "actions", qualifiedName = "action",
+                                    attributeInitializers = {
+                                            @AttributeInitializer(qualifiedName = "id", attributeValue = "backAction"),
+                                            @AttributeInitializer(qualifiedName = "type",
+                                                    attributeValue = "stepper_back")
+                                    }),
+                            @ChildXmlElementInitializer(
+                                    path = "nextAction", parentPath = "actions", qualifiedName = "action",
+                                    attributeInitializers = {
+                                            @AttributeInitializer(qualifiedName = "id", attributeValue = "nextAction"),
+                                            @AttributeInitializer(qualifiedName = "type",
+                                                    attributeValue = "stepper_next")
+                                    }),
+                            @ChildXmlElementInitializer(
+                                    path = "finishAction", parentPath = "actions", qualifiedName = "action",
+                                    attributeInitializers = {
+                                            @AttributeInitializer(qualifiedName = "id",
+                                                    attributeValue = "finishAction"),
+                                            @AttributeInitializer(qualifiedName = "type",
+                                                    attributeValue = "stepper_finish")
+                                    }),
+                            @ChildXmlElementInitializer(
+                                    path = "firstStep", qualifiedName = "step",
+                                    attributeInitializers = {
+                                            @AttributeInitializer(qualifiedName = "id", attributeValue = "firstStep"),
+                                            @AttributeInitializer(qualifiedName = "label", attributeValue = "Step 1")
+                                    }),
+                            @ChildXmlElementInitializer(
+                                    path = "firstStepBox", parentPath = "firstStep", qualifiedName = "vbox",
+                                    attributeInitializers = {
+                                            @AttributeInitializer(qualifiedName = "id", attributeValue = "firstStepBox"),
+                                            @AttributeInitializer(qualifiedName = "padding", attributeValue = "false")
+                                    }),
+                            @ChildXmlElementInitializer(
+                                    path = "secondStep", qualifiedName = "step",
+                                    attributeInitializers = {
+                                            @AttributeInitializer(qualifiedName = "id", attributeValue = "secondStep"),
+                                            @AttributeInitializer(qualifiedName = "label", attributeValue = "Step 2")
+                                    }),
+                            @ChildXmlElementInitializer(
+                                    path = "secondStepBox", parentPath = "secondStep", qualifiedName = "vbox",
+                                    attributeInitializers = {
+                                            @AttributeInitializer(qualifiedName = "id",
+                                                    attributeValue = "secondStepBox"),
+                                            @AttributeInitializer(qualifiedName = "padding", attributeValue = "false")
+                                    })
+                    }))
+    JmixStepper stepper();
 
     @StudioComponent(
             name = "Card",

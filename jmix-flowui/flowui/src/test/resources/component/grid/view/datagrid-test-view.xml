@@ -45,8 +45,8 @@
             <columns>
                 <column property="number" frozen="true"/>
                 <column property="date"/>
+                <column property="time" frozen="true"/>
                 <column property="dateTime"/>
-                <column property="time"/>
                 <column property="amount" frozenToEnd="true"/>
             </columns>
         </dataGrid>

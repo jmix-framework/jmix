@@ -29,8 +29,10 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 import static org.apache.commons.collections4.CollectionUtils.isEmpty;
 
@@ -101,17 +103,16 @@ public abstract class AbstractGridSettingsBinder<V extends Grid<?>, S extends Da
             }
         }
 
-        // Users cannot move a column across a frozen boundary, but the saved order may still put other columns
-        // in front of a frozen one, e.g. if it was saved before the frozen column was moved in the descriptor.
-        // The sort is stable, so the saved order is kept within frozen, regular and frozen-to-end columns.
-        newColumnsOrder.sort(Comparator.comparingInt(column ->
-                column.isFrozen() ? 0 : column.isFrozenToEnd() ? 2 : 1));
+        // Users cannot move a column in front of the frozen columns that start the grid or after the frozen-to-end
+        // columns that end it, but the saved order may have it there, e.g. if it was saved before these columns
+        // were declared frozen or moved in the descriptor.
+        keepFrozenColumnsAtEdges(componentColumns, newColumnsOrder);
 
         try {
             component.setColumnOrder((List) newColumnsOrder);
         } catch (IllegalArgumentException e) {
-            // The saved order may split a column group created by joined header or footer cells,
-            // e.g. when the cells were declared after the settings had been saved
+            // The order may split a column group created by joined header or footer cells, e.g. when the cells
+            // were added after the settings had been saved or a frozen column of a group returned to the edge.
             log.warn("Unable to apply the saved column order to {} '{}', the current order is kept: {}",
                     component.getClass().getSimpleName(), component.getId().orElse(null), e.getMessage());
         }
@@ -124,6 +125,23 @@ public abstract class AbstractGridSettingsBinder<V extends Grid<?>, S extends Da
         if (isCollectionPropertyContainer(getGridItems(component))) {
             applySorting(component, settings);
         }
+    }
+
+    private void keepFrozenColumnsAtEdges(List<? extends Grid.Column<?>> currentColumns,
+                                          List<Grid.Column<?>> newColumnsOrder) {
+        Set<Grid.Column<?>> startColumns = new HashSet<>();
+        for (int i = 0; i < currentColumns.size() && currentColumns.get(i).isFrozen(); i++) {
+            startColumns.add(currentColumns.get(i));
+        }
+
+        Set<Grid.Column<?>> endColumns = new HashSet<>();
+        for (int i = currentColumns.size() - 1; i >= 0 && currentColumns.get(i).isFrozenToEnd(); i--) {
+            endColumns.add(currentColumns.get(i));
+        }
+
+        // The sort is stable, so the new order is kept within each part.
+        newColumnsOrder.sort(Comparator.comparingInt(column ->
+                startColumns.contains(column) ? 0 : endColumns.contains(column) ? 2 : 1));
     }
 
     protected int findFirstLeftNeighborIndex(List<? extends Grid.Column<?>> componentColumns,

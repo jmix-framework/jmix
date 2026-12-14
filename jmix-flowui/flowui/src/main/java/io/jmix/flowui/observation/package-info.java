@@ -14,7 +14,4 @@
  * limitations under the License.
  */
 
-@Experimental
 package io.jmix.flowui.observation;
-
-import io.jmix.core.annotation.Experimental;

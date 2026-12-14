@@ -26,7 +26,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 /**
  * An {@link ObservationFilter} that enriches all spans with Jmix tenant-specific context:
- * {@code jmix.user.tenantId} - tenant ID of the current user
+ * {@code jmix.user.tenant_id} - tenant ID of the current user, as a high cardinality value
  */
 public class JmixTenantContextObservationFilter implements ObservationFilter {
 
@@ -40,7 +40,7 @@ public class JmixTenantContextObservationFilter implements ObservationFilter {
         if (currentAuthentication.isSet()
                 && currentAuthentication.getAuthentication().getPrincipal() instanceof UserDetails) {
             String currentUserTenantId = tenantProvider.getCurrentUserTenantId();
-            context.addLowCardinalityKeyValue(KeyValue.of("jmix.user.tenantId", currentUserTenantId));
+            context.addHighCardinalityKeyValue(KeyValue.of("jmix.user.tenant_id", currentUserTenantId));
         }
         return context;
     }

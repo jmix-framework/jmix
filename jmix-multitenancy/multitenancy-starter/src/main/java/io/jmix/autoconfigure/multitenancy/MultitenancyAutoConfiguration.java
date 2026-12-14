@@ -32,7 +32,7 @@ public class MultitenancyAutoConfiguration {
 
     @Bean
     @ConditionalOnProperty(prefix = "jmix.core", name = "use-user-info-for-observation",
-            havingValue = "true", matchIfMissing = true)
+            havingValue = "true")
     @ConditionalOnMissingBean
     public JmixTenantContextObservationFilter tenantContextObservationFilter() {
         return new JmixTenantContextObservationFilter();

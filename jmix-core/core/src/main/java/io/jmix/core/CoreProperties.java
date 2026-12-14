@@ -16,7 +16,6 @@
 
 package io.jmix.core;
 
-import io.jmix.core.annotation.Experimental;
 import io.micrometer.observation.Observation;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
@@ -138,13 +137,25 @@ public class CoreProperties {
     /**
      * Whether to enable data observation for loading and saving data using {@link UnconstrainedDataManager}.
      * <p>
-     * When observation is enabled, custom spans are created using the {@link io.micrometer.observation.Observation}.
+     * When observation is enabled, {@link io.micrometer.observation.Observation}s are created, which produce spans
+     * and {@code jmix.data.*} metrics when tracing and metrics are configured in the application.
      */
     boolean dataObservationEnabled;
 
     /**
-     * Whether to include user information about username and tenant ID to root {@link Observation}
-     * as high cardinality values.
+     * Whether data observation writes the values of query parameters to spans, in the {@code jpql.parameters}
+     * attribute. The values can contain personal data, for example an e-mail an application searches by.
+     * <p>
+     * The names of query parameters are written to the {@code jpql.parameter_names} attribute regardless
+     * of this property. Parameters of query conditions, such as UI filter conditions, are written to neither
+     * attribute.
+     */
+    boolean dataObservationQueryParameterValuesEnabled;
+
+    /**
+     * Whether to add the username and, with the Multitenancy add-on, the tenant ID of the current user
+     * to every {@link Observation} of the application, including observations of other libraries,
+     * as high cardinality values, which become span attributes.
      */
     boolean useUserInfoForObservation;
 
@@ -189,7 +200,8 @@ public class CoreProperties {
             @DefaultValue("false") boolean skipNullOrEmptyConditionsByDefault,
             @DefaultValue("true") boolean instanceNameFallbackEnabled,
             @DefaultValue("false") boolean dataObservationEnabled,
-            @DefaultValue("true") boolean useUserInfoForObservation,
+            @DefaultValue("false") boolean dataObservationQueryParameterValuesEnabled,
+            @DefaultValue("false") boolean useUserInfoForObservation,
             @DefaultValue("true") boolean applicationInfoFileEnabled,
             @DefaultValue("false") boolean invokePostConstructOnEntityDeserialization,
             @DefaultValue("true") boolean fileDigestOnSaveEnabled) {
@@ -225,6 +237,7 @@ public class CoreProperties {
         this.skipNullOrEmptyConditionsByDefault = skipNullOrEmptyConditionsByDefault;
         this.instanceNameFallbackEnabled = instanceNameFallbackEnabled;
         this.dataObservationEnabled = dataObservationEnabled;
+        this.dataObservationQueryParameterValuesEnabled = dataObservationQueryParameterValuesEnabled;
         this.useUserInfoForObservation = useUserInfoForObservation;
         this.applicationInfoFileEnabled = applicationInfoFileEnabled;
         this.invokePostConstructOnEntityDeserialization = invokePostConstructOnEntityDeserialization;
@@ -362,15 +375,20 @@ public class CoreProperties {
     /**
      * @see #dataObservationEnabled
      */
-    @Experimental
     public boolean isDataObservationEnabled() {
         return dataObservationEnabled;
     }
 
     /**
+     * @see #dataObservationQueryParameterValuesEnabled
+     */
+    public boolean isDataObservationQueryParameterValuesEnabled() {
+        return dataObservationQueryParameterValuesEnabled;
+    }
+
+    /**
      * @see #useUserInfoForObservation
      */
-    @Experimental
     public boolean isUseUserInfoForObservation() {
         return useUserInfoForObservation;
     }

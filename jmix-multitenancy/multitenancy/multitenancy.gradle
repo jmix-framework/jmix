@@ -28,4 +28,7 @@ dependencies {
     api project(':eclipselink')
     api project(':security')
     api project(':security-data')
+
+    testImplementation 'org.spockframework:spock-core'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }

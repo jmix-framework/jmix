@@ -47,6 +47,7 @@ public class TestCoreProperties extends CoreProperties {
                               boolean skipNullOrEmptyConditionsByDefault,
                               boolean instanceNameFallbackEnabled,
                               boolean dataObservationEnabled,
+                              boolean dataObservationQueryParameterValuesEnabled,
                               boolean useUserInfoForObservation,
                               boolean applicationInfoFileEnabled,
                               boolean invokePostConstructOnEntityDeserialization,
@@ -58,7 +59,8 @@ public class TestCoreProperties extends CoreProperties {
                 unsafeRuntimeFeaturesEnabled, hotDeployEnabled, legacyFetchPlanSerializationAttributeName,
                 triggerFilesEnabled, triggerFilesProcessInterval,
                 roundDecimalValueByFormat, skipNullOrEmptyConditionsByDefault, instanceNameFallbackEnabled,
-                dataObservationEnabled, useUserInfoForObservation, applicationInfoFileEnabled,
+                dataObservationEnabled, dataObservationQueryParameterValuesEnabled, useUserInfoForObservation,
+                applicationInfoFileEnabled,
                 invokePostConstructOnEntityDeserialization, fileDigestOnSaveEnabled);
     }
 
@@ -91,6 +93,7 @@ public class TestCoreProperties extends CoreProperties {
         boolean skipNullOrEmptyConditionsByDefault = false;
         boolean instanceNameFallbackEnabled = true;
         boolean dataObservationEnabled = false;
+        boolean dataObservationQueryParameterValuesEnabled = false;
         boolean useUserInfoForObservation = false;
         boolean applicationInfoFileEnabled = true;
         boolean invokePostConstructOnEntityDeserialization = false;
@@ -211,6 +214,11 @@ public class TestCoreProperties extends CoreProperties {
             return this;
         }
 
+        public Builder setDataObservationQueryParameterValuesEnabled(boolean enabled) {
+            this.dataObservationQueryParameterValuesEnabled = enabled;
+            return this;
+        }
+
         public Builder setUseUserInfoForObservation(boolean useUserInfoForObservation) {
             this.useUserInfoForObservation = useUserInfoForObservation;
             return this;
@@ -257,6 +265,7 @@ public class TestCoreProperties extends CoreProperties {
                     this.skipNullOrEmptyConditionsByDefault,
                     this.instanceNameFallbackEnabled,
                     this.dataObservationEnabled,
+                    this.dataObservationQueryParameterValuesEnabled,
                     this.useUserInfoForObservation,
                     this.applicationInfoFileEnabled,
                     this.invokePostConstructOnEntityDeserialization,

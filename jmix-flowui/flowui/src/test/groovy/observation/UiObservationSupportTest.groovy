@@ -338,10 +338,10 @@ class UiObservationSupportTest extends Specification {
                 .hasObservationWithNameEqualTo("jmix.ui.data")
                 .that()
                 .hasLowCardinalityKeyValue("loader.id", "<generated>")
-                .hasHighCardinalityKeyValue("full_loader_id", "generated_abc123")
+                .hasHighCardinalityKeyValue("loader.full_id", "generated_abc123")
     }
 
-    def "regular loader id is mirrored verbatim into full_loader_id"() {
+    def "regular loader id is mirrored verbatim into loader.full_id"() {
         given:
         def loader = mockLoader("orderList", "ordersDl")
         def registry = (TestObservationRegistry) support.observationRegistry
@@ -349,13 +349,13 @@ class UiObservationSupportTest extends Specification {
         when:
         support.observeDataLoader(loader, DataLoaderLifeCycle.LOAD, { -> } as Runnable)
 
-        then: "non-generated loader.id passes through unchanged; full_loader_id mirrors it"
+        then: "non-generated loader.id passes through unchanged; loader.full_id mirrors it"
         TestObservationRegistryAssert.assertThat(registry)
                 .hasNumberOfObservationsEqualTo(1)
                 .hasObservationWithNameEqualTo("jmix.ui.data")
                 .that()
                 .hasLowCardinalityKeyValue("loader.id", "ordersDl")
-                .hasHighCardinalityKeyValue("full_loader_id", "ordersDl")
+                .hasHighCardinalityKeyValue("loader.full_id", "ordersDl")
     }
 
     def "data loader observation NOOP when disabled"() {

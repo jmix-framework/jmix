@@ -16,7 +16,6 @@
 
 package io.jmix.flowui;
 
-import io.jmix.core.annotation.Experimental;
 import io.jmix.flowui.exception.ExceptionDialog;
 import io.jmix.flowui.sys.UiTestIdSupport;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -113,7 +112,8 @@ public class UiProperties {
     /**
      * Whether to enable UI observation for view lifecycle events and actions execution.
      * <p>
-     * When observation is enabled, custom spans are created using the {@link io.micrometer.observation.Observation}.
+     * When observation is enabled, {@link io.micrometer.observation.Observation}s are created, which produce spans
+     * and {@code jmix.ui.*} metrics when tracing and metrics are configured in the application.
      */
     boolean uiObservationEnabled;
 
@@ -280,7 +280,6 @@ public class UiProperties {
     /**
      * @see #uiObservationEnabled
      */
-    @Experimental
     public boolean isUiObservationEnabled() {
         return uiObservationEnabled;
     }

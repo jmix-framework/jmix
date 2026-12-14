@@ -41,6 +41,7 @@ import java.util.stream.Collectors;
  * property in the application's configuration.
  *
  * @see CoreProperties#isDataObservationEnabled()
+ * @see CoreProperties#isDataObservationQueryParameterValuesEnabled()
  */
 @Component("core_DataObservationSupport")
 @NullMarked
@@ -55,9 +56,11 @@ public class DataObservationSupport {
     protected ObservationRegistry observationRegistry;
 
     protected boolean observationEnabled;
+    protected boolean queryParameterValuesEnabled;
 
     public DataObservationSupport(CoreProperties coreProperties) {
         this.observationEnabled = coreProperties.isDataObservationEnabled();
+        this.queryParameterValuesEnabled = coreProperties.isDataObservationQueryParameterValuesEnabled();
     }
 
     public Observation createEntityLoadObservation(MetaClass metaClass, LoadContext.@Nullable Query query) {
@@ -126,7 +129,7 @@ public class DataObservationSupport {
         }
 
         Observation observation = Observation.createNotStarted(DATA_BASE_LOAD_NAME, observationRegistry)
-                .contextualName("load values")
+                .contextualName("count values")
                 .lowCardinalityKeyValue("method", "getCount")
                 .highCardinalityKeyValue("properties", context.getProperties().toString());
 
@@ -143,18 +146,18 @@ public class DataObservationSupport {
         Observation observation = Observation.createNotStarted(DATA_BASE_SAVE_NAME, observationRegistry)
                 .contextualName("save entities")
                 .lowCardinalityKeyValue("method", "saveContextToStore")
-                .lowCardinalityKeyValue("dataStore", store);
+                .lowCardinalityKeyValue("store.name", store);
 
         Map<String, Long> entitiesToSaveCount = context.getEntitiesToSave().stream()
                 .collect(Collectors.groupingBy(e -> metadata.getClass(e).getName(), Collectors.counting()));
         if (!entitiesToSaveCount.isEmpty()) {
-            observation.highCardinalityKeyValue("entitiesToSave.count", entitiesToSaveCount.toString());
+            observation.highCardinalityKeyValue("entities_to_save.count", entitiesToSaveCount.toString());
         }
 
         Map<String, Long> entitiesToRemoveCount = context.getEntitiesToRemove().stream()
                 .collect(Collectors.groupingBy(e -> metadata.getClass(e).getName(), Collectors.counting()));
         if (!entitiesToRemoveCount.isEmpty()) {
-            observation.highCardinalityKeyValue("entitiesToRemove.count", entitiesToRemoveCount.toString());
+            observation.highCardinalityKeyValue("entities_to_remove.count", entitiesToRemoveCount.toString());
         }
 
         return observation;
@@ -167,7 +170,10 @@ public class DataObservationSupport {
             observation.highCardinalityKeyValue("jpql.query", queryGetter.get());
 
             if (!query.getParameters().isEmpty()) {
-                observation.highCardinalityKeyValue("jpql.parameters", query.getParameters().toString());
+                observation.highCardinalityKeyValue("jpql.parameter_names", query.getParameters().keySet().toString());
+                if (queryParameterValuesEnabled) {
+                    observation.highCardinalityKeyValue("jpql.parameters", query.getParameters().toString());
+                }
             }
         }
     }

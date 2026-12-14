@@ -18,7 +18,6 @@ package io.jmix.flowui.observation;
 
 import com.google.common.base.Strings;
 import com.vaadin.flow.component.Component;
-import io.jmix.core.annotation.Experimental;
 import io.jmix.flowui.UiProperties;
 import io.jmix.flowui.action.TargetAction;
 import io.jmix.flowui.component.UiComponentUtils;
@@ -48,7 +47,6 @@ import java.util.function.Supplier;
  *
  * @see UiProperties#isUiObservationEnabled()
  */
-@Experimental
 @org.springframework.stereotype.Component("flowui_UiObservationSupport")
 public class UiObservationSupport {
 
@@ -110,7 +108,7 @@ public class UiObservationSupport {
     /**
      * High-cardinality span attribute key preserving the original loader id when {@link #LOADER_ID_TAG} collapses to the sentinel.
      */
-    public static final String FULL_LOADER_ID_TAG = "full_loader_id";
+    public static final String FULL_LOADER_ID_TAG = "loader.full_id";
     /**
      * Low-cardinality tag key carrying the action's id on action-execution observations.
      */
@@ -132,7 +130,7 @@ public class UiObservationSupport {
     /**
      * Sentinel for the low-cardinality {@code loader.id} tag when the loader carries an auto-generated
      * id (prefix {@code generated_}). Aggregates all anonymous loaders into a single time-series; the
-     * original id is preserved as a high-cardinality {@code full_loader_id} attribute on the span.
+     * original id is preserved as a high-cardinality {@code loader.full_id} attribute on the span.
      */
     protected static final String GENERATED_LOADER_ID_SENTINEL = "<generated>";
 

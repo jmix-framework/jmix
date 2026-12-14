@@ -14,7 +14,4 @@
  * limitations under the License.
  */
 
-@Experimental
 package io.jmix.core.observation;
-
-import io.jmix.core.annotation.Experimental;

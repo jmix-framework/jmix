@@ -28,7 +28,6 @@ import com.vaadin.flow.component.shared.HasTooltip;
 import com.vaadin.flow.component.shared.SlotUtils;
 import com.vaadin.flow.component.upload.FileRejectedEvent;
 import com.vaadin.flow.component.upload.Upload;
-import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.dom.ElementConstants;
 import com.vaadin.flow.server.streams.TransferContext;
 import com.vaadin.flow.server.streams.TransferProgressListener;
@@ -166,6 +165,10 @@ public abstract class AbstractSingleUploadField<C extends AbstractSingleUploadFi
         Component uploadButtonComponent = createUploadButtonComponent();
         initUploadButtonComponent(uploadButtonComponent);
         upload.setUploadButton(uploadButtonComponent);
+
+        // The field holds a single file: the native picker must not offer multiple selection,
+        // and extra dropped files are rejected as too many files.
+        upload.setMaxFiles(1);
 
         // Files are dropped onto the field's drop zone, which wraps the upload button.
         // The button must not handle drops on its own: a drop event bubbles from the
@@ -573,8 +576,7 @@ public abstract class AbstractSingleUploadField<C extends AbstractSingleUploadFi
      */
     @Nullable
     public String getClearButtonAriaLabel() {
-        Element element = uploadButton.getUploadButton().getElement();
-        return element.getAttribute(ElementConstants.ARIA_LABEL_ATTRIBUTE_NAME);
+        return clearComponent.getElement().getAttribute(ElementConstants.ARIA_LABEL_ATTRIBUTE_NAME);
     }
 
     /**
@@ -583,7 +585,7 @@ public abstract class AbstractSingleUploadField<C extends AbstractSingleUploadFi
      * @param ariaLabel aria-label to set
      */
     public void setClearButtonAriaLabel(@Nullable String ariaLabel) {
-        setComponentAriaLabel(uploadButton.getUploadButton(), ariaLabel);
+        setComponentAriaLabel(clearComponent, ariaLabel);
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})

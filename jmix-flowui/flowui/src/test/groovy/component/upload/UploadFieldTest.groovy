@@ -30,6 +30,30 @@ class UploadFieldTest extends FlowuiTestSpecification {
     @Autowired
     UiComponents uiComponents
 
+    def "Upload button accepts a single file"() {
+        when: "A field is created"
+        def field = uiComponents.create(FileUploadField)
+
+        then: "Its upload button allows one file"
+        field.uploadButton.maxFiles == 1
+    }
+
+    def "Clear button aria-label is set on the clear button"() {
+        given: "A field"
+        def field = uiComponents.create(FileUploadField)
+
+        expect: "The default label is on the clear button"
+        field.clearComponent.element.getAttribute("aria-label") == "Remove file"
+
+        when: "The clear button aria-label is set"
+        field.clearButtonAriaLabel = "Delete"
+
+        then: "It lands on the clear button, not on the upload button"
+        field.clearButtonAriaLabel == "Delete"
+        field.clearComponent.element.getAttribute("aria-label") == "Delete"
+        !field.uploadButton.uploadButton.element.hasAttribute("aria-label")
+    }
+
     def "File name is updated when a file with the same content is uploaded under another name"() {
         given: "A field with an uploaded file"
         def field = uiComponents.create(FileUploadField)

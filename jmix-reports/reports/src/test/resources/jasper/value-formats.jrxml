@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="ValueFormats" pageWidth="1000" pageHeight="842" columnWidth="960"
+              leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20">
+    <field name="createdDate" class="java.lang.Object"/>
+    <field name="login"/>
+    <field name="birthDate" class="java.util.Date"/>
+    <field name="amount" class="java.lang.Object"/>
+    <field name="deletedDate" class="java.lang.Object"/>
+    <field name="photo" class="java.lang.Object"/>
+    <field name="position"/>
+    <detail>
+        <band height="20">
+            <textField>
+                <reportElement x="0" y="0" width="137" height="20"/>
+                <textFieldExpression><![CDATA[$F{createdDate}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="137" y="0" width="137" height="20"/>
+                <textFieldExpression><![CDATA[$F{login}]]></textFieldExpression>
+            </textField>
+            <textField pattern="dd.MM.yyyy">
+                <reportElement x="274" y="0" width="137" height="20"/>
+                <textFieldExpression><![CDATA[$F{birthDate}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="411" y="0" width="137" height="20"/>
+                <textFieldExpression><![CDATA[$F{amount}.getClass().getSimpleName()]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="548" y="0" width="137" height="20"/>
+                <textFieldExpression><![CDATA[$F{deletedDate} == null ? "null" : "[" + $F{deletedDate} + "]"]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="685" y="0" width="137" height="20"/>
+                <textFieldExpression><![CDATA[$F{photo}.getClass().getSimpleName()]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="822" y="0" width="137" height="20"/>
+                <textFieldExpression><![CDATA[$F{position}]]></textFieldExpression>
+            </textField>
+        </band>
+    </detail>
+</jasperReport>

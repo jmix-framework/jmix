@@ -19,15 +19,19 @@ package io.jmix.reports.libintegration;
 import io.jmix.reports.yarg.formatters.factory.DefaultFormatterFactory;
 import io.jmix.reports.yarg.formatters.impl.DocxFormatter;
 import io.jmix.reports.yarg.formatters.impl.HtmlFormatter;
+import io.jmix.reports.yarg.formatters.impl.JasperFormatter;
 import io.jmix.reports.yarg.formatters.impl.XlsxFormatter;
 import io.jmix.reports.ReportsProperties;
 import org.springframework.beans.factory.BeanFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.config.AutowireCapableBeanFactory;
 
 public class JmixFormatterFactory extends DefaultFormatterFactory {
 
     @Autowired
     protected BeanFactory beanFactory;
+    @Autowired
+    protected AutowireCapableBeanFactory autowireCapableBeanFactory;
     @Autowired
     protected ReportsProperties reportsProperties;
 
@@ -81,6 +85,21 @@ public class JmixFormatterFactory extends DefaultFormatterFactory {
         formattersMap.put("xlsx", xlsxCreator);
 
         formattersMap.put("table", factoryInput -> beanFactory.getBean(JmixTableFormatter.class, factoryInput));
+    }
+
+    /**
+     * Registers formatters for 'jasper' and 'jrxml' templates that get their dependencies injected, so that value
+     * formats with Groovy scripts can be applied. The formatter is not a bean because JasperReports is optional.
+     */
+    @Override
+    protected void registerJasperFormatters() {
+        FormatterCreator jasperCreator = factoryInput -> {
+            JasperFormatter jasperFormatter = new JasperFormatter(factoryInput);
+            autowireCapableBeanFactory.autowireBean(jasperFormatter);
+            return jasperFormatter;
+        };
+        formattersMap.put("jasper", jasperCreator);
+        formattersMap.put("jrxml", jasperCreator);
     }
 
     public boolean isUseOfficeForDocumentConversion() {

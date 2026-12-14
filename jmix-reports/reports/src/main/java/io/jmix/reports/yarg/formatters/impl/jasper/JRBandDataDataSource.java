@@ -20,6 +20,7 @@ import io.jmix.reports.yarg.structure.BandData;
 import net.sf.jasperreports.engine.JRDataSource;
 import net.sf.jasperreports.engine.JRException;
 import net.sf.jasperreports.engine.JRField;
+import org.jspecify.annotations.Nullable;
 
 import java.util.*;
 
@@ -32,6 +33,7 @@ public class JRBandDataDataSource implements JRDataSource {
     protected Iterator<BandData> currentIterator;
     protected Map<BandData, Iterator<BandData>> visitedBands = new HashMap<>();
     protected Set<BandData> readBands = new HashSet<>();
+    protected FieldValueFormatter fieldValueFormatter;
 
     /**
      * Accepts root element.
@@ -40,7 +42,18 @@ public class JRBandDataDataSource implements JRDataSource {
      * @param root of the tree
      */
     public JRBandDataDataSource(BandData root) {
+        this(root, (band, field, value) -> value);
+    }
+
+    /**
+     * Accepts root element and the formatter that converts each field value before it is passed to the report.
+     *
+     * @param root                of the tree
+     * @param fieldValueFormatter converts field values, including those of sub data sources
+     */
+    public JRBandDataDataSource(BandData root, FieldValueFormatter fieldValueFormatter) {
         this.root = root;
+        this.fieldValueFormatter = fieldValueFormatter;
         currentIterator = root.getChildrenList().iterator();
         visitedBands.put(root, currentIterator);
         currentBand = root;
@@ -88,7 +101,7 @@ public class JRBandDataDataSource implements JRDataSource {
         Object value = null;
 
         if (currentBand != null && currentBand.getData() != null) {
-            value = currentBand.getData().get(jrField.getName());
+            value = fieldValueFormatter.format(currentBand, jrField, currentBand.getData().get(jrField.getName()));
         }
 
         readBands.add(currentBand);
@@ -109,7 +122,7 @@ public class JRBandDataDataSource implements JRDataSource {
         currentIterator = root.getChildrenList().iterator();
         visitedBands.put(root, currentIterator);
 
-        return new JRBandDataDataSource(newParentBand);
+        return new JRBandDataDataSource(newParentBand, fieldValueFormatter);
     }
 
     protected BandData createNewBand(String bandName) {
@@ -130,5 +143,21 @@ public class JRBandDataDataSource implements JRDataSource {
         }
 
         return false;
+    }
+
+    /**
+     * Converts the value of a band field before it is passed to the report.
+     */
+    @FunctionalInterface
+    public interface FieldValueFormatter {
+
+        /**
+         * @param band  the band that holds the value
+         * @param field the report field the value is requested for
+         * @param value the value of the band field
+         * @return the value to pass to the report
+         */
+        @Nullable
+        Object format(BandData band, JRField field, @Nullable Object value);
     }
 }

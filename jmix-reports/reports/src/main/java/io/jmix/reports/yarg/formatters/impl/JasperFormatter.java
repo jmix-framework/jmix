@@ -21,6 +21,7 @@ import io.jmix.reports.yarg.formatters.impl.jasper.CubaJRFunction;
 import io.jmix.reports.yarg.formatters.impl.jasper.JRBandDataDataSource;
 import io.jmix.reports.yarg.formatters.impl.jasper.JmixRtfExporter;
 import io.jmix.reports.yarg.formatters.factory.FormatterFactoryInput;
+import io.jmix.reports.yarg.structure.BandData;
 import io.jmix.reports.yarg.structure.ReportOutputType;
 import io.jmix.reports.yarg.structure.ReportTemplate;
 import net.sf.jasperreports.engine.*;
@@ -32,6 +33,7 @@ import net.sf.jasperreports.engine.export.ooxml.JRXlsxExporter;
 import net.sf.jasperreports.engine.util.JRLoader;
 import net.sf.jasperreports.engine.xml.JRXmlLoader;
 import net.sf.jasperreports.export.*;
+import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -73,7 +75,7 @@ public class JasperFormatter extends AbstractFormatter {
 
     @SuppressWarnings("unchecked")
     protected void printReport(JasperReport report) throws JRException {
-        JRDataSource dataSource = new JRBandDataDataSource(rootBand);
+        JRDataSource dataSource = new JRBandDataDataSource(rootBand, this::formatFieldValue);
         Map<String, Object> params = new HashMap<>();
         params.put(CUBA_PARAM, new CubaJRFunction(dataSource));
 
@@ -82,6 +84,29 @@ public class JasperFormatter extends AbstractFormatter {
         Exporter exporter = createExporter();
         exporter.setExporterInput(new SimpleExporterInput(jasperPrint));
         exporter.exportReport();
+    }
+
+    /**
+     * Applies the value format of a band field to a report field declared as {@code Object} or {@code String}.
+     * A report field of any other type gets the raw value, so that the template can use it as that type. So does
+     * a field whose value format inlines content into other templates, such as an image passed to
+     * {@code REPORTING.bitmap()}.
+     */
+    @Nullable
+    protected Object formatFieldValue(BandData band, JRField field, @Nullable Object value) {
+        Class<?> valueClass = field.getValueClass();
+        if (valueClass != Object.class && valueClass != String.class) {
+            return value;
+        }
+
+        String fieldName = field.getName();
+        String fullParameterName = getFullParameterName(band, fieldName);
+        String formatString = getFormatString(fieldName, fullParameterName);
+        if (formatString == null || getContentInlinerForFormat(formatString) != null) {
+            return value;
+        }
+
+        return formatValue(value, fieldName, fullParameterName);
     }
 
     @SuppressWarnings("unchecked")

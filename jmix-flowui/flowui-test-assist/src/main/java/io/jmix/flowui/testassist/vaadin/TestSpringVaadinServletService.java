@@ -53,7 +53,7 @@ public class TestSpringVaadinServletService extends SpringVaadinServletService {
 
     @Override
     protected Executor createDefaultExecutor() {
-        // CAUTION: copied from com.vaadin.flow.spring.SpringVaadinServletService.createDefaultExecutor [last update Vaadin 25.1.0]
+        // CAUTION: copied from com.vaadin.flow.spring.SpringVaadinServletService.createDefaultExecutor [last update Vaadin 25.3.10]
         Set<String> candidates = Arrays
                 .stream(context.getBeanNamesForType(TaskExecutor.class))
                 .collect(Collectors.toCollection(HashSet::new));

@@ -33,7 +33,7 @@ public enum JmixFontIcon implements IconFactory<FontIcon> {
 
     /*
      * Vaadin icons
-     * CAUTION: copied from com.vaadin.flow.component.icon.VaadinIcon [last update Vaadin 25.3.5]
+     * CAUTION: copied from com.vaadin.flow.component.icon.VaadinIcon [last update Vaadin 25.3.10]
      */
     ABACUS,
     ABSOLUTE_POSITION,
@@ -705,7 +705,7 @@ public enum JmixFontIcon implements IconFactory<FontIcon> {
 
     /*
      * Lumo icons (missing in Vaadin icons)
-     * CAUTION: copied from com.vaadin.flow.theme.lumo.LumoIcon [last update Vaadin 25.3.5]
+     * CAUTION: copied from com.vaadin.flow.theme.lumo.LumoIcon [last update Vaadin 25.3.10]
      */
     PHOTO("jmix-font-icon-lumo"),
     REDO("jmix-font-icon-lumo"),

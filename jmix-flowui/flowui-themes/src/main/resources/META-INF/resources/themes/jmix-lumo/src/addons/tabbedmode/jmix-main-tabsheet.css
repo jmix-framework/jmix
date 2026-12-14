@@ -25,7 +25,7 @@
     --_lumo-vaadin-tabsheet-scroller-inject-modules: lumo_components_scroller;
 }
 
-/* CAUTION: copied from @vaadin/vaadin-lumo-styles/src/components/tabsheet.css [last update Vaadin 25.1.0] */
+/* CAUTION: copied from @vaadin/vaadin-lumo-styles/src/components/tabsheet.css [last update Vaadin 25.3.10] */
 @media lumo_components_jmix-main-tabsheet {
     :host {
         display: flex;

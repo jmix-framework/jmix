@@ -183,17 +183,18 @@ class UiAsyncTasksTest extends FlowuiTestSpecification {
         logger.setLevel(originalLevel)
     }
 
+    // The UI is kept in the field: UI.setCurrent() holds it weakly, so the GC may clear the current UI otherwise
     protected void setupSynchronousUi() {
-        def syncUi = new SynchronousUi()
-        syncUi.getInternals().setSession(vaadinSession)
-        UI.setCurrent(syncUi)
+        ui = new SynchronousUi()
+        ui.getInternals().setSession(vaadinSession)
+        UI.setCurrent(ui)
     }
 
     protected void setupDetachedUi() {
-        def detachedUi = new UI()
-        detachedUi.getInternals().setSession(vaadinSession)
-        detachedUi.getInternals().setSession(null)
-        UI.setCurrent(detachedUi)
+        ui = new UI()
+        ui.getInternals().setSession(vaadinSession)
+        ui.getInternals().setSession(null)
+        UI.setCurrent(ui)
     }
 
     protected static boolean waitForLogEvents(ListAppender<ILoggingEvent> appender) {

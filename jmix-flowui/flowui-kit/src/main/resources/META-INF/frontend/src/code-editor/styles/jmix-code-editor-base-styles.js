@@ -66,6 +66,38 @@ export const statesStyles = css`
         overflow: hidden;
     }
 
+    /* The canvas meets the suffix with a straight edge. */
+    :host([has-suffix]) .jmix-code-editor-canvas {
+        border-start-end-radius: 0;
+        border-end-end-radius: 0;
+    }
+
+    /*
+     * The suffix is placed in the top corner of the field, as in a text area. The inset is the
+     * padding of the slot, since the margin of a slotted component is overridden by its own styles.
+     */
+    slot[name='suffix'] {
+        display: flex;
+        align-items: flex-start;
+        padding: var(
+            --vaadin-input-field-padding,
+            var(--vaadin-padding-block-container) var(--vaadin-padding-inline-container)
+        );
+        /* The background of the Ace theme, passed by the component. */
+        background: var(--_jmix-code-editor-suffix-background);
+        border-start-end-radius: inherit;
+        border-end-end-radius: inherit;
+    }
+
+    :host(:not([has-suffix])) slot[name='suffix'] {
+        display: none;
+    }
+
+    /* The suffix background is dimmed as the canvas. */
+    :host([disabled]) slot[name='suffix'] {
+        background: color-mix(in srgb, var(--_jmix-code-editor-suffix-background) 50%, transparent);
+    }
+
     /*
      * The canvas covers the field with the background of the Ace theme, including the background a
      * theme paints for the disabled state, so the state is conveyed by dimming the canvas instead.

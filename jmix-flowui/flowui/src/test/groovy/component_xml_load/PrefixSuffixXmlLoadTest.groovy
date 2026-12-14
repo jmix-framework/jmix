@@ -57,6 +57,17 @@ class PrefixSuffixXmlLoadTest extends FlowuiTestSpecification {
         hasPrefixComponent << ["comboBox", "datePicker", "entityComboBox", "select", "timePicker"]
     }
 
+    def "Load #hasSuffixComponent suffix from XML"() {
+        when: "Open the PrefixSuffixView"
+        def prefixSuffixView = navigateToView(PrefixSuffixView)
+
+        then: "#hasSuffixComponent suffix component will be loaded"
+        checkSuffix(prefixSuffixView."${hasSuffixComponent}" as HasSuffix)
+
+        where:
+        hasSuffixComponent << ["codeEditor"]
+    }
+
     boolean checkPrefixAndSuffix(Component component) {
         return checkPrefix(component as HasPrefix) && checkSuffix(component as HasSuffix)
     }

@@ -71,6 +71,44 @@
         overflow: hidden;
     }
 
+    /* The canvas meets the suffix with a straight edge. */
+    :host([has-suffix]) .jmix-code-editor-canvas {
+        border-start-end-radius: 0;
+        border-end-end-radius: 0;
+    }
+
+    /*
+     * The suffix is placed in the top corner of the field, as in a text area. The inset is the
+     * padding of the slot, since the margin of a slotted component is overridden by its own styles.
+     */
+    slot[name='suffix'] {
+        display: flex;
+        align-items: flex-start;
+        padding: calc((var(--lumo-text-field-size) - 1em * var(--lumo-line-height-s)) / 2)
+                 calc(0.375em + var(--lumo-border-radius-l) / 4 - 1px);
+        /* The background of the Ace theme, passed by the component. */
+        background: var(--_jmix-code-editor-suffix-background);
+        border-start-end-radius: inherit;
+        border-end-end-radius: inherit;
+    }
+
+    :host(:not([has-suffix])) slot[name='suffix'] {
+        display: none;
+    }
+
+    /* Slotted icons look as in a text area. */
+    ::slotted(vaadin-icon[slot='suffix']) {
+        color: var(--vaadin-input-field-icon-color, var(--lumo-contrast-60pct));
+        width: var(--vaadin-input-field-icon-size, var(--lumo-icon-size-m));
+        height: var(--vaadin-input-field-icon-size, var(--lumo-icon-size-m));
+    }
+
+    /* Vaadin icons are based on a 16x16 grid, unlike Lumo icons with 24x24, so they look too big by default. */
+    ::slotted(vaadin-icon[slot='suffix'][icon^='vaadin:']) {
+        padding: 0.25em;
+        box-sizing: border-box !important;
+    }
+
     :host(:not([readonly])) [part='input-field']::after {
         display: none;
     }

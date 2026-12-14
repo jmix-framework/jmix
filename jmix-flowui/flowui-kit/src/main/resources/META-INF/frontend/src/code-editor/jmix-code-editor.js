@@ -21,6 +21,7 @@ import {ElementMixin} from '@vaadin/component-base/src/element-mixin.js';
 import {PolylitMixin} from '@vaadin/component-base/src/polylit-mixin.js';
 import {defineCustomElement} from '@vaadin/component-base/src/define.js';
 import {ResizeMixin} from '@vaadin/component-base/src/resize-mixin.js';
+import {SlotObserver} from '@vaadin/component-base/src/slot-observer.js';
 import {InputFieldMixin} from '@vaadin/field-base/src/input-field-mixin.js';
 import {TooltipController} from '@vaadin/component-base/src/tooltip-controller.js';
 import {html, LitElement} from 'lit';
@@ -76,6 +77,7 @@ class JmixCodeEditor extends ResizeMixin(InputFieldMixin(ThemableMixin(ElementMi
                      .disabled="${this.disabled}"
                      .invalid="${this.invalid}">
                     <div class="jmix-code-editor-canvas"></div>
+                    <slot name="suffix"></slot>
                 </div>
 
                 <div part="helper-text">
@@ -286,6 +288,13 @@ class JmixCodeEditor extends ResizeMixin(InputFieldMixin(ThemableMixin(ElementMi
 
         this._setFocusElement(this._editor.textInput.getElement());
 
+        this._suffixObserver = new SlotObserver(this.shadowRoot.querySelector('slot[name="suffix"]'), () => {
+            this.toggleAttribute('has-suffix', !!this.querySelector(':scope > [slot="suffix"]'));
+        }, {syncInitial: true});
+
+        this._editor.renderer.on('themeLoaded', () => this._updateSuffixBackground());
+        this._updateSuffixBackground();
+
         this.initSuggestionListeners();
         this.updateSuggestions();
         this.initSuggestionsPopup();
@@ -433,6 +442,17 @@ class JmixCodeEditor extends ResizeMixin(InputFieldMixin(ThemableMixin(ElementMi
         // 'theme' property: otherwise an implicitly applied theme is indistinguishable from a theme
         // set explicitly, and the latter gets silently overwritten.
         this._editor.setTheme("ace/theme/" + this._getApplicationEditorTheme());
+    }
+
+    /**
+     * Passes the background of the current Ace theme to the suffix, so that the suffix looks placed
+     * inside the editor whatever theme is applied.
+     *
+     * @private
+     */
+    _updateSuffixBackground() {
+        this.shadowRoot.querySelector('slot[name="suffix"]').style.setProperty(
+            '--_jmix-code-editor-suffix-background', getComputedStyle(this._editor.container).backgroundColor);
     }
 
     /**

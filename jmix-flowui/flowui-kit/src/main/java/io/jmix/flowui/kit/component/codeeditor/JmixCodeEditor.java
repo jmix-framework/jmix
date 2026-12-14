@@ -19,6 +19,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.vaadin.flow.component.*;
 import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
+import com.vaadin.flow.component.shared.HasSuffix;
 import com.vaadin.flow.component.shared.HasTooltip;
 import com.vaadin.flow.component.shared.HasValidationProperties;
 import com.vaadin.flow.data.binder.HasValidator;
@@ -51,7 +52,7 @@ import java.util.Optional;
 @JsModule("./src/code-editor/jmix-code-editor.js")
 public class JmixCodeEditor extends AbstractSinglePropertyField<JmixCodeEditor, String>
         implements CompositionNotifier, Focusable<JmixCodeEditor>, HasHelper,
-        HasLabel, HasTitle, HasSize, HasStyle, HasTooltip, HasValidationProperties,
+        HasLabel, HasTitle, HasSize, HasStyle, HasSuffix, HasTooltip, HasValidationProperties,
         HasValidator<String>, InputNotifier, KeyNotifier {
 
     private static final Logger log = LoggerFactory.getLogger(JmixCodeEditor.class);

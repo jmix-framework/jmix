@@ -159,5 +159,12 @@
                 <icon id="prefixIcon" icon="QUESTION_CIRCLE"/>
             </prefix>
         </timePicker>
+
+        <!-- HasSuffix-->
+        <codeEditor id="codeEditor">
+            <suffix>
+                <button id="suffixButton" icon="vaadin:pencil" text="Suffix Button"/>
+            </suffix>
+        </codeEditor>
     </layout>
 </view>

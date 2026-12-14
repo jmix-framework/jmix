@@ -18,6 +18,7 @@ package component_xml_load.screen;
 
 import com.vaadin.flow.component.applayout.DrawerToggle;
 import com.vaadin.flow.router.Route;
+import io.jmix.flowui.component.codeeditor.CodeEditor;
 import io.jmix.flowui.component.combobox.EntityComboBox;
 import io.jmix.flowui.component.combobox.JmixComboBox;
 import io.jmix.flowui.component.datepicker.TypedDatePicker;
@@ -78,4 +79,7 @@ public class PrefixSuffixView extends StandardView {
     public JmixSelect<?> select;
     @ViewComponent
     public TypedTimePicker<?> timePicker;
+
+    @ViewComponent
+    public CodeEditor codeEditor;
 }

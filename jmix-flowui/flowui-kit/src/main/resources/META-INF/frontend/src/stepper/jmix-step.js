@@ -174,7 +174,7 @@ class JmixStep extends ThemableMixin(DirMixin(PolylitMixin(LumoInjectionMixin(Li
 
     /**
      * A read-only step takes the focus only from the stepper, and only the current one; otherwise the tab stop of the
-     * header follows `tabbable`.
+     * header follows `tabbable`. An unavailable step takes no focus, not even from a click.
      * @private
      */
     __getTabIndex(current) {
@@ -182,7 +182,11 @@ class JmixStep extends ThemableMixin(DirMixin(PolylitMixin(LumoInjectionMixin(Li
             return current ? -1 : nothing;
         }
 
-        return this.tabbable && !this.disabled ? 0 : -1;
+        if (this.tabbable && !this.disabled) {
+            return 0;
+        }
+
+        return this.state === 'unavailable' ? nothing : -1;
     }
 
     /**

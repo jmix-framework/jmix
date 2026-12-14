@@ -198,6 +198,21 @@
         }
     }
 
+    /* The arrows are masks over a background, which forced colors would turn into Canvas */
+    @media (forced-colors: active) {
+        [part='back-button']::before,
+        [part='forward-button']::before {
+            background: CanvasText;
+        }
+    }
+
+    /* The header scrolls to a step at once */
+    @media (prefers-reduced-motion: reduce) {
+        [part='header'] {
+            animation: none;
+        }
+    }
+
     [part='content'] {
         display: flex;
         flex-direction: column;
@@ -254,6 +269,24 @@
         --_jmix-stepper-fade-direction: 90deg;
     }
 
+    /* A touch screen has no buttons: the steps fade out at the very ends only */
+    @media (pointer: coarse) {
+        [part='header'] {
+            --_jmix-stepper-scroll-clearance: var(--lumo-space-m);
+            --_jmix-stepper-fade-start: 0px;
+        }
+    }
+
+    /* The middle line of the indicators, with the Lumo space the steps are padded with */
+    .header-container {
+        --_jmix-stepper-indicator-center: calc(var(--lumo-space-xs) + var(--jmix-stepper-indicator-size, 1.75rem) / 2);
+    }
+
+    :host([theme~='small']) .header-container {
+        --_jmix-stepper-indicator-center: calc(var(--lumo-space-xs)
+                + var(--jmix-stepper-indicator-size, 1.375rem) / 2);
+    }
+
     :host([dir='rtl']) [part='header'] {
         --_jmix-stepper-fade-direction: -90deg;
     }
@@ -297,6 +330,13 @@
     [part='back-button']:hover,
     [part='forward-button']:hover {
         color: inherit;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        [part='back-button'],
+        [part='forward-button'] {
+            transition: none;
+        }
     }
 
     [part='back-button']::before,

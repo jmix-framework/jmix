@@ -18,12 +18,12 @@ package io.jmix.flowui.xml.layout.loader.container;
 
 import io.jmix.flowui.component.stepper.Stepper;
 import io.jmix.flowui.exception.GuiDevelopmentException;
+import io.jmix.flowui.icon.Icons;
 import io.jmix.flowui.kit.component.stepper.JmixStepper;
 import io.jmix.flowui.kit.component.stepper.StepperStep;
 import io.jmix.flowui.xml.layout.ComponentLoader;
 import io.jmix.flowui.xml.layout.loader.LayoutLoader;
 import io.jmix.flowui.xml.layout.support.ActionLoaderSupport;
-import io.jmix.flowui.xml.layout.support.IconLoaderSupport;
 import org.dom4j.Element;
 
 import java.util.List;
@@ -82,7 +82,7 @@ public class StepperLoader extends AbstractContainerLoader<Stepper> {
 
     public static class StepLoader extends AbstractContainerLoader<StepperStep> {
 
-        protected IconLoaderSupport iconLoaderSupport;
+        protected Icons icons;
 
         @Override
         protected StepperStep createComponent() {
@@ -121,17 +121,20 @@ public class StepperLoader extends AbstractContainerLoader<Stepper> {
             loaderSupport.loadResourceString(element, "description", context.getMessageGroup(),
                     resultComponent::setDescription);
 
-            getIconLoaderSupport().loadIcon(element, resultComponent::setIcon);
+            // An attribute only: the one child element of a step is its content, an <icon> component included
+            loaderSupport.loadString(element, "icon")
+                    .map(getIcons()::get)
+                    .ifPresent(resultComponent::setIcon);
             componentLoader().loadClassNames(resultComponent, element);
 
             loadSubComponents();
         }
 
-        protected IconLoaderSupport getIconLoaderSupport() {
-            if (iconLoaderSupport == null) {
-                iconLoaderSupport = applicationContext.getBean(IconLoaderSupport.class, context);
+        protected Icons getIcons() {
+            if (icons == null) {
+                icons = applicationContext.getBean(Icons.class);
             }
-            return iconLoaderSupport;
+            return icons;
         }
     }
 }

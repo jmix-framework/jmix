@@ -17,6 +17,7 @@
 package component_xml_load.screen;
 
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.Route;
 import io.jmix.flowui.component.stepper.Stepper;
@@ -40,7 +41,11 @@ public class StepperView extends StandardView {
     @ViewComponent
     public StepperStep emptyStep;
     @ViewComponent
+    public StepperStep iconContentStep;
+    @ViewComponent
     public VerticalLayout firstContent;
     @ViewComponent
     public Span hiddenContent;
+    @ViewComponent
+    public Icon iconContent;
 }

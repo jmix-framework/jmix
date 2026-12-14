@@ -342,6 +342,9 @@
         --_jmix-stepper-accent-contrast-color-default: var(--lumo-primary-contrast-color);
         --_jmix-stepper-completed-success-color-default: var(--lumo-success-color);
         --_connector-color: var(--jmix-stepper-connector-color, var(--lumo-contrast-20pct));
+        /* The Lumo spaces instead of the fixed Vaadin ones, so that the steps follow the Lumo density */
+        --vaadin-padding-xs: var(--lumo-space-xs);
+        --vaadin-gap-s: var(--lumo-space-s);
         font-family: var(--lumo-font-family);
         font-size: var(--lumo-font-size-m);
     }

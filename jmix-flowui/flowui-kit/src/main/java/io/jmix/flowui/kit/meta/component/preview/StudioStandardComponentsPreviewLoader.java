@@ -475,8 +475,9 @@ final class StudioStandardComponentsPreviewLoader implements StudioPreviewCompon
             // Tab is not HasLabel: its label is the element text
             case StudioXmlElements.TAB ->
                     loadLocalizedString(element, "label", environment, ((Tab) component)::setLabel);
-            case StudioXmlElements.STEPPER -> loadEnum(element, JmixStepper.Orientation.class, "orientation",
-                    ((JmixStepper) component)::setOrientation);
+            // An orientation being typed is no orientation yet: the preview keeps the default
+            case StudioXmlElements.STEPPER -> loadString(element, "orientation").ifPresent(orientation ->
+                    parse(orientation, JmixStepper.Orientation::valueOf, ((JmixStepper) component)::setOrientation));
             case StudioXmlElements.STEP -> loadStepAttributes((StepperStep) component, element, environment);
             case StudioXmlElements.DETAILS, StudioXmlElements.ACCORDION_PANEL ->
                     loadDetailsAttributes((Details) component, element, environment);

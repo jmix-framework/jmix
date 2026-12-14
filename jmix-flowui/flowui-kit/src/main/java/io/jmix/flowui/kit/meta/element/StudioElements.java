@@ -447,6 +447,12 @@ interface StudioElements {
             icon = "io/jmix/flowui/kit/meta/icon/element/step.svg",
             documentationLink = "%VERSION%/flow-ui/vc/layouts/stepper.html#step",
             visible = true,
+            availableChildren = @StudioAvailableChildrenInfo(
+                    availableClasses = @StudioAvailableChildrenInfo.ClassInfo(
+                            qualifiedName = StudioAvailableChildrenInfo.FLOW_COMPONENT_FQN,
+                            maxCount = 1
+                    )
+            ),
             propertyGroups = StudioPropertyGroups.StepComponent.class)
     StepperStep step();
 

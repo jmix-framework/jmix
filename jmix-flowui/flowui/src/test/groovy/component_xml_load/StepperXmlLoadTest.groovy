@@ -47,7 +47,7 @@ class StepperXmlLoadTest extends FlowuiTestSpecification {
             classNames.containsAll(["cssClassName1", "cssClassName2"])
             width == "30em"
             height == "20em"
-            steps == [view.firstStep, view.hiddenStep, view.emptyStep]
+            steps == [view.firstStep, view.hiddenStep, view.emptyStep, view.iconContentStep]
             selectedStep.is(view.firstStep)
         }
 
@@ -64,6 +64,10 @@ class StepperXmlLoadTest extends FlowuiTestSpecification {
         view.hiddenStep.content.is(view.hiddenContent)
         view.hiddenContent.text == "Hidden"
         view.emptyStep.content == null
+
+        and: "A child <icon> is the step's content, not its icon"
+        view.iconContentStep.content.is(view.iconContent)
+        view.iconContentStep.icon == null
     }
 
     def "A step with more than one child component fails to load: #viewClass.simpleName"() {

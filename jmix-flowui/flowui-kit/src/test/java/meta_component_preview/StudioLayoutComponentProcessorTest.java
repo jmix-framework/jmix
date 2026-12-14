@@ -226,6 +226,25 @@ class StudioLayoutComponentProcessorTest {
     }
 
     @Test
+    void testStepContentMovedToAnotherStepBeforeItIsRemovedStaysThere() {
+        JmixStepper stepper = new JmixStepper();
+        StepperStep first = new StepperStep();
+        StepperStep second = new StepperStep();
+        Div content = new Div();
+        processor.addChild(stepper, first, -1);
+        processor.addChild(stepper, second, -1);
+        processor.addChild(first, content, -1);
+
+        // Studio adds the component to its new parent first and then removes it from the old one
+        assertTrue(processor.addChild(second, content, -1));
+        processor.removeChild(first, content);
+
+        assertNull(first.getContent());
+        assertSame(content, second.getContent());
+        assertSame(stepper, content.getParent().orElse(null));
+    }
+
+    @Test
     void testStepperSelectsTheFirstStepOnInsertionAndMovesAStepAddedAgain() {
         JmixStepper stepper = new JmixStepper();
         StepperStep first = new StepperStep();

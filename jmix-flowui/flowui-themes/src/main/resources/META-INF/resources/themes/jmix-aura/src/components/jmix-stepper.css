@@ -81,6 +81,13 @@ jmix-stepper::part(forward-button) {
     inset-inline-end: 5px;
 }
 
+@media (prefers-reduced-motion: reduce) {
+    jmix-stepper::part(back-button),
+    jmix-stepper::part(forward-button) {
+        transition: none;
+    }
+}
+
 /* A touch screen has no buttons: the steps fade out at the very ends, as in Aura tabs */
 @media (pointer: coarse) {
     jmix-stepper::part(header) {

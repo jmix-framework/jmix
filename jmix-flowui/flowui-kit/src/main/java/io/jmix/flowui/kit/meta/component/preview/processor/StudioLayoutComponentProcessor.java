@@ -116,6 +116,9 @@ public class StudioLayoutComponentProcessor implements StudioPreviewChildProcess
         }
 
         if (parent instanceof StepperStep step) {
+            // Studio may give a component to another step before it removes it from the first one: the first step
+            // gives it up now, so that removing it there later takes nothing away from this step.
+            releaseStepContent(child, step);
             step.setContent(child);
             return true;
         }
@@ -207,5 +210,15 @@ public class StudioLayoutComponentProcessor implements StudioPreviewChildProcess
             return true;
         }
         return false;
+    }
+
+    private void releaseStepContent(Component content, StepperStep newStep) {
+        // The content of a step is a child of its stepper, next to the steps
+        content.getParent()
+                .filter(JmixStepper.class::isInstance)
+                .map(JmixStepper.class::cast)
+                .ifPresent(stepper -> stepper.getSteps().stream()
+                        .filter(other -> other != newStep && other.getContent() == content)
+                        .forEach(other -> other.setContent(null)));
     }
 }

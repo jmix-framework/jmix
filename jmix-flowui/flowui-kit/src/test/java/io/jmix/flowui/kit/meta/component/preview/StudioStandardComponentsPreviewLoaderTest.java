@@ -107,6 +107,16 @@ class StudioStandardComponentsPreviewLoaderTest {
     }
 
     @Test
+    void testStepperWithAnOrientationBeingTypedKeepsTheDefault() {
+        BaseElement stepper = element("stepper", VIEW_NS);
+        stepper.addAttribute("orientation", "VERT");
+
+        JmixStepper component = (JmixStepper) loader.load(stepper, element("view"));
+
+        assertEquals(JmixStepper.Orientation.HORIZONTAL, component.getOrientation());
+    }
+
+    @Test
     void testFragmentContentStepperGetsItsStepsAndTheirContent() {
         String descriptor = """
                 <fragment xmlns="http://jmix.io/schema/flowui/fragment">

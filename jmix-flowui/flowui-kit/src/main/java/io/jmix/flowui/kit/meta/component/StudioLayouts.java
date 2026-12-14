@@ -200,8 +200,7 @@ interface StudioLayouts {
                                     qualifiedName = "vbox",
                                     path = "sidePanelBox",
                                     attributeInitializers = {
-                                            @AttributeInitializer(qualifiedName = "id",
-                                                    attributeValue = "sidePanelBox"),
+                                            @AttributeInitializer(qualifiedName = "id", attributeValue = "sidePanelBox"),
                                             @AttributeInitializer(qualifiedName = "width", attributeValue = "100%"),
                                             @AttributeInitializer(qualifiedName = "height", attributeValue = "100%")
                                     }

@@ -60,7 +60,8 @@ import './jmix-step.js';
  * When another step becomes current, a screen reader learns it: a focused step header is read as it is; when the
  * change hides the focused element — the Next button hides on the last step — the current step gets the focus;
  * otherwise the component announces `announcementTemplate`, set by the server, with `{number}`, `{count}` and
- * `{label}` filled in. A change made while nothing has the focus leaves the focus where it is.
+ * `{label}` filled in, or `unlabeledAnnouncementTemplate` for a step without a label and a description. A change
+ * made while nothing has the focus leaves the focus where it is.
  *
  * The steps of a disabled stepper, which Flow marks with the `disabled` attribute, ignore clicks and keys.
  *
@@ -102,6 +103,9 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
             announcementTemplate: {
                 type: String
             },
+            unlabeledAnnouncementTemplate: {
+                type: String
+            },
             accessibleName: {
                 type: String
             },
@@ -129,6 +133,7 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
         this.__stepObserver = new MutationObserver((records) => this.__onStepMutations(records));
         this.__contentObserver = new ResizeObserver(() => this.__updateContentTabStop());
         this.__onDocumentFocusOut = this.__onDocumentFocusOut.bind(this);
+        this.__onDocumentFocusIn = this.__onDocumentFocusIn.bind(this);
         this.addEventListener('jmix-step-text-changed', (event) => {
             // A step of a nested stepper is not one of this header's steps
             if (event.target.parentElement === this) {
@@ -201,6 +206,8 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
         this.__contentObserver.disconnect();
         this.__stopScrollRepeat();
         document.removeEventListener('focusout', this.__onDocumentFocusOut, true);
+        document.removeEventListener('focusin', this.__onDocumentFocusIn, true);
+        this.__lastFocus = undefined;
         this.__focusLoss = undefined;
     }
 
@@ -216,6 +223,7 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
         this.__observeSteps();
         this.__observeContent();
         document.addEventListener('focusout', this.__onDocumentFocusOut, true);
+        document.addEventListener('focusin', this.__onDocumentFocusIn, true);
     }
 
     /** @private */
@@ -331,12 +339,15 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
 
         if (records.some((record) => record.attributeName === 'state')) {
             this.__updateTabStops();
+            // Taken right after the update that changed the step, which may have hidden the focused element: not every
+            // browser fires focusout then
+            const focusStranded = this.__isFocusStranded();
             requestAnimationFrame(() => {
                 // The current step keeps its label in a collapsed row, so the row may get longer or shorter
                 this.__updateEndSpace();
                 this.__scrollCurrentStepIntoView();
                 this.__updateOverflow();
-                this.__onCurrentStepChange();
+                this.__onCurrentStepChange(focusStranded);
             });
         }
     }
@@ -346,8 +357,8 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
      * change.
      * @private
      */
-    __onCurrentStepChange() {
-        const focusLost = !!this.__focusLoss;
+    __onCurrentStepChange(focusStranded) {
+        const focusLost = !!this.__focusLoss || focusStranded;
         this.__focusLoss = undefined;
 
         const current = this.__getSteps().find((step) => !step.hidden && step.state === 'current');
@@ -378,6 +389,11 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
      * @private
      */
     __onDocumentFocusOut(event) {
+        if (!event.relatedTarget && this.__canHoldFocus(event.target)) {
+            // The user moved the focus to nothing: a later step change leaves it there
+            this.__lastFocus = undefined;
+        }
+
         if (event.relatedTarget || this.__canHoldFocus(event.target)) {
             return;
         }
@@ -389,6 +405,33 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
                 this.__focusLoss = undefined;
             }
         }));
+    }
+
+    /**
+     * Remembers the element that took the focus, for a browser that later moves the focus from it to the body
+     * without a focusout event, when the page hides it.
+     * @private
+     */
+    __onDocumentFocusIn(event) {
+        this.__lastFocus = new WeakRef(event.composedPath()[0] || event.target);
+    }
+
+    /**
+     * Whether the focused element can no longer hold the focus, because the page hid, disabled or removed it: the
+     * focused element itself, or the one that had the focus before the browser moved it to the body.
+     * @private
+     */
+    __isFocusStranded() {
+        let active = document.activeElement;
+        while (active && active.shadowRoot && active.shadowRoot.activeElement) {
+            active = active.shadowRoot.activeElement;
+        }
+        if (active && active !== document.body) {
+            return !this.__canHoldFocus(active);
+        }
+
+        const last = this.__lastFocus && this.__lastFocus.deref();
+        return !!last && !this.__canHoldFocus(last);
     }
 
     /** @private */
@@ -404,9 +447,10 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
 
         const label = step.label || step.description || '';
         const values = {number: step.number, count: this.__getSteps().filter((s) => !s.hidden).length, label};
-        const template = label
-            ? this.announcementTemplate
-            : this.announcementTemplate.replace(/[\s:,–-]*\{label\}/, '');
+        // A template of its own for a step without a label: cutting {label} out of a sentence depends on the language
+        const template = !label && this.unlabeledAnnouncementTemplate
+            ? this.unlabeledAnnouncementTemplate
+            : this.announcementTemplate;
         // One pass with a function: the label goes in as it is, its $ patterns and braces are not replaced
         announce(template.replace(/\{(number|count|label)\}/g, (placeholder, name) => values[name]));
     }
@@ -433,6 +477,8 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
     __onFocusIn(event) {
         const step = this.__findStep(event);
         if (step) {
+            // A step the user clicked becomes the tab stop, as one the arrow keys moved the focus to
+            this.__updateTabStops();
             // After the browser's own scrolling to the focus
             requestAnimationFrame(() => this.__scrollStepIntoView(step));
         }
@@ -462,13 +508,13 @@ class JmixStepper extends ElementMixin(ThemableMixin(PolylitMixin(LumoInjectionM
         });
     }
 
-    /** @private */
+    /**
+     * A column of steps does not collapse, but whether it scrolls changes with its steps too: the header of a stepper
+     * with a fixed height keeps its size then, so no resize brings the scroll state up to date.
+     * @private
+     */
     async __checkCollapsed() {
-        if (this.orientation !== 'horizontal') {
-            return;
-        }
-
-        if (this._collapsed) {
+        if (this.orientation === 'horizontal' && this._collapsed) {
             // Expand to measure the row the steps need now; the result is applied before the next paint
             this._collapsed = false;
             await this.updateComplete;

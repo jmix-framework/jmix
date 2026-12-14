@@ -33,6 +33,9 @@
                 <span id="hiddenContent" text="Hidden"/>
             </step>
             <step id="emptyStep" label="Empty"/>
+            <step id="iconContentStep" label="Icon content">
+                <icon id="iconContent" icon="USER"/>
+            </step>
         </stepper>
     </layout>
 </view>

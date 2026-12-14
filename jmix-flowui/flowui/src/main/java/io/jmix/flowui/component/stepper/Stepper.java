@@ -85,8 +85,11 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
     }
 
     protected void initComponentMessages() {
-        // The client announces the new current step with it, filling in {number}, {count} and {label}.
+        // The client announces the new current step with them, filling in {number}, {count} and {label}; a step
+        // without a label and a description gets the second one.
         getElement().setProperty("announcementTemplate", messages.getMessage("stepper.step.announcement"));
+        getElement().setProperty("unlabeledAnnouncementTemplate",
+                messages.getMessage("stepper.step.announcementWithoutLabel"));
     }
 
     /**
@@ -150,9 +153,11 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
      * step and stops at the first step that fails its check.
      *
      * @param step a visible step of this stepper
+     * @return the result of the operation: success once the step is selected, failure when a check refused or a
+     * listener moved the selection elsewhere, and an unknown result while a listener keeps a completion prevented
      * @throws IllegalArgumentException if the step is not added to this stepper or is hidden
      */
-    public void setSelectedStep(StepperStep step) {
+    public OperationResult setSelectedStep(StepperStep step) {
         Preconditions.checkNotNullArgument(step);
         if (!steps.contains(step)) {
             throw new IllegalArgumentException("The step is not added to this stepper");
@@ -164,15 +169,16 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
 
         StepperStep current = getSelectedStep();
         if (current == step) {
-            return;
+            return OperationResult.success();
         }
 
         // Without a selected step there is nothing to complete.
         if (current == null || steps.indexOf(step) < steps.indexOf(current)) {
             setSelectedStepInternal(step, false);
-        } else {
-            moveForwardTo(step, false, OperationResult::success);
+            return OperationResult.success();
         }
+
+        return moveForwardTo(step, false, OperationResult::success);
     }
 
     /**
@@ -626,9 +632,18 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
          * meanwhile, even if the user came back to this one, or the stepper was reset, nothing changes and the
          * operation fails. Does nothing if the completion was prevented with a
          * result, if errors were added, or if the event was already resumed. Call it after the listener has
-         * returned, for example from a dialog.
+         * returned, for example from a dialog; called by a listener before it returns, it takes the prevention back,
+         * and the step is completed once the listeners have returned, as if it had not been prevented.
          */
         public void resume() {
+            if (!postponed) {
+                // The operation has not returned its result yet: resolving it now would lose the outcome
+                if (stepCompleteResult instanceof UnknownOperationResult && errors.isEmpty()) {
+                    stepCompleteResult = null;
+                }
+                return;
+            }
+
             if (stepCompleteResult instanceof UnknownOperationResult unknownResult && !resumed && errors.isEmpty()) {
                 resumed = true;
                 unknownResult.resume(resumeAction.get());
@@ -638,11 +653,20 @@ public class Stepper extends JmixStepper implements ComponentContainer, HasSubPa
         /**
          * Ends the prevented operation with the given result. The user stays on the step. Does nothing if the
          * completion was prevented with a result, if errors were added, or if the event was already resumed.
+         * Called by a listener before it returns, it ends the operation with the result once the listeners have
+         * returned, as {@link #preventStepComplete(OperationResult)} does.
          *
          * @param result the result of the operation, for example {@link OperationResult#fail()}
          */
         public void resume(OperationResult result) {
             Preconditions.checkNotNullArgument(result);
+            if (!postponed) {
+                if (stepCompleteResult instanceof UnknownOperationResult && errors.isEmpty()) {
+                    stepCompleteResult = result;
+                }
+                return;
+            }
+
             if (stepCompleteResult instanceof UnknownOperationResult unknownResult && !resumed && errors.isEmpty()) {
                 resumed = true;
                 unknownResult.resume(result);

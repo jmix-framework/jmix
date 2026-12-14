@@ -196,6 +196,21 @@ export const stepperStyles = css`
         }
     }
 
+    /* The arrows are masks over a background, which forced colors would turn into Canvas */
+    @media (forced-colors: active) {
+        [part='back-button']::before,
+        [part='forward-button']::before {
+            background: CanvasText;
+        }
+    }
+
+    /* The header scrolls to a step at once */
+    @media (prefers-reduced-motion: reduce) {
+        [part='header'] {
+            animation: none;
+        }
+    }
+
     [part='content'] {
         display: flex;
         flex-direction: column;

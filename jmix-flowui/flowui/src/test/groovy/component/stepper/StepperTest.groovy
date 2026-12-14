@@ -309,6 +309,49 @@ class StepperTest extends FlowuiTestSpecification {
         outcome == ["fail"]
     }
 
+    def "Resuming before the listener returns gives Next its result: #resumption"() {
+        given: "A listener prevents the completion and resumes at once; a later one notes the selected step"
+        view.nameField.value = "Alice"
+        view.wizard.addBeforeStepCompleteListener {
+            it.preventStepComplete()
+            resumption == "resume()" ? it.resume() : it.resume(OperationResult.fail())
+        }
+        String selectedForLaterListener = null
+        view.wizard.addBeforeStepCompleteListener { selectedForLaterListener = id(view.wizard.selectedStep) }
+
+        when:
+        def result = view.wizard.next()
+
+        then: "Next returns the outcome, and the step changes, if at all, after every listener has run"
+        result.status == status
+        id(view.wizard.selectedStep) == selected
+        selectedForLaterListener == "accountStep"
+
+        where:
+        resumption     || status                         | selected
+        "resume()"     || OperationResult.Status.SUCCESS | "addressStep"
+        "resume(fail)" || OperationResult.Status.FAIL    | "accountStep"
+    }
+
+    def "setSelectedStep returns the result of the move"() {
+        when: "Forward past a step whose field is invalid"
+        def refused = view.wizard.setSelectedStep(view.addressStep)
+
+        then:
+        refused.status == OperationResult.Status.FAIL
+        view.wizard.selectedStep.is(view.accountStep)
+
+        when: "Forward once the field is valid, then back"
+        view.nameField.value = "Alice"
+        def forward = view.wizard.setSelectedStep(view.addressStep)
+        def backward = view.wizard.setSelectedStep(view.accountStep)
+
+        then:
+        forward.status == OperationResult.Status.SUCCESS
+        backward.status == OperationResult.Status.SUCCESS
+        view.wizard.selectedStep.is(view.accountStep)
+    }
+
     def "Finish on an earlier step runs the series of Next and stops at the first failing step"() {
         given: "The name is filled, the city is required and empty"
         view.nameField.value = "Alice"
@@ -653,9 +696,10 @@ class StepperTest extends FlowuiTestSpecification {
         view.addressStep.element.getProperty("stateText", "") == ""
     }
 
-    def "The client gets the text that announces the new current step"() {
+    def "The client gets the texts that announce the new current step"() {
         expect:
         view.wizard.element.getProperty("announcementTemplate") == "Step {number} of {count}: {label}"
+        view.wizard.element.getProperty("unlabeledAnnouncementTemplate") == "Step {number} of {count}"
     }
 
     void postponeCompletionOf(StepperStep step) {

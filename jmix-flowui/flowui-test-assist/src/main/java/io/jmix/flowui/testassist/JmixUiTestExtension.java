@@ -34,6 +34,7 @@ import io.jmix.core.security.SystemAuthenticator;
 import io.jmix.flowui.UiProperties;
 import io.jmix.flowui.backgroundtask.BackgroundTaskManager;
 import io.jmix.flowui.sys.ViewControllersConfiguration;
+import io.jmix.flowui.sys.ViewControllersConfigurationSorter;
 import io.jmix.flowui.sys.event.UiEventsManager;
 import io.jmix.flowui.testassist.dialog.OpenedDialogs;
 import io.jmix.flowui.testassist.notification.OpenedNotifications;
@@ -323,6 +324,10 @@ public class JmixUiTestExtension implements TestInstancePostProcessor, BeforeEac
 
         result.add(createViewControllersConfiguration(applicationContext,
                 List.of(Objects.requireNonNull(initialView).getPackageName())));
+
+        // Sort in the Jmix module order, as ViewRegistry does on startup, so that views overridden
+        // in add-ons or the application replace the original ones.
+        result = applicationContext.getBean(ViewControllersConfigurationSorter.class).sort(result);
 
         setViewControllersConfigurations(context, result);
 

@@ -23,6 +23,8 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.ApplicationContext
 import test_support.SecuritySpecification
 import test_support.annotated_role_builder.TestPredicateRoleLevelPolicyRole
+import test_support.annotated_role_builder.TestSelfReferencingPredicateRole
+import test_support.entity.TestOrder
 
 class RoleSerializationTest extends SecuritySpecification {
 
@@ -61,5 +63,21 @@ class RoleSerializationTest extends SecuritySpecification {
             ois.close();
             bis.close();
         })
+    }
+
+    def "a role whose predicate calls another method of the role survives Java serialization"() {
+        given:
+        RowLevelRole role = annotatedRoleBuilder.createRowLevelRole(TestSelfReferencingPredicateRole.class.getCanonicalName())
+
+        when:
+        def bos = new ByteArrayOutputStream()
+        new ObjectOutputStream(bos).withCloseable { it.writeObject(role) }
+        RowLevelRole deserialized = new ObjectInputStream(new ByteArrayInputStream(bos.toByteArray()))
+                .withCloseable { it.readObject() as RowLevelRole }
+        def biPredicate = deserialized.rowLevelPolicies[0].biPredicate
+
+        then:
+        biPredicate.test(new TestOrder(number: 'a1'), applicationContext)
+        !biPredicate.test(new TestOrder(number: 'b1'), applicationContext)
     }
 }

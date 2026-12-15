@@ -388,14 +388,14 @@ class DataContextChangeTrackerTest extends DataContextSpec {
         dataManager.remove(line, order, customer)
     }
 
-    def "reverted change leaves the entity clean when a non-meta getter depends on the attribute"() {
+    def "reverted change leaves the entity clean when read-only getters depend on the attribute (#5914, #6018)"() {
         given:
         DataContext context = factory.createDataContext()
         Department department = context.merge(makeSaved(newDepartment('d1')))
         def events = []
         context.addChangeListener { events << it.entity }
 
-        when: "an attribute that a non-meta getter depends on is changed and set back to its original value"
+        when: "an attribute that read-only getters depend on is changed and set back to its original value"
         department.setName('d2')
         department.setName('d1')
 
@@ -406,7 +406,7 @@ class DataContextChangeTrackerTest extends DataContextSpec {
         events == [department, department]
     }
 
-    def "reverted embedded change leaves the entity clean when a non-meta getter depends on the attribute"() {
+    def "reverted embedded change leaves the entity clean when read-only getters depend on the attribute (#5914, #6018)"() {
         given:
         Owner owner = dataManager.create(Owner)
         owner.address = dataManager.create(test_support.entity.petclinic.Address)
@@ -414,7 +414,7 @@ class DataContextChangeTrackerTest extends DataContextSpec {
         DataContext context = factory.createDataContext()
         Owner managed = context.merge(makeSaved(owner))
 
-        when: "an embedded attribute that a non-meta getter depends on is changed and set back to its original value"
+        when: "an embedded attribute that read-only getters depend on is changed and set back to its original value"
         managed.address.setLine1('l2')
         managed.address.setLine1('l1')
 
@@ -424,7 +424,7 @@ class DataContextChangeTrackerTest extends DataContextSpec {
         !context.hasChanges()
     }
 
-    def "merge of a changed attribute leaves the entity clean when a non-meta getter depends on the attribute"() {
+    def "merge of a changed attribute leaves the entity clean when read-only getters depend on the attribute (#5914, #6018)"() {
         given:
         DataContext context = factory.createDataContext()
         Department department = makeSaved(newDepartment('d1'))

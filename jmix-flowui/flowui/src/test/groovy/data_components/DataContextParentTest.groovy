@@ -438,7 +438,7 @@ class DataContextParentTest extends DataContextSpec {
     }
 
 
-    def "child saves a scalar change into parent when a non-meta getter depends on the attribute"() {
+    def "child saves a scalar change into parent when read-only getters depend on the attribute (#5914, #6018)"() {
         DataContext parentContext = factory.createDataContext()
         Department parentDepartment = parentContext.merge(makeSaved(newDepartment('d1')))
 
@@ -446,10 +446,10 @@ class DataContextParentTest extends DataContextSpec {
         childContext.setParent(parentContext)
         Department childDepartment = childContext.merge(parentDepartment)
 
-        when: "an attribute that a non-meta getter depends on is changed through its setter"
+        when: "an attribute that read-only getters depend on is changed through its setter"
         childDepartment.setName('d2')
 
-        then: "the name of the getter is not a modified attribute"
+        then: "the names of the getters are not modified attributes"
         childContext.getModifiedAttributes(childDepartment) == ['name'] as Set
 
         when: "the child context is saved into the parent one"
@@ -487,7 +487,7 @@ class DataContextParentTest extends DataContextSpec {
     }
 
 
-    def "child saves an embedded change into parent when a non-meta getter depends on the attribute"() {
+    def "child saves an embedded change into parent when read-only getters depend on the attribute (#5914, #6018)"() {
         Owner owner = dataManager.create(Owner)
         owner.address = dataManager.create(Address)
         owner.address.line1 = 'l1'
@@ -499,10 +499,10 @@ class DataContextParentTest extends DataContextSpec {
         childContext.setParent(parentContext)
         Owner childOwner = childContext.merge(parentOwner)
 
-        when: "an embedded attribute that a non-meta getter depends on is changed through its setter"
+        when: "an embedded attribute that read-only getters depend on is changed through its setter"
         childOwner.address.setLine1('l2')
 
-        then: "the name of the getter is not a modified attribute"
+        then: "the names of the getters are not modified attributes"
         childContext.getModifiedAttributes(childOwner) == ['address.line1'] as Set
 
         when: "the child context is saved into the parent one"
@@ -513,7 +513,7 @@ class DataContextParentTest extends DataContextSpec {
         parentContext.getModifiedAttributes(parentOwner) == ['address.line1'] as Set
     }
 
-    def "child saves nothing into parent after a reverted change when a non-meta getter depends on the attribute"() {
+    def "child saves nothing into parent after a reverted change when read-only getters depend on the attribute (#5914, #6018)"() {
         DataContext parentContext = factory.createDataContext()
         Department parentDepartment = parentContext.merge(makeSaved(newDepartment('d1')))
 
@@ -521,7 +521,7 @@ class DataContextParentTest extends DataContextSpec {
         childContext.setParent(parentContext)
         Department childDepartment = childContext.merge(parentDepartment)
 
-        when: "an attribute that a non-meta getter depends on is changed and set back to its original value"
+        when: "an attribute that read-only getters depend on is changed and set back to its original value"
         childDepartment.setName('d2')
         childDepartment.setName('d1')
 

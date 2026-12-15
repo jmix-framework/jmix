@@ -18,6 +18,7 @@ package test_support.entity.petclinic;
 
 import io.jmix.core.metamodel.annotation.DependsOnProperties;
 import io.jmix.core.metamodel.annotation.JmixEntity;
+import io.jmix.core.metamodel.annotation.JmixProperty;
 
 import jakarta.persistence.*;
 
@@ -88,5 +89,12 @@ public class Address {
     @DependsOnProperties("line1")
     public String getLine1OrEmpty() {
         return line1 == null ? "" : line1;
+    }
+
+    // A calculated meta-property, see jmix-framework/jmix#6018.
+    @JmixProperty
+    @DependsOnProperties("line1")
+    public String getLine1Upper() {
+        return line1 == null ? null : line1.toUpperCase();
     }
 }

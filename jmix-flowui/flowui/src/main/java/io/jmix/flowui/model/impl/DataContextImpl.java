@@ -1828,8 +1828,10 @@ public class DataContextImpl implements DataContextInternal {
 
             MetaClass metaClass = metadata.getClass(e.getItem());
             MetaProperty changedProperty = metaClass.findProperty(e.getProperty());
-            if (changedProperty == null && !isResolvedProperty(metaClass, e.getProperty())) {
-                // Not an attribute (e.g. a @DependsOnProperties getter): the attribute's own event is enough.
+            if (changedProperty != null ? changedProperty.isReadOnly() : !isResolvedProperty(metaClass, e.getProperty())) {
+                // Not an attribute that can be set: a read-only getter with @DependsOnProperties, whether a
+                // meta-property or not, is notified after the attribute it depends on, with no previous value.
+                // The attribute's own event is enough.
                 return;
             }
 
@@ -1877,8 +1879,8 @@ public class DataContextImpl implements DataContextInternal {
             }
 
             MetaProperty changedProperty = metadata.getClass(e.getItem()).findProperty(e.getProperty());
-            if (changedProperty == null) {
-                // Not an attribute, see PropertyChangeListener.
+            if (changedProperty == null || changedProperty.isReadOnly()) {
+                // Not an attribute that can be set, see PropertyChangeListener.
                 return;
             }
 

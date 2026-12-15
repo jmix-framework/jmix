@@ -20,6 +20,7 @@ import io.jmix.core.entity.annotation.JmixGeneratedValue;
 import io.jmix.core.metamodel.annotation.DependsOnProperties;
 import io.jmix.core.metamodel.annotation.InstanceName;
 import io.jmix.core.metamodel.annotation.JmixEntity;
+import io.jmix.core.metamodel.annotation.JmixProperty;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -83,5 +84,12 @@ public class Department {
     @DependsOnProperties("employees")
     public List<Employee> getEmployeesSafely() {
         return employees == null ? new ArrayList<>() : employees;
+    }
+
+    // A calculated meta-property, see jmix-framework/jmix#6018.
+    @JmixProperty
+    @DependsOnProperties("name")
+    public String getNameUpper() {
+        return name == null ? null : name.toUpperCase();
     }
 }

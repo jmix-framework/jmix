@@ -14,6 +14,9 @@ import io.jmix.flowui.model.DataContext
 import io.jmix.flowui.model.MergeOptions
 import org.springframework.beans.factory.annotation.Autowired
 import spock.lang.IgnoreIf
+import test_support.entity.placeholder.PlaceholderHolder
+import test_support.entity.placeholder.PlaceholderItem
+import test_support.entity.placeholder.PlaceholderRoot
 import test_support.entity.sales.Address
 import test_support.entity.sales.Customer
 import test_support.entity.sales.Order
@@ -1226,5 +1229,61 @@ class DataContextMergePolicyTest extends DataContextSpec {
 
         cleanup:
         dataManager.remove(customer)
+    }
+
+    def "an element added to a nested #property placeholder collection is saved (#6007)"() {
+        given: "a root whose holder keeps its to-many attribute in a NotInstantiatedList/Set initializer"
+        PlaceholderItem item = dataManager.save(metadata.create(PlaceholderItem).tap { name = 'i1' })
+        PlaceholderHolder holder = dataManager.save(metadata.create(PlaceholderHolder).tap { name = 'h1' })
+        PlaceholderRoot root = dataManager.save(metadata.create(PlaceholderRoot).tap { name = 'r1'; it.holder = holder })
+
+        and: "a detail view with nested containers, as in the ticket"
+        DataContext context = factory.createDataContext()
+        def rootDc = factory.createInstanceContainer(PlaceholderRoot)
+        def holderDc = factory.createInstanceContainer(PlaceholderHolder, rootDc, 'holder')
+        def itemsDc = factory.createCollectionContainer(PlaceholderItem, holderDc, property)
+        rootDc.setItem(context.merge(dataManager.load(Id.of(root))
+                .fetchPlan { it.addAll('name', 'holder.name', "holder.${property}.name") }.one()))
+
+        when: "the list_add action merges the selected item and adds it to the container"
+        itemsDc.getMutableItems().add(context.merge(dataManager.load(Id.of(item)).one()))
+
+        then:
+        context.isModified(holderDc.item)
+
+        when:
+        context.save()
+
+        then:
+        dataManager.load(Id.of(holder)).fetchPlan { it.add("${property}.name") }.one()
+                ."${property}"*.id == [item.id]
+
+        where:
+        property << ['items', 'itemSet']
+    }
+
+    @IgnoreIf({Boolean.valueOf(System.getenv("JMIX_ECLIPSELINK_DISABLELAZYLOADING"))})
+    def "a nested #property placeholder collection not fetched in the source still loads lazily (#6007)"() {
+        given: "a holder with a stored element"
+        PlaceholderItem item = dataManager.save(metadata.create(PlaceholderItem).tap { name = 'i1' })
+        PlaceholderHolder holder = metadata.create(PlaceholderHolder).tap { name = 'h1' }
+        holder."${property}" = property == 'items' ? [item] : [item] as Set
+        holder = dataManager.save(holder)
+        PlaceholderRoot root = dataManager.save(metadata.create(PlaceholderRoot).tap { name = 'r1'; it.holder = holder })
+
+        when: "the root is merged with a holder whose collection is not fetched"
+        DataContext context = factory.createDataContext()
+        PlaceholderRoot managedRoot = context.merge(dataManager.load(Id.of(root))
+                .fetchPlan { it.addAll('name', 'holder.name') }.one())
+        PlaceholderHolder managedHolder = managedRoot.holder
+
+        then: "the merge loads nothing"
+        !entityStates.isLoaded(managedHolder, property)
+
+        and: "the first access loads the stored element"
+        managedHolder."${property}"*.id == [item.id]
+
+        where:
+        property << ['items', 'itemSet']
     }
 }

@@ -70,6 +70,11 @@ class DataContextSpec extends Specification {
         jdbc.update('delete from SEC_USER')
         jdbc.update('delete from SEC_ROLE')
         jdbc.update('delete from SEC_GROUP')
+        jdbc.update('delete from TEST_PLACEHOLDER_HOLDER_ITEM_LINK')
+        jdbc.update('delete from TEST_PLACEHOLDER_HOLDER_ITEM_SET_LINK')
+        jdbc.update('delete from TEST_PLACEHOLDER_ROOT')
+        jdbc.update('delete from TEST_PLACEHOLDER_HOLDER')
+        jdbc.update('delete from TEST_PLACEHOLDER_ITEM')
     }
 
     void makeDetached(def entity) {

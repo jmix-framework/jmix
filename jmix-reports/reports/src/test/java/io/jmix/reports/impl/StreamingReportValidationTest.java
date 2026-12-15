@@ -95,6 +95,17 @@ public class StreamingReportValidationTest {
     }
 
     @Test
+    void testJpqlDatasetApplyingUserPermissionsIsReported() {
+        // Streaming reads a cursor through EntityManager, past the permissions such a dataset promises to apply.
+        Report report = report();
+        BandDefinition band = addStreamingBand(report, "Data", DataSetType.JPQL);
+        band.getDataSets().get(0).setUseDataManager(true);
+
+        List<Violation> violations = validationSupport.validate(rootBand(report));
+        assertThat(violations).extracting(Violation::type).containsExactly(ViolationType.QUERY_NOT_STREAMING);
+    }
+
+    @Test
     void testDatasetWithoutTypeIsReported() {
         Report report = report();
         addStreamingBand(report, "Data", null);

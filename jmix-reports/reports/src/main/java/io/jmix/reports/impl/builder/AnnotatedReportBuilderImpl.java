@@ -584,6 +584,7 @@ public class AnnotatedReportBuilderImpl implements AnnotatedReportBuilder {
                 dataSet.setDataStore(annotation.dataStore());
             }
             dataSet.setProcessTemplate(annotation.processTemplate());
+            dataSet.setUseDataManager(annotation.useDataManager());
             if (!annotation.query().isEmpty()) {
                 dataSet.setText(annotation.query());
             }

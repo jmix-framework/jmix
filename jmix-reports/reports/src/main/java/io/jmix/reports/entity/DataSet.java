@@ -45,6 +45,7 @@ public class DataSet implements ReportQuery, CopyingSystemState<DataSet> {
     public static final String JSON_PATH_QUERY = "jsonPathQuery";
     public static final String JSON_INPUT_PARAMETER = "jsonSourceInputParameter";
     public static final String LLM_GENERATED_QUERY = "llmGeneratedQuery";
+    public static final String USE_DATA_MANAGER = "useDataManager";
 
     /**
      * Name of the band this data set belongs to, published so that a loader can tell what belongs to its own
@@ -106,6 +107,8 @@ public class DataSet implements ReportQuery, CopyingSystemState<DataSet> {
     protected String dataStore;
     @JmixProperty
     protected Boolean processTemplate;
+    @JmixProperty
+    protected Boolean useDataManager;
 
     public UUID getId() {
         return id;
@@ -222,6 +225,19 @@ public class DataSet implements ReportQuery, CopyingSystemState<DataSet> {
         this.processTemplate = processTemplate;
     }
 
+    /**
+     * @return whether a {@link DataSetType#JPQL} query is executed through {@code DataManager}, with the
+     * permissions of the user running the report applied, rather than through {@code EntityManager}; {@code null}
+     * for a data set created before this option existed, which keeps running through {@code EntityManager}
+     */
+    public Boolean getUseDataManager() {
+        return useDataManager;
+    }
+
+    public void setUseDataManager(Boolean useDataManager) {
+        this.useDataManager = useDataManager;
+    }
+
     @Override
     public String getScript() {
         return text;
@@ -308,6 +324,7 @@ public class DataSet implements ReportQuery, CopyingSystemState<DataSet> {
         params.put(JSON_INPUT_PARAMETER, jsonSourceInputParameter);
         params.put(JSON_INPUT_PROVIDER, jsonInputProvider);
         params.put(LLM_GENERATED_QUERY, llmGeneratedQuery);
+        params.put(USE_DATA_MANAGER, useDataManager);
         params.put(BAND_NAME, bandDefinition != null ? bandDefinition.getName() : null);
         params.put(BAND_ORIENTATION, bandDefinition != null ? bandDefinition.getBandOrientation() : null);
 

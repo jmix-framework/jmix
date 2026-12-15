@@ -41,6 +41,8 @@ public class StreamingReportValidator {
         HAS_CHILDREN("streaming band must not have child bands"),
         NOT_SINGLE_QUERY("streaming band must have exactly one dataset"),
         LOADER_NOT_STREAMING("streaming band must use a loader that supports streaming (sql or jpql)"),
+        QUERY_NOT_STREAMING("streaming band must use a dataset its loader can stream "
+                + "(a jpql dataset that applies the permissions of the user cannot be streamed)"),
         NON_HORIZONTAL_BAND_IN_REPORT(
                 "report with a streaming band must not contain vertical or cross bands");
 
@@ -116,7 +118,20 @@ public class StreamingReportValidator {
             violations.add(new Violation(ViolationType.NOT_SINGLE_QUERY, band.getName()));
         } else if (!isStreamingCapable(queries.get(0).getLoaderType(), loaderFactory)) {
             violations.add(new Violation(ViolationType.LOADER_NOT_STREAMING, band.getName()));
+        } else if (!canStream(queries.get(0), loaderFactory)) {
+            violations.add(new Violation(ViolationType.QUERY_NOT_STREAMING, band.getName()));
         }
+    }
+
+    /**
+     * Asks a streaming loader whether it can stream this very query: a loader may stream some of its queries and
+     * not others.
+     */
+    protected boolean canStream(ReportQuery query, ReportLoaderFactory loaderFactory) {
+        String loaderType = query.getLoaderType();
+        return loaderType != null
+                && loaderFactory.createDataLoader(loaderType) instanceof StreamingReportDataLoader loader
+                && loader.canStream(query);
     }
 
     protected boolean isStreamingCapable(@Nullable String loaderType, ReportLoaderFactory loaderFactory) {

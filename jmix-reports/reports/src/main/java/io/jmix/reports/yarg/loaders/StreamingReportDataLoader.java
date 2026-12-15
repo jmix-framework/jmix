@@ -31,6 +31,17 @@ import java.util.function.Function;
  */
 public interface StreamingReportDataLoader {
 
+    /**
+     * Tells whether this loader can stream the given query. A loader that streams some of its queries and not
+     * others says so here, so that a streaming band it cannot stream is refused before rendering starts.
+     *
+     * @param reportQuery query of a streaming band
+     * @return {@code true} if {@link #loadDataStreaming} can be called for this query
+     */
+    default boolean canStream(ReportQuery reportQuery) {
+        return true;
+    }
+
     <T> T loadDataStreaming(ReportQuery reportQuery, @Nullable BandData parentBand,
                             Map<String, Object> params, Function<Iterator<Map<String, Object>>, T> work);
 }

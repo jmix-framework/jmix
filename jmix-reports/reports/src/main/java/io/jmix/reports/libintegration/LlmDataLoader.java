@@ -24,7 +24,6 @@ import io.jmix.core.Stores;
 import io.jmix.core.accesscontext.CrudEntityContext;
 import io.jmix.core.entity.KeyValueEntity;
 import io.jmix.core.metamodel.model.MetaClass;
-import io.jmix.core.metamodel.model.MetaPropertyPath;
 import io.jmix.core.security.AccessDeniedException;
 import io.jmix.core.security.EntityOp;
 import io.jmix.data.QueryParser;
@@ -509,29 +508,11 @@ public class LlmDataLoader implements ReportDataLoader {
     }
 
     /**
-     * Names what a query selects whole instead of as a value: a path whose property is its own variable alias
-     * ({@code select p}), or one the data model says ends in a class ({@code select g.publisher}, an embeddable
-     * too). Both were measured to hand back the entity itself, whose denied attributes then read fine — masking is
-     * applied to the selected column, and the column here is the entity.
-     * <p>
-     * A property the entity does not have is deliberately not treated as one: {@code select p.noSuchAttribute} is a
-     * query against another data model, which has its own and better failure.
+     * Names what a query selects whole instead of as a value: the entity itself, whose denied attributes then read
+     * fine; see {@link JpqlSelectClauseUtils#selectedEntities}.
      */
     protected List<String> selectedEntitiesOf(QueryParser parser) {
-        List<String> selected = new ArrayList<>();
-        for (QueryParser.QueryPath path : parser.getQueryPaths()) {
-            if (!path.isSelectedPath()) {
-                continue;
-            }
-
-            String selectedWhole = path.getPropertyPath().equals(path.getVariableName())
-                    ? path.getEntityName()
-                    : entityValuedPathOf(path);
-            if (selectedWhole != null && !selected.contains(selectedWhole)) {
-                selected.add(selectedWhole);
-            }
-        }
-        return selected;
+        return JpqlSelectClauseUtils.selectedEntities(parser, this::entityValuedPathOf);
     }
 
     /**
@@ -540,17 +521,7 @@ public class LlmDataLoader implements ReportDataLoader {
      */
     @Nullable
     protected String entityValuedPathOf(QueryParser.QueryPath path) {
-        MetaClass entity = metadata.findClass(path.getEntityName());
-        if (entity == null) {
-            return null;
-        }
-
-        MetaPropertyPath propertyPath = entity.getPropertyPath(path.getPropertyPath());
-        if (propertyPath == null || !propertyPath.getRange().isClass()) {
-            return null;
-        }
-        return path.getVariableName() + "." + path.getPropertyPath()
-                + " (" + propertyPath.getRange().asClass().getName() + ")";
+        return JpqlSelectClauseUtils.entityValuedPathOf(path, metadata);
     }
 
     /**

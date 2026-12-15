@@ -24,8 +24,16 @@ import io.jmix.reports.yarg.loaders.impl.AbstractDbDataLoader;
 import io.jmix.reports.yarg.structure.BandData;
 import io.jmix.reports.yarg.structure.ReportQuery;
 import io.jmix.core.*;
+import io.jmix.core.accesscontext.CrudEntityContext;
+import io.jmix.core.entity.KeyValueEntity;
+import io.jmix.core.metamodel.model.MetaClass;
+import io.jmix.core.security.AccessDeniedException;
+import io.jmix.core.security.EntityOp;
+import io.jmix.data.QueryTransformerFactory;
 import io.jmix.data.StoreAwareLocator;
+import io.jmix.data.accesscontext.LoadValuesAccessContext;
 import io.jmix.reports.app.EntityMap;
+import io.jmix.reports.entity.DataSet;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.eclipse.persistence.jpa.JpaQuery;
@@ -48,6 +56,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
@@ -57,6 +66,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 @NullMarked
 public class JpqlDataLoader extends AbstractDbDataLoader implements ReportDataLoader, StreamingReportDataLoader {
@@ -77,6 +87,15 @@ public class JpqlDataLoader extends AbstractDbDataLoader implements ReportDataLo
 
     @Autowired
     protected ReportsGroovyFeatureSupport groovyFeatureSupport;
+
+    @Autowired
+    protected AccessManager accessManager;
+
+    @Autowired
+    protected QueryTransformerFactory queryTransformerFactory;
+
+    @Autowired
+    protected Metadata metadata;
 
     /**
      * JDBC fetch size for the streaming cursor.
@@ -115,6 +134,10 @@ public class JpqlDataLoader extends AbstractDbDataLoader implements ReportDataLo
 
     @Override
     public List<Map<String, Object>> loadData(ReportQuery reportQuery, @Nullable BandData parentBand, Map<String, Object> params) {
+        if (usesDataManager(reportQuery)) {
+            return loadDataWithDataManager(reportQuery, parentBand, params);
+        }
+
         String storeName = StoreUtils.getStoreName(reportQuery);
         String query = reportQuery.getScript();
         if (StringUtils.isBlank(query)) {
@@ -140,6 +163,138 @@ public class JpqlDataLoader extends AbstractDbDataLoader implements ReportDataLo
     }
 
     /**
+     * Tells whether the query is executed through {@code DataManager}, with the permissions of the user running the
+     * report applied. A data set created before this option existed holds no value and keeps running through
+     * {@code EntityManager}.
+     */
+    protected boolean usesDataManager(ReportQuery reportQuery) {
+        Map<String, Object> additionalParams = reportQuery.getAdditionalParams();
+        return additionalParams != null && Boolean.TRUE.equals(additionalParams.get(DataSet.USE_DATA_MANAGER));
+    }
+
+    /**
+     * Executes the query through {@code DataManager}, which applies the row-level JPQL policies of the entity the
+     * query selects from and masks the selected attributes the current user may not read. What it cannot apply the
+     * permissions to is refused before anything is executed.
+     */
+    protected List<Map<String, Object>> loadDataWithDataManager(ReportQuery reportQuery,
+                                                                @Nullable BandData parentBand,
+                                                                Map<String, Object> params) {
+        String query = reportQuery.getScript();
+        if (StringUtils.isBlank(query)) {
+            return Collections.emptyList();
+        }
+        try {
+            PreparedJpqlQuery prepared = prepareJpqlQuery(query, parentBand, params,
+                    Boolean.TRUE.equals(reportQuery.getProcessTemplate()));
+            QueryPack pack = prepareQuery(trimQuery(prepared.query()), parentBand, params);
+            List<String> columns = prepared.outputValues().stream()
+                    .map(OutputValue::getValueName)
+                    .toList();
+
+            checkEntityReadPermitted(pack.getQuery());
+            checkQuerySelectsValues(reportQuery, pack.getQuery());
+            checkEveryColumnHasAlias(reportQuery, pack.getQuery(), columns);
+
+            return executeWithDataManager(reportQuery, pack, columns);
+        } catch (AccessDeniedException | DataLoadingException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            throw new DataLoadingException(String.format(
+                    "An error occurred while loading data for data set [%s]", reportQuery.getName()), e);
+        }
+    }
+
+    /**
+     * Refuses a query selecting the attributes of an entity the current user may not read. The platform decides
+     * this for a value load and then does not act on it, returning every row unmasked, so its own verdict is
+     * acted on here. The refusal names the entities whose READ is denied, or every entity the query selects from
+     * when a constraint denied the load without denying one of them.
+     */
+    protected void checkEntityReadPermitted(String jpql) {
+        LoadValuesAccessContext accessContext = new LoadValuesAccessContext(jpql, queryTransformerFactory, metadata);
+        accessManager.applyRegisteredConstraints(accessContext);
+        if (accessContext.isPermitted()) {
+            return;
+        }
+
+        List<MetaClass> entities = accessContext.getEntityClasses().stream()
+                .distinct()
+                .toList();
+        List<MetaClass> denied = entities.stream()
+                .filter(entity -> !isEntityReadPermitted(entity))
+                .toList();
+        String names = (denied.isEmpty() ? entities : denied).stream()
+                .map(MetaClass::getName)
+                .collect(Collectors.joining(", "));
+        throw new AccessDeniedException("entity", names, EntityOp.READ.getId());
+    }
+
+    protected boolean isEntityReadPermitted(MetaClass entity) {
+        CrudEntityContext entityContext = new CrudEntityContext(entity);
+        accessManager.applyRegisteredConstraints(entityContext);
+        return entityContext.isReadPermitted();
+    }
+
+    /**
+     * Refuses a query selecting an entity rather than its attributes: attribute permissions are applied by masking
+     * selected columns, and an entity handed back whole would carry the very attributes masking hides.
+     */
+    protected void checkQuerySelectsValues(ReportQuery reportQuery, String jpql) {
+        List<String> selectedEntities = JpqlSelectClauseUtils.selectedEntities(queryTransformerFactory.parser(jpql),
+                path -> JpqlSelectClauseUtils.entityValuedPathOf(path, metadata));
+        if (!selectedEntities.isEmpty()) {
+            throw new DataLoadingException(String.format(
+                    "Data set [%s] selects the entities %s themselves rather than their attributes, so the "
+                            + "permissions of the user running the report cannot be applied to them: select the "
+                            + "attributes the report needs", reportQuery.getName(), selectedEntities));
+        }
+    }
+
+    /**
+     * Refuses a query with a column that has no alias. {@code DataManager} hands the values back by position and
+     * they are named by the aliases in order, so a missing one would put every value after it under a wrong name.
+     */
+    protected void checkEveryColumnHasAlias(ReportQuery reportQuery, String jpql, List<String> columns) {
+        int selectedValues = JpqlSelectClauseUtils.countSelectedValues(jpql);
+        if (selectedValues != columns.size()) {
+            throw new DataLoadingException(String.format(
+                    "Please specify aliases for all output fields of the query of data set [%s].\n"
+                            + "Details: the query selects %d fields, detected aliases %s",
+                    reportQuery.getName(), selectedValues, columns));
+        }
+    }
+
+    protected List<Map<String, Object>> executeWithDataManager(ReportQuery reportQuery, QueryPack pack,
+                                                               List<String> columns) {
+        FluentValuesLoader valuesLoader = dataManager.loadValues(pack.getQuery())
+                .store(StoreUtils.getStoreName(reportQuery))
+                .properties(columns);
+        for (QueryParameter parameter : pack.getParams()) {
+            valuesLoader.parameter(resolveNamedParameterName(parameter), convertParameter(parameter.getValue()));
+        }
+
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (KeyValueEntity row : valuesLoader.list()) {
+            Map<String, Object> bandRow = new HashMap<>();
+            for (String column : columns) {
+                bandRow.put(column, row.getValue(column));
+            }
+            rows.add(bandRow);
+        }
+        return rows;
+    }
+
+    /**
+     * Streaming reads an EclipseLink cursor through {@code EntityManager}, which cannot apply the permissions of the
+     * user running the report, so a query executed through {@code DataManager} is not streamed.
+     */
+    @Override
+    public boolean canStream(ReportQuery reportQuery) {
+        return !usesDataManager(reportQuery);
+    }
+
+    /**
      * Strips {@code as "alias"} entries from the JPQL text, capturing them as output value names.
      */
     protected PreparedJpqlQuery prepareJpqlQuery(String query, @Nullable BandData parentBand,
@@ -160,6 +315,11 @@ public class JpqlDataLoader extends AbstractDbDataLoader implements ReportDataLo
     @Override
     public <T> T loadDataStreaming(ReportQuery reportQuery, @Nullable BandData parentBand,
                                    Map<String, Object> params, Function<Iterator<Map<String, Object>>, T> work) {
+        if (!canStream(reportQuery)) {
+            throw new DataLoadingException(String.format("Data set [%s] applies the permissions of the user running "
+                    + "the report, so it cannot be streamed", reportQuery.getName()));
+        }
+
         String storeName = StoreUtils.getStoreName(reportQuery);
         String rawQuery = reportQuery.getScript();
         if (StringUtils.isBlank(rawQuery)) {

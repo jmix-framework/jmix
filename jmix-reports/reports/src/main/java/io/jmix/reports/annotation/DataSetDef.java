@@ -78,6 +78,14 @@ public @interface DataSetDef {
     boolean processTemplate() default false;
 
     /**
+     * Flag executing a {@link DataSetType#JPQL} query through {@code DataManager}, with the permissions of the user
+     * running the report applied: entity and attribute permissions, and the row-level JPQL policies of the entity
+     * the query selects from. Set it to {@code false} to execute the query through {@code EntityManager} with no
+     * permissions applied, which a streaming band requires.
+     */
+    boolean useDataManager() default true;
+
+    /**
      * Query text for {@link DataSetType#SQL} and {@link DataSetType#JPQL} types.
      */
     String query() default "";

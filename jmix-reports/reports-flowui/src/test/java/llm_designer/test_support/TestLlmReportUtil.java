@@ -112,7 +112,29 @@ public class TestLlmReportUtil {
         return createAndSaveReportWithLlmDataSet(storedQuery, false);
     }
 
+    /**
+     * The same report streaming its data band from a JPQL data set that applies the permissions of the user running
+     * it: the designer does not let a user set both, but an imported report can carry them.
+     */
+    public Report createAndSaveStreamingReportApplyingUserPermissions() {
+        Report report = buildReportWithLlmDataSet(null, false);
+        BandDefinition dataBand = report.getBands().stream()
+                .filter(band -> DATA_BAND_NAME.equals(band.getName()))
+                .findFirst()
+                .orElseThrow();
+        dataBand.setStreaming(true);
+        DataSet dataSet = dataBand.getDataSets().get(0);
+        dataSet.setType(DataSetType.JPQL);
+        dataSet.setText("select o.number as \"orderNumber\" from sales_Order o");
+        dataSet.setUseDataManager(true);
+        return save(report);
+    }
+
     protected Report createAndSaveReportWithLlmDataSet(@Nullable String storedQuery, boolean includeJpqlDataSet) {
+        return save(buildReportWithLlmDataSet(storedQuery, includeJpqlDataSet));
+    }
+
+    protected Report buildReportWithLlmDataSet(@Nullable String storedQuery, boolean includeJpqlDataSet) {
         Report report = unconstrainedDataManager.create(Report.class);
         report.setName(REPORT_NAME);
         // The designer refuses to save a report without a code, so the fixture has one.
@@ -161,9 +183,11 @@ public class TestLlmReportUtil {
         template.setContent("Number\n${orderNumber}\n".getBytes(StandardCharsets.UTF_8));
         report.setTemplates(List.of(template));
         report.setDefaultTemplate(template);
+        return report;
+    }
 
+    protected Report save(Report report) {
         report.setXml(reportsSerialization.convertToString(report));
-
         return reportsPersistence.save(report);
     }
 

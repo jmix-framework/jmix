@@ -48,6 +48,7 @@ public class DataSetFactory {
         dataSet.setBandDefinition(dataBand);
         dataSet.setType(DataSetType.GROOVY);
         dataSet.setText("return [[:]]");
+        dataSet.setUseDataManager(true);
         return dataSet;
     }
 }

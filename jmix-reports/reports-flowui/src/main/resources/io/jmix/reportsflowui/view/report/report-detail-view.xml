@@ -169,6 +169,12 @@
                                                   dataContainer="dataSetsDc"
                                                   label="msg://bandsTab.dataSetTypeLayout.isProcessTemplateField.label"
                                                   property="processTemplate"/>
+                                        <checkbox id="useDataManagerField"
+                                                  dataContainer="dataSetsDc"
+                                                  label="msg://bandsTab.dataSetTypeLayout.useDataManagerField.label"
+                                                  property="useDataManager">
+                                            <tooltip text="msg://bandsTab.dataSetTypeLayout.useDataManagerField.tooltip"/>
+                                        </checkbox>
                                     </vbox>
                                     <vbox id="commonEntityGrid" padding="false" width="100%">
                                         <formLayout>

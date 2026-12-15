@@ -193,6 +193,8 @@ public class ReportDetailView extends StandardDetailView<Report> {
     @ViewComponent
     protected JmixCheckbox isProcessTemplateField;
     @ViewComponent
+    protected JmixCheckbox useDataManagerField;
+    @ViewComponent
     protected VerticalLayout commonEntityGrid;
     @ViewComponent
     protected VerticalLayout jsonDataSetTypeVBox;
@@ -681,6 +683,8 @@ public class ReportDetailView extends StandardDetailView<Report> {
         // Leaving a data set ends the editing of its query, exactly as pressing the button would.
         finishLlmQueryEditing();
         llmStaleQueryNotice.setVisible(false);
+        // A band is selected before its first data set, so the flags that depend on the data set are settled here.
+        updateStreamingRelatedFields();
 
         if (dataSet == null) {
             hideAllDataSetEditComponents();
@@ -714,6 +718,10 @@ public class ReportDetailView extends StandardDetailView<Report> {
             updateStreamingRelatedFields();
             clearLlmPropertiesIfNotLlm(event.getItem());
             refreshLlmPanelIfShown(event.getItem());
+        }
+
+        if (DataSet.USE_DATA_MANAGER.equals(event.getProperty())) {
+            updateStreamingRelatedFields();
         }
 
         if ("text".equals(event.getProperty())) {
@@ -887,9 +895,10 @@ public class ReportDetailView extends StandardDetailView<Report> {
     }
 
     /**
-     * The streaming flag and multiple datasets are mutually exclusive, and streaming applies only to
-     * first-level bands. This method owns the enablement of both checkboxes so that toggling either
-     * one recomputes the full state. Detailed structural rules are checked on save in {@code validateBand}.
+     * The streaming flag excludes both multiple datasets and a JPQL dataset applying user permissions, and
+     * streaming applies only to first-level bands. This method owns the enablement of the three checkboxes so
+     * that toggling any of them recomputes the full state. Detailed structural rules are checked on save in
+     * {@code validateBand}.
      */
     protected void updateStreamingRelatedFields() {
         BandDefinition item = bandsDc.getItemOrNull();
@@ -906,18 +915,26 @@ public class ReportDetailView extends StandardDetailView<Report> {
         multiDataSetField.setEnabled(item != null
                 && dataSetsDc.getItems().size() <= 1
                 && !Boolean.TRUE.equals(item.getStreaming()));
+
+        // Kept enabled when already set on a streaming band, for the same reason as the streaming checkbox.
+        DataSet dataSet = dataSetsDc.getItemOrNull();
+        useDataManagerField.setEnabled(item == null
+                || !Boolean.TRUE.equals(item.getStreaming())
+                || (dataSet != null && Boolean.TRUE.equals(dataSet.getUseDataManager())));
     }
 
     /**
-     * Streaming reads rows from a database cursor, so it applies only to a single SQL or JPQL dataset.
-     * A band with no dataset, several datasets, or a groovy/json/entity dataset cannot stream.
+     * Streaming reads rows from a database cursor through {@code EntityManager}, so it applies only to a single
+     * SQL dataset or a JPQL one that does not apply user permissions. A band with no dataset, several datasets,
+     * or a groovy/json/entity dataset cannot stream.
      */
     protected boolean isStreamingCapableDataSet() {
         if (dataSetsDc.getItems().size() != 1) {
             return false;
         }
-        DataSetType type = dataSetsDc.getItems().get(0).getType();
-        return type == DataSetType.SQL || type == DataSetType.JPQL;
+        DataSet dataSet = dataSetsDc.getItems().get(0);
+        return dataSet.getType() == DataSetType.SQL
+                || (dataSet.getType() == DataSetType.JPQL && !Boolean.TRUE.equals(dataSet.getUseDataManager()));
     }
 
     @Subscribe("orientationField")
@@ -1232,6 +1249,7 @@ public class ReportDetailView extends StandardDetailView<Report> {
             case HAS_CHILDREN -> "validation.error.streamingBandChildren";
             case NOT_SINGLE_QUERY -> "validation.error.streamingBandSingleDataSet";
             case LOADER_NOT_STREAMING -> "validation.error.streamingBandLoaderType";
+            case QUERY_NOT_STREAMING -> "validation.error.streamingBandUserPermissions";
             case NON_HORIZONTAL_BAND_IN_REPORT -> "validation.error.streamingReportNonHorizontalBand";
         };
 
@@ -1645,6 +1663,7 @@ public class ReportDetailView extends StandardDetailView<Report> {
                     codeEditorLabel.setText(messageBundle.getMessage("report.jpqlScript.title"));
                     dataStoreField.setVisible(true);
                     isProcessTemplateField.setVisible(true);
+                    useDataManagerField.setVisible(true);
                     dataSetScriptBox.setVisible(true);
                     break;
                 case GROOVY:
@@ -1709,6 +1728,7 @@ public class ReportDetailView extends StandardDetailView<Report> {
     protected void hideAllDataSetEditComponents() {
         dataStoreField.setVisible(false);
         isProcessTemplateField.setVisible(false);
+        useDataManagerField.setVisible(false);
         dataSetScriptBox.setVisible(false);
         commonEntityGrid.setVisible(false);
         jsonDataSetTypeVBox.setVisible(false);

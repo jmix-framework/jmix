@@ -30,7 +30,7 @@ buildscript {
 }
 
 plugins {
-    id "org.cyclonedx.bom" version "3.0.2"
+    id "org.cyclonedx.bom" version "3.6.1"
 }
 
 configure(subprojects.findAll { it.name != 'bom' }) {

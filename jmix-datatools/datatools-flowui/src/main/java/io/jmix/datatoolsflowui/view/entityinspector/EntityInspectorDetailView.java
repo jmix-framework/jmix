@@ -27,7 +27,9 @@ import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouteAlias;
 import io.jmix.core.*;
+import io.jmix.core.entity.EntitySystemAccess;
 import io.jmix.core.entity.EntityValues;
+import io.jmix.core.entity.LoadedPropertiesInfo;
 import io.jmix.core.metamodel.model.MetaClass;
 import io.jmix.core.metamodel.model.MetaProperty;
 import io.jmix.data.PersistenceHints;
@@ -261,7 +263,7 @@ public class EntityInspectorDetailView extends StandardDetailView<Object> {
     protected InstanceContainer initMainContainer(Object entity) {
         InstanceContainer container = dataComponents.createInstanceContainer(entity.getClass());
         if (!entityStates.isNew(entity)) {
-            InstanceLoader loader = dataComponents.createInstanceLoader();
+            InstanceLoader<Object> loader = dataComponents.createInstanceLoader();
             loader.setDataContext(dataContext);
 
             FetchPlan fetchPlan = InspectorFetchPlanBuilder.of(getApplicationContext(), entity.getClass())
@@ -283,6 +285,11 @@ public class EntityInspectorDetailView extends StandardDetailView<Object> {
 
             entityLoadedFromDataStore = !doNotReloadEditedEntity(container);
             if (entityLoadedFromDataStore) {
+                DataContext parentContext = dataContext.getParent();
+                if (parentContext != null) {
+                    loader.addPostLoadListener(event ->
+                            mergeReferencesFromParentContext(event.getLoadedEntity(), parentContext));
+                }
                 loader.load();
             } else {
                 // Reloading would discard the changes the entity has in the parent data context.
@@ -294,6 +301,63 @@ public class EntityInspectorDetailView extends StandardDetailView<Object> {
             container.setItem(dataContext.getParent() != null ? dataContext.merge(entity) : entity);
         }
         return container;
+    }
+
+    /**
+     * Merges into this view's data context the local attributes of the entities referenced by the loaded entity,
+     * such as its composition owner, that are modified in the parent data context chain. The values are taken from
+     * the parent data context. Otherwise the references loaded from the data store would show the stored values
+     * and overwrite the unsaved ones when this view is saved into the parent context.
+     */
+    protected void mergeReferencesFromParentContext(Object entity, DataContext parentContext) {
+        for (MetaProperty metaProperty : metadata.getClass(entity).getProperties()) {
+            if ((metaProperty.getType() == ASSOCIATION || metaProperty.getType() == COMPOSITION)
+                    && !EntityFormLayoutUtils.isMany(metaProperty)
+                    && entityStates.isLoaded(entity, metaProperty.getName())) {
+                Object reference = EntityValues.getValue(entity, metaProperty.getName());
+                Object parentReference = reference != null ? parentContext.find(reference) : null;
+                if (parentReference != null && isModifiedInContextChain(parentReference, parentContext)) {
+                    dataContext.merge(createReferenceWithLocalAttributes(parentReference));
+                }
+            }
+        }
+    }
+
+    protected boolean isModifiedInContextChain(Object entity, DataContext context) {
+        for (DataContext current = context; current != null; current = current.getParent()) {
+            if (current.isModified(entity)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Creates a reference to the given entity that has its loaded local attributes, except read-only ones. A
+     * reference passes only the attributes it reports loaded to a merge, so the merge does not reach the entities
+     * that the given one references, including the edited entity itself.
+     */
+    protected Object createReferenceWithLocalAttributes(Object entity) {
+        Object reference = dataManager.getReference(Id.of(entity));
+        LoadedPropertiesInfo loadedPropertiesInfo =
+                EntitySystemAccess.getEntityEntry(reference).getLoadedPropertiesInfo();
+        MetaClass metaClass = metadata.getClass(entity);
+        MetaProperty primaryKeyProperty = metadataTools.getPrimaryKeyProperty(metaClass);
+        for (MetaProperty metaProperty : metaClass.getProperties()) {
+            String name = metaProperty.getName();
+            if (!metaProperty.getRange().isClass()
+                    && !metaProperty.isReadOnly()
+                    && metaProperty != primaryKeyProperty
+                    && entityStates.isLoaded(entity, name)) {
+                EntityValues.setValue(reference, name, EntityValues.getValue(entity, name));
+                // The setter reports the attribute loaded only if the value changes, which a null value
+                // or a primitive default does not.
+                if (loadedPropertiesInfo != null) {
+                    loadedPropertiesInfo.registerProperty(name, true);
+                }
+            }
+        }
+        return reference;
     }
 
     @Override
@@ -441,9 +505,10 @@ public class EntityInspectorDetailView extends StandardDetailView<Object> {
 
         loader.setContainer(container);
         loader.setDataContext(dataContext);
-        loader.setLoadDelegate(loadContext -> entityInspectorSupport.supportsJpqlQuery(meta)
-                ? loadChildrenByQuery(parent, childMeta, meta)
-                : readChildrenFromParent(parent, childMeta));
+        loader.setLoadDelegate(loadContext ->
+                entityLoadedFromDataStore && entityInspectorSupport.supportsJpqlQuery(meta)
+                        ? loadChildrenByQuery(parent, childMeta, meta)
+                        : readChildrenFromParent(parent, childMeta));
 
         loader.load();
         // Loading the children replaces the content of the owner's collection. With the same entities the owner
@@ -475,9 +540,11 @@ public class EntityInspectorDetailView extends StandardDetailView<Object> {
     }
 
     /**
-     * Reads the children from the edited entity itself, for a store that cannot run the JPQL query
-     * above. The entity is loaded with a fetch plan that includes its collections, so the property
-     * already holds exactly this parent's children.
+     * Reads the children from the edited entity itself: for a store that cannot run the JPQL query above, and for
+     * an entity that is not loaded from the data store, that is a new one or one taken with its unsaved changes from
+     * the parent data context. For the latter, the query would merge the stored state of the children over their
+     * unsaved one, and over the edited entity's own through their references to it. An entity that is loaded has
+     * its collections in the fetch plan, so the property already holds exactly this parent's children.
      */
     protected List<Object> readChildrenFromParent(InstanceContainer parent, MetaProperty childMeta) {
         Collection<?> children = EntityValues.getValue(parent.getItem(), childMeta.getName());

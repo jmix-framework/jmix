@@ -114,6 +114,69 @@
                                  referencedColumnNames="ID"/>
     </changeSet>
 
+    <changeSet author="test" id="inspector-nested-composition">
+        <createTable tableName="TEST_INSPECTOR_BUILDING">
+            <column name="ID" type="${uuid.type}">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="VERSION" type="int" defaultValue="1">
+                <constraints nullable="false"/>
+            </column>
+            <column name="NAME" type="varchar(255)"/>
+        </createTable>
+
+        <createTable tableName="TEST_INSPECTOR_FLOOR">
+            <column name="ID" type="${uuid.type}">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="VERSION" type="int" defaultValue="1">
+                <constraints nullable="false"/>
+            </column>
+            <column name="NAME" type="varchar(255)"/>
+            <column name="BUILDING_ID" type="${uuid.type}"/>
+        </createTable>
+
+        <createTable tableName="TEST_INSPECTOR_ROOM">
+            <column name="ID" type="${uuid.type}">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="VERSION" type="int" defaultValue="1">
+                <constraints nullable="false"/>
+            </column>
+            <column name="NAME" type="varchar(255)"/>
+            <column name="FLOOR_ID" type="${uuid.type}"/>
+        </createTable>
+
+        <createTable tableName="TEST_INSPECTOR_DESK">
+            <column name="ID" type="${uuid.type}">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="VERSION" type="int" defaultValue="1">
+                <constraints nullable="false"/>
+            </column>
+            <column name="NAME" type="varchar(255)"/>
+            <column name="ROOM_ID" type="${uuid.type}"/>
+        </createTable>
+
+        <addForeignKeyConstraint baseTableName="TEST_INSPECTOR_FLOOR"
+                                 baseColumnNames="BUILDING_ID"
+                                 constraintName="FK_TEST_INSPECTOR_FLOOR_ON_BUILDING"
+                                 referencedTableName="TEST_INSPECTOR_BUILDING"
+                                 referencedColumnNames="ID"/>
+
+        <addForeignKeyConstraint baseTableName="TEST_INSPECTOR_ROOM"
+                                 baseColumnNames="FLOOR_ID"
+                                 constraintName="FK_TEST_INSPECTOR_ROOM_ON_FLOOR"
+                                 referencedTableName="TEST_INSPECTOR_FLOOR"
+                                 referencedColumnNames="ID"/>
+
+        <addForeignKeyConstraint baseTableName="TEST_INSPECTOR_DESK"
+                                 baseColumnNames="ROOM_ID"
+                                 constraintName="FK_TEST_INSPECTOR_DESK_ON_ROOM"
+                                 referencedTableName="TEST_INSPECTOR_ROOM"
+                                 referencedColumnNames="ID"/>
+    </changeSet>
+
     <changeSet author="test" id="inspector-lob-entity">
         <createTable tableName="TEST_INSPECTOR_LOB_ENTITY">
             <column name="ID" type="${uuid.type}">

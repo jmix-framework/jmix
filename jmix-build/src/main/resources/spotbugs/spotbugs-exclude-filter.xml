@@ -133,6 +133,13 @@
     </Match>
 
     <Match>
+        <Bug pattern="RV_RETURN_VALUE_IGNORED"/>
+        <Class name="io.jmix.datatoolsflowui.view.entityinspector.EntityInspectorDetailView"/>
+        <!-- merge() is called for its side effect, the managed instance is already referenced by the loaded entity -->
+        <Method name="mergeReferencesFromParentContext"/>
+    </Match>
+
+    <Match>
         <Bug pattern="BC_VACUOUS_INSTANCEOF"/>
         <Class name="io.jmix.flowui.component.delegate.AbstractDataViewDelegate"/>
         <!-- false positive, the class can be extended in the user's project -->

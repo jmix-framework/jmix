@@ -252,6 +252,29 @@ class DataContextChangeTrackerTest extends DataContextSpec {
         dataManager.remove(customer)
     }
 
+    def "a new entity whose changed attribute is set back to its initial value stays modified and is saved (#6026)"() {
+        given: "a new entity with a value merged into the context"
+        def context = factory.createDataContext()
+        Customer managed = context.merge(new Customer(name: 'c1', address: new Address()))
+
+        when: "its attribute is changed and set back to the initial value"
+        managed.name = 'x'
+        managed.name = 'c1'
+
+        then: "the attribute is clean, but the new entity stays modified"
+        context.getModifiedAttributes(managed).empty
+        context.isModified(managed)
+
+        when:
+        context.save()
+
+        then: "the entity is inserted"
+        dataManager.load(Id.of(managed)).optional().isPresent()
+
+        cleanup:
+        deleteRecord(managed)
+    }
+
     def "embedded sub-attribute changes are tracked under dotted paths"() {
         given:
         def context = factory.createDataContext()

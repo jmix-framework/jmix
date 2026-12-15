@@ -224,6 +224,39 @@ class StandardDetailViewTest extends FlowuiTestSpecification {
         view.hasUnsavedChanges()
     }
 
+    def "create view: a new entity whose edited attribute is set back to its initial value is saved (#6026)"() {
+        given: "an Order detail view opened in a dialog from a list container to create a new entity that already has a value"
+        def newOrder = metadata.create(Order)
+        newOrder.number = 'n1'
+        def origin = navigateToView(BlankTestView)
+        def ordersDc = dataComponents.createCollectionContainer(Order)
+
+        DialogWindow<OrderDetailTestView> dialog = dialogWindows.detail(origin, Order)
+                .withViewClass(OrderDetailTestView)
+                .withContainer(ordersDc)
+                .newEntity(newOrder)
+                .build()
+        dialog.open()
+        OrderDetailTestView view = dialog.getView()
+        Order edited = view.getEditedEntity()
+
+        when: "the value is edited and set back to the initial one"
+        edited.number = 'temp-changed'
+        edited.number = 'n1'
+
+        then: "the new entity is still pending, so the view reports unsaved changes"
+        view.hasUnsavedChanges()
+
+        when:
+        view.save()
+
+        then: "the entity is inserted"
+        dataManager.load(Id.of(edited)).optional().isPresent()
+
+        cleanup:
+        dataManager.remove(Id.of(edited))
+    }
+
     def "dialog: closing by the close button after save closes with SAVE and updates the list container (#5706)"() {
         given: "an Order detail view opened in a dialog from a list container"
         def origin = navigateToView(BlankTestView)

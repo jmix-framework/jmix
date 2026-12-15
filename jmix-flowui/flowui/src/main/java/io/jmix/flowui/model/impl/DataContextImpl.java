@@ -1285,10 +1285,11 @@ public class DataContextImpl implements DataContextInternal {
 
     /**
      * Change-tracker callback: an entity lost its last dirty attribute, so it leaves
-     * {@link #modifiedInstances} unless it was pinned modified via {@link #setModified} ({@code manuallyModified}).
+     * {@link #modifiedInstances} unless it was pinned modified via {@link #setModified} ({@code manuallyModified})
+     * or is new: a new entity is modified because it has not been saved yet, whatever its attribute values are.
      */
     protected void entityBecameClean(Object entity) {
-        if (!manuallyModified.contains(entity)) {
+        if (!manuallyModified.contains(entity) && !entityStates.isNew(entity)) {
             modifiedInstances.remove(entity);
         }
     }

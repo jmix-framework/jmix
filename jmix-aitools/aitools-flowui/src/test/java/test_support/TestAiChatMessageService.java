@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * In-memory {@link AiChatMessageService} for UI tests. Thread-safe, since generations save answers from worker
@@ -47,11 +48,41 @@ public class TestAiChatMessageService implements AiChatMessageService {
     protected final Map<UUID, List<AiChatMessage>> messagesByConversation = new ConcurrentHashMap<>();
     protected final Map<AiChatMessageType, RuntimeException> failures = new ConcurrentHashMap<>();
     protected final Map<AiChatMessageType, Runnable> beforeSaveActions = new ConcurrentHashMap<>();
+    protected final AtomicInteger loadCount = new AtomicInteger();
+    protected final AtomicInteger deleteCount = new AtomicInteger();
+    protected volatile int failingDeleteCall;
+    @Nullable
+    protected volatile RuntimeException deleteFailure;
 
     public void clear() {
         messagesByConversation.clear();
         failures.clear();
         beforeSaveActions.clear();
+        loadCount.set(0);
+        deleteCount.set(0);
+        failingDeleteCall = 0;
+        deleteFailure = null;
+    }
+
+    /**
+     * Makes the given call of {@link #deleteMessage} since now throw, e.g. to fail a deletion in the middle.
+     *
+     * @param call      1-based number of the call that fails
+     * @param exception exception to throw, or {@code null} to delete normally again
+     */
+    public void setDeleteFailure(int call, @Nullable RuntimeException exception) {
+        deleteCount.set(0);
+        failingDeleteCall = call;
+        deleteFailure = exception;
+    }
+
+    /**
+     * Returns how many times the messages of a conversation were loaded since the last {@link #clear()}.
+     *
+     * @return the number of loads
+     */
+    public int getLoadCount() {
+        return loadCount.get();
     }
 
     /**
@@ -116,6 +147,7 @@ public class TestAiChatMessageService implements AiChatMessageService {
 
     @Override
     public Collection<AiChatMessage> loadMessages(AiConversation conversation) {
+        loadCount.incrementAndGet();
         return messagesOf(conversation);
     }
 
@@ -130,6 +162,21 @@ public class TestAiChatMessageService implements AiChatMessageService {
                     .ifPresent(message -> result.put(conversation, message));
         }
         return result;
+    }
+
+    @Override
+    public void deleteMessage(AiChatMessage message) {
+        RuntimeException failure = deleteFailure;
+        if (failure != null && deleteCount.incrementAndGet() == failingDeleteCall) {
+            throw failure;
+        }
+        if (message.getConversation() == null) {
+            return;
+        }
+        List<AiChatMessage> messages = messagesByConversation.get(message.getConversation().getId());
+        if (messages != null) {
+            messages.removeIf(stored -> stored.getId().equals(message.getId()));
+        }
     }
 
     /**

@@ -16,6 +16,7 @@
 
 package flowui_data_autoconfig;
 
+import io.jmix.aitoolsflowui.service.AiChatLlmProviderFactory;
 import io.jmix.aitoolsflowui.service.AiChatService;
 import io.jmix.autoconfigure.aitools.AiToolsAutoConfiguration;
 import io.jmix.autoconfigure.aitoolsflowuidata.AiToolsFlowuiDataAutoConfiguration;
@@ -50,6 +51,7 @@ public class AiToolsFlowuiDataAutoConfigurationTest {
                     // The persistent implementations are gated off when the core starter is absent.
                     assertThat(context).doesNotHaveBean(AiToolsFlowuiDataAutoConfiguration.class);
                     assertThat(context).doesNotHaveBean(AiChatService.class);
+                    assertThat(context).doesNotHaveBean(AiChatLlmProviderFactory.class);
                 });
     }
 }

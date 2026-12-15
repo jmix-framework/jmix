@@ -16,11 +16,13 @@
 
 package io.jmix.autoconfigure.aitoolsflowuidata;
 
+import io.jmix.aitoolsflowui.service.AiChatLlmProviderFactory;
 import io.jmix.aitoolsflowui.service.AiChatService;
 import io.jmix.aitoolsflowui.service.AiConversationService;
 import io.jmix.aitoolsflowui.service.AiChatMessageService;
 import io.jmix.aitoolsflowui.service.AiConversationTitleGenerator;
 import io.jmix.aitoolsflowuidata.AiToolsFlowuiDataConfiguration;
+import io.jmix.aitoolsflowuidata.service.llm.AiChatDataLlmProviderFactory;
 import io.jmix.aitoolsflowuidata.service.impl.AiChatDataService;
 import io.jmix.aitoolsflowuidata.service.impl.AiConversationDataService;
 import io.jmix.aitoolsflowuidata.service.impl.AiConversationTitleDataGenerator;
@@ -75,6 +77,12 @@ public class AiToolsFlowuiDataAutoConfiguration {
     @ConditionalOnMissingBean(AiChatService.class)
     public AiChatService userAiChatService() {
         return new AiChatDataService();
+    }
+
+    @Bean("aitls_AiChatDataLlmProviderFactory")
+    @ConditionalOnMissingBean(AiChatLlmProviderFactory.class)
+    public AiChatLlmProviderFactory aiChatLlmProviderFactory() {
+        return new AiChatDataLlmProviderFactory();
     }
 
     @Bean("aitls_DefaultAiChatSystemPromptProvider")

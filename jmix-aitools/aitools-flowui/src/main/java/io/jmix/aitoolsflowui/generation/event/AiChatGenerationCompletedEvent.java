@@ -16,9 +16,11 @@
 
 package io.jmix.aitoolsflowui.generation.event;
 
+import io.jmix.aitoolsflowui.model.AiChatMessage;
 import org.jspecify.annotations.NullMarked;
 
 import java.io.Serial;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -28,22 +30,31 @@ import java.util.UUID;
 public class AiChatGenerationCompletedEvent extends AiChatGenerationEvent {
 
     @Serial
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = -4862486699860875580L;
 
-    protected final UUID assistantMessageId;
+    protected final AiChatMessage assistantMessage;
 
     public AiChatGenerationCompletedEvent(Object source, UUID conversationId, UUID generationId,
-                                          UUID assistantMessageId) {
+                                          AiChatMessage assistantMessage) {
         super(source, conversationId, generationId);
-        this.assistantMessageId = assistantMessageId;
+        this.assistantMessage = assistantMessage;
     }
 
     /**
-     * Returns the persisted assistant message.
+     * Returns the saved answer.
      *
-     * @return the id of the assistant message
+     * @return the assistant message
+     */
+    public AiChatMessage getAssistantMessage() {
+        return assistantMessage;
+    }
+
+    /**
+     * Returns the id of the saved answer.
+     *
+     * @return the assistant message id
      */
     public UUID getAssistantMessageId() {
-        return assistantMessageId;
+        return Objects.requireNonNull(assistantMessage.getId());
     }
 }

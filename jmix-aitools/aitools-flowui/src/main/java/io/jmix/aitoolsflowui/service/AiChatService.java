@@ -53,9 +53,12 @@ public interface AiChatService {
     String processMessage(AiChatMessage message, Consumer<AiToolStatusUpdate> statusCallback);
 
     /**
-     * Generates the assistant's response to the given user message without persisting anything. Status updates
-     * of the tools called while responding are published as {@link AiToolStatusUpdateEvent}s carrying the spec's
-     * correlation id when it has one.
+     * Generates the assistant's response to the given user message without persisting anything. The answer comes
+     * from the spec's {@link AiChatResponseSpec#getLlmProvider() provider}, or from one of the service's choice
+     * when the spec has none.
+     * <p>
+     * Status updates of the tools called while responding are published as
+     * {@link AiToolStatusUpdateEvent}s only when the spec has a correlation id.
      *
      * @param spec what to respond to and how
      * @return the assistant's response text, or an empty string if the model produced none

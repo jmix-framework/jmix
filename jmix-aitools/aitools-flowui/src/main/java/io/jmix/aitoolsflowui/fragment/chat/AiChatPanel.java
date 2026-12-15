@@ -17,199 +17,93 @@
 package io.jmix.aitoolsflowui.fragment.chat;
 
 import com.vaadin.flow.component.Component;
-import io.jmix.aitools.tool.AiToolStatusUpdate;
-import io.jmix.aitoolsflowui.model.AiChatMessage;
+import com.vaadin.flow.component.ComponentEventListener;
+import com.vaadin.flow.component.ai.provider.LLMProvider;
+import com.vaadin.flow.shared.Registration;
+import io.jmix.aitoolsflowui.model.AiConversation;
 import io.jmix.core.annotation.Experimental;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
-import java.util.Collection;
-import java.util.List;
-import java.util.UUID;
-import java.util.function.Function;
 
 /**
- * What {@link AiChatFragment} draws a conversation with: the messages, the running response and the message input.
- * The fragment owns the behaviour and calls these methods; the panel reports the user's actions through the handlers.
- * Hosts do not use panels directly: {@link AiChatFragment} obtains one from {@link AiChatPanelFactory}.
+ * A chat of one conversation that {@link AiChatFragment} embeds: it shows the conversation, sends the user's
+ * messages, shows the running response and its outcome, and keeps itself in line with responses started elsewhere.
+ * The fragment configures it and draws the title row around it.
  */
 @Experimental
 @NullMarked
 public interface AiChatPanel {
 
     /**
-     * Returns the panel as a component to place into the fragment.
+     * Returns the component to add to the layout.
      *
-     * @return the panel component
+     * @return the panel's component
      */
     Component asComponent();
 
     /**
-     * Sets the handler of a message the user submits. The panel decides itself what to do with the input text when
-     * the message is rejected, for example puts it back.
+     * Shows a conversation: its messages and, if one runs, its response. {@code null} clears the chat.
      *
-     * @param handler receives the submitted message and tells whether it was taken
+     * @param conversation conversation to show, or {@code null}
      */
-    void setSubmitHandler(Function<SubmitContext, SubmitResult> handler);
+    void setConversation(@Nullable AiConversation conversation);
 
     /**
-     * Sets the handler of the user's Stop of the running response. A panel without a Stop control never calls it.
+     * Sets how the panel loads the messages of its conversation, oldest first.
      *
-     * @param handler called when the user stops the response
+     * @param loader loads the messages of a conversation
      */
-    void setStopHandler(Runnable handler);
+    void setMessageLoader(AiChatMessageLoader loader);
 
     /**
-     * Sets the handler of the user's Retry of a failed response. A panel without a Retry control never calls it.
+     * Sets the model provider the conversation is answered with. It applies to the next answer and may be set before
+     * or after the conversation. One instance serves one conversation at a time; {@code null} means AI is not
+     * available, and the panel hides its input.
      *
-     * @param handler called when the user retries
+     * @param provider the provider, or {@code null}
      */
-    void setRetryHandler(Runnable handler);
+    void setLlmProvider(@Nullable LLMProvider provider);
 
     /**
-     * Moves keyboard focus to the input. Does nothing while the input is disabled.
+     * Sends a message on behalf of the host. Does nothing for a blank text, without a conversation or provider, or
+     * while a response is shown as running. Before the panel is attached, the message waits for the attach.
+     *
+     * @param text text of the message
      */
-    void focusInput();
+    void sendMessage(String text);
 
     /**
-     * Enables or disables the message input.
+     * Returns whether the panel shows a running response.
      *
-     * @param enabled {@code false} to disable it
+     * @return {@code true} while a response runs
+     */
+    boolean isGenerating();
+
+    /**
+     * Enables or disables the input on behalf of the host. The panel also blocks sending while a response runs.
+     *
+     * @param enabled {@code false} to disable the input
      */
     void setInputEnabled(boolean enabled);
 
     /**
-     * Shows or hides the message input.
+     * Makes the chat read-only: the input is hidden.
      *
-     * @param visible {@code false} to hide it
+     * @param readOnly {@code true} for a read-only chat
      */
-    void setInputVisible(boolean visible);
+    void setReadOnly(boolean readOnly);
 
     /**
-     * Whether the fragment disables the input while a response runs. A panel whose input stays usable then (e.g. to
-     * stop the response) and blocks sending by itself returns {@code false}.
+     * Moves the focus to the input. Does nothing while the input is disabled.
+     */
+    void focusInput();
+
+    /**
+     * Adds a listener notified when the user's message is saved and the response to it started.
      *
-     * @return {@code true} to have the input disabled while a response runs
+     * @param listener the listener
+     * @return a registration that removes the listener
      */
-    default boolean isInputLockedWhileResponding() {
-        return true;
-    }
-
-    /**
-     * Shows the given messages in place of everything shown. Called only after the running response, if any, stopped
-     * being shown.
-     *
-     * @param messages messages of the conversation, oldest first
-     */
-    void showMessages(Collection<AiChatMessage> messages);
-
-    /**
-     * Adds a user message just sent after the shown messages.
-     *
-     * @param message the saved user message
-     */
-    void appendUserMessage(AiChatMessage message);
-
-    /**
-     * Shows the response as running after the shown messages, without statuses yet.
-     */
-    void showResponseRunning();
-
-    /**
-     * Shows the tool statuses of the running response.
-     *
-     * @param statuses the folded statuses, oldest first
-     */
-    void showStatuses(List<AiToolStatusUpdate> statuses);
-
-    /**
-     * Stops showing the response as running.
-     */
-    void hideResponseRunning();
-
-    /**
-     * Tells the user that the response failed. Called after the running response is no longer shown.
-     *
-     * @param errorText the localized text to show
-     */
-    void showResponseFailed(String errorText);
-
-    /**
-     * Called after a completed response's answer has been shown with the other messages.
-     *
-     * @param assistantMessageId id of the persisted answer
-     */
-    void onResponseCompleted(UUID assistantMessageId);
-
-    /**
-     * A message the user submits in the panel.
-     */
-    final class SubmitContext {
-
-        private final String text;
-
-        private SubmitContext(String text) {
-            this.text = text;
-        }
-
-        /**
-         * Creates the context of a submitted message.
-         *
-         * @param text the trimmed, non-blank text of the message
-         * @return the context
-         */
-        public static SubmitContext of(String text) {
-            return new SubmitContext(text);
-        }
-
-        /**
-         * Returns the text of the message.
-         *
-         * @return the trimmed, non-blank text
-         */
-        public String getText() {
-            return text;
-        }
-    }
-
-    /**
-     * Whether a submitted message was taken. A rejected message is not sent, so its text is still the user's.
-     */
-    final class SubmitResult {
-
-        private static final SubmitResult ACCEPTED = new SubmitResult(true);
-        private static final SubmitResult REJECTED = new SubmitResult(false);
-
-        private final boolean accepted;
-
-        private SubmitResult(boolean accepted) {
-            this.accepted = accepted;
-        }
-
-        /**
-         * Returns the result of a message that was sent.
-         *
-         * @return the accepted result
-         */
-        public static SubmitResult accepted() {
-            return ACCEPTED;
-        }
-
-        /**
-         * Returns the result of a message that was not sent.
-         *
-         * @return the rejected result
-         */
-        public static SubmitResult rejected() {
-            return REJECTED;
-        }
-
-        /**
-         * Returns whether the message was sent.
-         *
-         * @return {@code true} if the message was sent
-         */
-        public boolean isAccepted() {
-            return accepted;
-        }
-    }
+    Registration addMessageSentListener(ComponentEventListener<AiChatMessageSentEvent> listener);
 }

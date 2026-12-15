@@ -24,6 +24,7 @@ import io.jmix.aitools.tool.impl.AiToolDescriptorProviderImpl;
 import io.jmix.aitoolsflowui.AiToolsFlowuiConfiguration;
 import io.jmix.aitoolsflowui.icon.AiIconProvider;
 import io.jmix.aitoolsflowui.icon.impl.DefaultAiIconProvider;
+import io.jmix.aitoolsflowui.service.AiChatLlmProviderFactory;
 import io.jmix.core.CoreConfiguration;
 import io.jmix.core.annotation.JmixModule;
 import io.jmix.flowui.FlowuiConfiguration;
@@ -58,6 +59,11 @@ public class AiToolsFlowuiTestConfiguration {
     @Bean
     AiToolDescriptorProvider aiToolDescriptorProvider() {
         return new AiToolDescriptorProviderImpl();
+    }
+
+    @Bean
+    AiChatLlmProviderFactory llmProviderFactory() {
+        return TestLlmProvider::new;
     }
 
     @Bean

@@ -46,6 +46,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import test_support.AiToolsFlowuiTestConfiguration;
 import test_support.TestAiChatMessageService;
 import test_support.TestAiConversationService;
+import test_support.TestUiAccess;
 import test_support.view.ChatEmbedTestView;
 
 import java.util.ArrayList;
@@ -116,6 +117,8 @@ class AiChatFragmentPanelTest {
 
         fragment.setAiAvatarIconSupplier(avatarSupplier);
         fragment.setConversation(conversation);
+        // The panel loads the messages once the call is over, as the end of the request would.
+        TestUiAccess.roundtrip();
 
         TimelineChatPanel panel = (TimelineChatPanel) panelOf(fragment);
         assertSame(avatarSupplier, panel.getAiAvatarIconSupplier());

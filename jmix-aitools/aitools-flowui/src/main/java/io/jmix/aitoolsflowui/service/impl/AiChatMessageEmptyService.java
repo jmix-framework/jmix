@@ -59,6 +59,11 @@ public class AiChatMessageEmptyService implements AiChatMessageService {
     }
 
     @Override
+    public void deleteMessage(AiChatMessage message) {
+        // Nothing is stored.
+    }
+
+    @Override
     public Map<AiConversation, AiChatMessage> loadLatestMessages(Collection<AiConversation> conversations,
                                                                  @Nullable AiChatMessageType type) {
         return Map.of();

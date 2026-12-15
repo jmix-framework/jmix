@@ -115,6 +115,24 @@ public class AiChatMessageDataService implements AiChatMessageService {
     }
 
     @Override
+    public void deleteMessage(AiChatMessage message) {
+        Preconditions.checkNotNullArgument(message);
+
+        if (message.getId() == null) {
+            // Without the id condition the query would match any message of the user.
+            return;
+        }
+
+        dataManager.load(AiChatMessageEntity.class)
+                .condition(LogicalCondition.and(
+                        PropertyCondition.equal("id", message.getId()),
+                        PropertyCondition.equal("conversation.username", currentUsername())))
+                .fetchPlan(FetchPlan.BASE)
+                .optional()
+                .ifPresent(entity -> dataManager.remove(entity));
+    }
+
+    @Override
     public Map<AiConversation, AiChatMessage> loadLatestMessages(Collection<AiConversation> conversations,
                                                                  @Nullable AiChatMessageType type) {
         Preconditions.checkNotNullArgument(conversations);

@@ -19,27 +19,23 @@ package io.jmix.aitoolsflowui.fragment.chat;
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentEventListener;
+import com.vaadin.flow.component.DetachEvent;
 import com.vaadin.flow.component.HasSize;
+import com.vaadin.flow.component.ai.provider.LLMProvider;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.shared.Tooltip;
 import com.vaadin.flow.function.SerializableSupplier;
 import com.vaadin.flow.shared.Registration;
-import io.jmix.aitools.tool.AiToolStatusUpdate;
 import io.jmix.aitoolsflowui.AiToolsFlowuiProperties;
 import io.jmix.aitoolsflowui.fragment.chat.support.ConversationTitleSupport;
-import io.jmix.aitoolsflowui.generation.AiChatGeneration;
 import io.jmix.aitoolsflowui.generation.AiChatGenerationManager;
-import io.jmix.aitoolsflowui.generation.AiChatGenerationRejectedException;
-import io.jmix.aitoolsflowui.generation.AiToolStatusUtils;
-import io.jmix.aitoolsflowui.generation.event.AiChatGenerationCancelledEvent;
-import io.jmix.aitoolsflowui.generation.event.AiChatGenerationCompletedEvent;
+import io.jmix.aitoolsflowui.generation.AiChatGenerationSubscription;
 import io.jmix.aitoolsflowui.generation.event.AiChatGenerationEvent;
-import io.jmix.aitoolsflowui.generation.event.AiChatGenerationFailedEvent;
 import io.jmix.aitoolsflowui.generation.event.AiChatGenerationProgressEvent;
-import io.jmix.aitoolsflowui.generation.event.AiChatGenerationStartedEvent;
 import io.jmix.aitoolsflowui.model.AiChatMessage;
 import io.jmix.aitoolsflowui.model.AiConversation;
+import io.jmix.aitoolsflowui.service.AiChatLlmProviderFactory;
 import io.jmix.aitoolsflowui.service.AiChatMessageService;
 import io.jmix.aitoolsflowui.service.AiChatService;
 import io.jmix.aitoolsflowui.service.AiConversationAutoTitleService;
@@ -65,17 +61,18 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.event.EventListener;
 
-import java.util.*;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
 
 /**
  * The AI chat of one {@link AiConversation}. Embed it in a view or fragment and bind a conversation to it.
  * <p>
- * The fragment sends messages and follows the response that runs on the server, including after a refresh or reopen.
- * It also titles the conversation and shows the title row. The conversation itself is drawn by an
- * {@link AiChatPanel} from the first {@link AiChatPanelProvider} by order. By default, this is the add-on's timeline,
- * and another add-on can replace it with its own chat.
+ * The chat itself — the messages, sending and the response that runs in the background, including after a page
+ * refresh or reopen — is run by an {@link AiChatPanel} from the first {@link AiChatPanelProvider} by order. By
+ * default, this is the add-on's timeline, and another add-on can replace it with its own chat. The fragment
+ * configures the panel, shows the title row and titles the conversation.
  */
 @Experimental
 @FragmentDescriptor("ai-chat-fragment.xml")
@@ -94,8 +91,6 @@ public class AiChatFragment extends Fragment<VerticalLayout> {
     @Autowired
     protected AiConversationService conversationService;
     @Autowired
-    protected AiChatGenerationManager generationManager;
-    @Autowired
     protected AiChatService chatService;
     @Autowired
     protected AiToolsFlowuiProperties properties;
@@ -105,6 +100,10 @@ public class AiChatFragment extends Fragment<VerticalLayout> {
     protected AiConversationAutoTitleService autoTitleService;
     @Autowired
     protected AiChatPanelFactory chatPanelFactory;
+    @Autowired
+    protected AiChatLlmProviderFactory defaultLlmProviderFactory;
+    @Autowired
+    protected AiChatGenerationManager generationManager;
 
     @ViewComponent
     protected H3 conversationTitle;
@@ -125,40 +124,23 @@ public class AiChatFragment extends Fragment<VerticalLayout> {
     @Nullable
     protected AiConversation conversation;
 
-    /**
-     * Whether the chat shows a response as running ("thinking").
-     */
-    protected boolean responseShown;
+    @Nullable
+    protected AiChatLlmProviderFactory llmProviderFactory;
 
     /**
-     * The response the thinking indicator stands for; {@code null} until its started event arrives.
+     * Follows the responses of the bound conversation for the title row while the fragment is attached.
      */
     @Nullable
-    protected UUID shownGenerationId;
+    protected AiChatGenerationSubscription subscription;
 
     /**
-     * Sequence number of the last status update the indicator shows, so that a progress event already included in a
-     * snapshot is not applied twice.
+     * Whether the bound conversation has no messages; {@code null} if they were not loaded since the conversation was
+     * bound.
      */
-    protected long shownStatusSequence;
-
-    /**
-     * Folded statuses of the shown response, the source of truth: they fold by the same rule as the server's
-     * snapshot. The panel gets a copy through {@link AiChatPanel#showStatuses(List)}.
-     */
-    protected final List<AiToolStatusUpdate> thinkingStatuses = new ArrayList<>();
-
-    /**
-     * Whether the chat shows any message of the conversation; the first message sent into an empty one titles it.
-     */
-    protected boolean messagesShown;
+    @Nullable
+    protected Boolean conversationEmpty;
 
     protected boolean readOnly;
-
-    /**
-     * Whether the host lets the user type. A response shown as running disables the message input regardless.
-     */
-    protected boolean messageInputEnabled = true;
 
     protected boolean chatUnavailableWarned;
 
@@ -166,14 +148,34 @@ public class AiChatFragment extends Fragment<VerticalLayout> {
     protected AiConversationTitleMode titleModeOverride;
 
     /**
-     * Binds a conversation to the chat.
+     * Binds a conversation to the chat: the panel shows it, with a model provider of its own, and the title row shows
+     * its title.
      *
      * @param conversation conversation to show, or {@code null} to clear the chat
      */
     public void setConversation(@Nullable AiConversation conversation) {
-        this.conversation = conversation;
+        unsubscribe();
 
-        resync();
+        this.conversation = conversation;
+        conversationEmpty = null;
+
+        AiChatPanel panel = getChatPanel();
+        // Each conversation gets a provider instance of its own:
+        // a response of the previous conversation may still use the previous one.
+        panel.setLlmProvider(createLlmProvider());
+        panel.setConversation(conversation);
+
+        if (isAttached()) {
+            if (!subscribe()) {
+                // The conversation is gone, and the chat is already cleared.
+                return;
+            }
+            // The host's instance may be stale, e.g. kept in a list since before the title was generated.
+            reloadConversation();
+        }
+        applyConversationTitleText(this.conversation != null ? this.conversation.getTitle() : null);
+        refreshRenameButton();
+        warnIfAiUnavailable();
     }
 
     /**
@@ -186,13 +188,39 @@ public class AiChatFragment extends Fragment<VerticalLayout> {
     }
 
     /**
-     * Hides the message input and the conversation rename control.
+     * Sets the factory of the model providers this chat answers with; {@code null} restores the default. The
+     * fragment takes a new provider from it for every conversation it shows.
      *
-     * @param readOnly {@code true} to hide them
+     * @param llmProviderFactory the factory, or {@code null} for the default one
+     */
+    public void setLlmProviderFactory(@Nullable AiChatLlmProviderFactory llmProviderFactory) {
+        this.llmProviderFactory = llmProviderFactory;
+
+        if (chatPanel != null && conversation != null) {
+            chatPanel.setLlmProvider(createLlmProvider());
+        }
+    }
+
+    /**
+     * Returns the factory the host set.
+     *
+     * @return the factory, or {@code null} if the default one is used
+     */
+    @Nullable
+    public AiChatLlmProviderFactory getLlmProviderFactory() {
+        return llmProviderFactory;
+    }
+
+    /**
+     * Makes the chat read-only: the panel hides its message input, and the rename control is hidden.
+     *
+     * @param readOnly {@code true} for a read-only chat
      */
     public void setReadOnly(boolean readOnly) {
         this.readOnly = readOnly;
-        refreshInputVisibility();
+
+        getChatPanel().setReadOnly(readOnly);
+        refreshRenameButton();
     }
 
     /**
@@ -217,6 +245,16 @@ public class AiChatFragment extends Fragment<VerticalLayout> {
     }
 
     /**
+     * Adds a listener notified when the bound conversation no longer exists or is no longer accessible.
+     *
+     * @param listener the listener
+     * @return a registration that removes the listener
+     */
+    public Registration addConversationNotFoundListener(ComponentEventListener<AiConversationNotFoundEvent> listener) {
+        return getEventBus().addListener(AiConversationNotFoundEvent.class, listener);
+    }
+
+    /**
      * Overrides the application-level {@code jmix.aitools.ui.conversation-title-mode} for this chat.
      *
      * @param titleMode the title mode for this chat, or {@code null} to use the application-level setting
@@ -226,41 +264,39 @@ public class AiChatFragment extends Fragment<VerticalLayout> {
     }
 
     /**
-     * Enables or disables the message input for the host's own reasons. The chat keeps sending blocked while it shows
-     * a response as running regardless, and the end of a response never enables an input the host disabled.
+     * Enables or disables the message input for the host's own reasons. The panel keeps sending blocked while a
+     * response runs regardless, and the end of a response never enables an input the host disabled.
      *
      * @param enabled {@code false} to disable the input; {@code true} to enable it unless a response is running
      */
     public void setMessageInputEnabled(boolean enabled) {
-        this.messageInputEnabled = enabled;
-        updateMessageInputEnabled();
+        getChatPanel().setInputEnabled(enabled);
     }
 
     /**
-     * Returns whether the chat shows an assistant response as running in the bound conversation. The response itself
-     * runs on the server and is not lost when the host view closes.
+     * Returns whether the panel shows an assistant response as running in the bound conversation. The response
+     * itself runs in the background and is not lost when the host view closes.
      *
      * @return {@code true} while an assistant response is shown as running
      */
     public boolean isAwaitingResponse() {
-        return responseShown;
+        return chatPanel != null && chatPanel.isGenerating();
     }
 
     /**
-     * Sends a user message to the bound conversation and starts the assistant's response. Nothing is sent when no
-     * conversation is bound, the text is blank, a response is already shown as running, or the AI is not available.
+     * Sends a user message to the bound conversation through the panel, which starts the assistant's response and
+     * shows both. Nothing is sent when no conversation is bound, the text is blank, a response is already shown as
+     * running, or the AI is not available.
      * <p>
-     * Persists the message, starts the assistant's response on the server, shows the message and the thinking
-     * indicator and disables the message input. Used by hosts that start a conversation with an initial prompt (the
-     * chat-hub flow). The message input is not touched, so a message that is not sent is not put into it.
+     * Used by hosts that start a conversation with an initial prompt (the chat-hub flow). The message input is not
+     * touched, so a message that is not sent is not put into it.
      *
-     * @param userMessage message text to send; a {@code null} or blank value is ignored
+     * @param message message text to send; a {@code null} or blank value is ignored
      */
-    public void sendMessage(@Nullable String userMessage) {
-        if (userMessage == null || userMessage.isBlank()) {
-            return;
+    public void sendMessage(@Nullable String message) {
+        if (message != null) {
+            getChatPanel().sendMessage(message);
         }
-        startMessage(userMessage);
     }
 
     /**
@@ -298,80 +334,30 @@ public class AiChatFragment extends Fragment<VerticalLayout> {
     public void onReady(final ReadyEvent event) {
         renameConversationBtn.addClickListener(clickEvent -> openTitleEditDialog());
 
-        resync();
-    }
-
-    @EventListener
-    public void onGenerationStarted(AiChatGenerationStartedEvent event) {
-        if (!event.belongsTo(conversation)) {
-            return;
-        }
-
-        boolean otherGenerationShown = shownGenerationId != null
-                && !shownGenerationId.equals(event.getGenerationId());
-
-        if (!responseShown || otherGenerationShown) {
-            // The question was sent elsewhere, e.g. from another tab, or the previous response's outcome was missed,
-            // so the chat lacks the latest messages.
-            reloadConversation();
-            refreshAll();
-        }
-
-        if (!event.getGenerationId().equals(shownGenerationId)) {
-            shownGenerationId = event.getGenerationId();
-            shownStatusSequence = 0;
-        }
-
-        showThinkingIndicator();
-    }
-
-    @EventListener
-    public void onGenerationProgress(AiChatGenerationProgressEvent event) {
-        if (event.belongsTo(conversation)
-                && responseShown
-                && event.getGenerationId().equals(shownGenerationId)
-                && event.getSequence() > shownStatusSequence) {
-            shownStatusSequence = event.getSequence();
-            appendThinkingStatusUpdate(event.getUpdate());
-        }
-    }
-
-    @EventListener
-    public void onGenerationCompleted(AiChatGenerationCompletedEvent event) {
-        if (event.belongsTo(conversation) && isShownOrNone(event)) {
-            handleAssistantResponseDone(event.getAssistantMessageId());
-        }
-    }
-
-    @EventListener
-    public void onGenerationFailed(AiChatGenerationFailedEvent event) {
-        if (event.belongsTo(conversation) && isShownOrNone(event)) {
-            showAssistantProcessingError();
-        }
-    }
-
-    @EventListener
-    public void onGenerationCancelled(AiChatGenerationCancelledEvent event) {
-        // With no response shown, nothing was locked for one.
-        if (event.belongsTo(conversation) && isAwaitingResponse() && isShownOrNone(event)) {
-            removeThinkingIndicator();
-            focusMessageInput();
-        }
+        // A fragment declared in XML shows its panel even if the host binds nothing.
+        getChatPanel();
+        refreshRenameButton();
     }
 
     @Override
     protected void onAttach(AttachEvent attachEvent) {
         super.onAttach(attachEvent);
 
-        // A re-attached fragment (e.g. a Tabbed Mode tab switch)
-        // missed the events sent while it was detached.
-        if (!attachEvent.isInitialAttach() && conversation != null) {
-            resync();
+        if (conversation != null && subscribe()) {
+            // The title may have changed while the fragment was detached.
+            refreshConversationTitle();
         }
     }
 
+    @Override
+    protected void onDetach(DetachEvent detachEvent) {
+        unsubscribe();
+
+        super.onDetach(detachEvent);
+    }
+
     /**
-     * Returns the panel the conversation is drawn with, creating it on first use.
+     * Returns the panel that runs the chat, creating it on first use.
      *
      * @return the panel
      */
@@ -383,15 +369,14 @@ public class AiChatFragment extends Fragment<VerticalLayout> {
     }
 
     /**
-     * Creates the panel the conversation is drawn with and wires it to this fragment.
+     * Creates the panel that runs the chat and wires it to this fragment.
      *
      * @return the new panel
      */
     protected AiChatPanel createChatPanel() {
         AiChatPanel createdChatPanel = chatPanelFactory.createChatPanel(this);
-        createdChatPanel.setSubmitHandler(this::submitMessage);
-        createdChatPanel.setStopHandler(this::stopResponse);
-        createdChatPanel.setRetryHandler(this::retryResponse);
+        createdChatPanel.setMessageLoader(this::loadMessages);
+        createdChatPanel.addMessageSentListener(this::onMessageSent);
         if (aiAvatarIconSupplier != null && createdChatPanel instanceof HasAiAvatarIcon avatarPanel) {
             avatarPanel.setAiAvatarIconSupplier(aiAvatarIconSupplier);
         }
@@ -404,114 +389,118 @@ public class AiChatFragment extends Fragment<VerticalLayout> {
     }
 
     /**
-     * Sends a message the user submitted in the panel.
+     * Loads the messages the panel shows, oldest first. Remembers whether the bound conversation has any, to tell
+     * whether the next message sent is its first.
      *
-     * @param context the submitted message
-     * @return whether the message was sent, so that the panel can give a rejected text back to the user
+     * @param context what the panel asks to load
+     * @return the messages
      */
-    protected AiChatPanel.SubmitResult submitMessage(AiChatPanel.SubmitContext context) {
-        return startMessage(context.getText())
-                ? AiChatPanel.SubmitResult.accepted()
-                : AiChatPanel.SubmitResult.rejected();
+    protected List<AiChatMessage> loadMessages(AiChatMessageLoader.Context context) {
+        List<AiChatMessage> loaded = List.copyOf(messageService.loadMessages(context.getConversation()));
+        if (conversation != null && Objects.equals(conversation.getId(), context.getConversation().getId())) {
+            conversationEmpty = loaded.isEmpty();
+        }
+        return loaded;
+    }
+
+    @Nullable
+    protected LLMProvider createLlmProvider() {
+        if (conversation == null || !chatService.isAvailable()) {
+            return null;
+        }
+        AiChatLlmProviderFactory factory = llmProviderFactory != null ? llmProviderFactory : defaultLlmProviderFactory;
+        return factory.create();
+    }
+
+    protected void onMessageSent(AiChatMessageSentEvent event) {
+        if (!isFirstMessageSent()) {
+            return;
+        }
+        // Auto-titling is optional and must never break sending.
+        try {
+            applyAutoTitle(Objects.requireNonNullElse(event.getMessage().getContent(), "").trim());
+        } catch (RuntimeException e) {
+            log.warn("Automatic conversation titling failed; continuing with the message", e);
+        }
     }
 
     /**
-     * Sends a non-blank user message and starts the assistant's response.
+     * Returns whether the message just sent is the first one of the bound conversation.
      *
-     * @param userMessage the non-blank message text
-     * @return {@code true} if the message was sent
+     * @return {@code true} if the conversation had no messages before
      */
-    protected boolean startMessage(String userMessage) {
-        if (isAwaitingResponse()) {
-            log.debug("Ignoring a message while awaiting an assistant response");
-            return false;
+    protected boolean isFirstMessageSent() {
+        Boolean loadedEmpty = conversationEmpty;
+        boolean first;
+        if (loadedEmpty != null) {
+            first = loadedEmpty;
+        } else {
+            // Not loaded since binding: the message is already saved, so it is the first one if it is the only one.
+            first = conversation != null
+                    && loadMessages(new AiChatMessageLoader.Context(conversation)).size() == 1;
         }
+        // A chat never empties a conversation: a question it answers again stays.
+        conversationEmpty = false;
+        return first;
+    }
+
+    /**
+     * Subscribes to the responses of the bound conversation, which keep the title row in line with it.
+     *
+     * @return {@code false} if the conversation is gone, and the chat was cleared
+     */
+    protected boolean subscribe() {
+        unsubscribe();
         if (conversation == null) {
-            log.warn("Cannot submit message — no conversation bound to the fragment");
-            return false;
+            return true;
         }
-        if (!chatService.isAvailable()) {
-            log.warn("Cannot submit message — AI is not configured");
-            return false;
-        }
-
-        String trimmedMessage = userMessage.trim();
-        boolean firstMessage = !messagesShown;
-        AiChatMessage savedUserMessage;
         try {
-            savedUserMessage = generationManager.start(conversation, trimmedMessage);
-        } catch (AiChatGenerationRejectedException e) {
-            log.debug("Not sent: a response is already running in conversation {}", e.getConversationId());
-            resync();
-            notifications.create(getMessage("aiChatFragment.alreadyResponding"))
-                    .withType(Notifications.Type.WARNING)
-                    .show();
-            return false;
-        } catch (RuntimeException e) {
-            handleStartFailure(e);
+            subscription = generationManager.subscribe(conversation, this, this::onGenerationEvent);
+        } catch (AccessDeniedException e) {
+            log.debug("Conversation {} is no longer accessible", conversation.getId());
+            handleConversationNotFound();
             return false;
         }
-
-        // Auto-titling happens on the first message only.
-        // It is optional and must never break sending.
-        if (firstMessage) {
-            try {
-                applyAutoTitle(trimmedMessage);
-            } catch (RuntimeException e) {
-                log.warn("Automatic conversation titling failed; continuing with the message", e);
-            }
-        }
-
-        getChatPanel().appendUserMessage(savedUserMessage);
-        messagesShown = true;
-        showThinkingIndicator();
         return true;
     }
 
-    /**
-     * Starts the assistant's answer again to the last question of the bound conversation, e.g. after the previous
-     * response failed. Ignored while a response is shown as running, without a bound conversation and when the AI
-     * is not available. When there is nothing to answer any more (the question got its answer meanwhile, e.g. in
-     * another tab) or another response already runs, the chat is brought in line with the server instead. Called by
-     * the panel's Retry control.
-     */
-    protected void retryResponse() {
-        if (isAwaitingResponse() || conversation == null || !chatService.isAvailable()) {
-            return;
+    protected void unsubscribe() {
+        if (subscription != null) {
+            subscription.remove();
+            subscription = null;
         }
-
-        AiChatMessage question;
-        try {
-            question = generationManager.retry(conversation);
-        } catch (AiChatGenerationRejectedException e) {
-            log.debug("Not retried: a response is already running in conversation {}", e.getConversationId());
-            resync();
-            return;
-        } catch (RuntimeException e) {
-            handleStartFailure(e);
-            return;
-        }
-
-        if (question == null) {
-            resync();
-            return;
-        }
-        // Reloading drops what the failed response left, e.g. a transient error message.
-        refreshAll();
-        showThinkingIndicator();
     }
 
-    protected void stopResponse() {
+    protected void onGenerationEvent(AiChatGenerationEvent event) {
+        // A tool status says nothing about the title. A new question may come with the first message's title,
+        // and by the end of a response the title may have been generated or renamed in another tab.
+        if (!(event instanceof AiChatGenerationProgressEvent)) {
+            refreshConversationTitle();
+        }
+    }
+
+    protected void handleConversationNotFound() {
         if (conversation == null) {
+            // Nothing is bound: the loss is already handled.
             return;
         }
-        try {
-            // The response is shown as running until its cancelled event arrives.
-            generationManager.cancel(conversation);
-        } catch (AccessDeniedException e) {
-            log.debug("Nothing to stop: conversation {} is no longer accessible", conversation.getId());
-            resync();
-        }
+        conversation = null;
+        conversationEmpty = null;
+
+        unsubscribe();
+
+        AiChatPanel panel = getChatPanel();
+        panel.setLlmProvider(null);
+        panel.setConversation(null);
+
+        applyConversationTitleText(null);
+        refreshRenameButton();
+
+        fireEvent(new AiConversationNotFoundEvent(this));
+    }
+
+    protected void refreshRenameButton() {
+        renameConversationBtn.setVisible(conversation != null && !readOnly && chatService.isAvailable());
     }
 
     protected String getMessage(String key) {
@@ -589,107 +578,17 @@ public class AiChatFragment extends Fragment<VerticalLayout> {
     }
 
     /**
-     * An outcome is handled unless the fragment shows another response: then it is a late event of an earlier one.
-     *
-     * @param event outcome event of a response in the bound conversation
-     * @return {@code true} unless the fragment shows a different response
+     * Re-reads the bound conversation and shows its title if it changed, e.g. in another tab or by the title
+     * generation in the background.
      */
-    protected boolean isShownOrNone(AiChatGenerationEvent event) {
-        return shownGenerationId == null || shownGenerationId.equals(event.getGenerationId());
-    }
+    protected void refreshConversationTitle() {
+        reloadConversation();
 
-    protected void handleAssistantResponseDone(UUID assistantMessageId) {
-        removeThinkingIndicator();
+        String title = conversation != null ? conversation.getTitle() : null;
 
-        // Re-binding by id reloads the conversation (an automatic title may have landed) and its messages,
-        // after which the new assistant message can be marked.
-        if (conversation != null) {
-            setConversationId(conversation.getId());
-        }
-
-        getChatPanel().onResponseCompleted(assistantMessageId);
-
-        // Another response may already be running (sent from another tab);
-        // then the message input stays locked.
-        if (!isAwaitingResponse()) {
-            focusMessageInput();
-        }
-    }
-
-    /**
-     * Reports a response that could not be started, e.g. because the question could not be saved, after bringing
-     * the chat in line with the server.
-     *
-     * @param e the failure
-     */
-    protected void handleStartFailure(RuntimeException e) {
-        log.error("Failed to start an assistant response", e);
-        resync();
-        notifications.create(getMessage("aiChatFragment.errorProcessingMessage"))
-                .withType(Notifications.Type.ERROR)
-                .show();
-    }
-
-    protected void showAssistantProcessingError() {
-        removeThinkingIndicator();
-        getChatPanel().showResponseFailed(getMessage("aiChatFragment.errorProcessingMessage"));
-
-        focusMessageInput();
-    }
-
-    protected void showThinkingIndicator() {
-        if (responseShown) {
-            return;
-        }
-
-        thinkingStatuses.clear();
-
-        responseShown = true;
-        getChatPanel().showResponseRunning();
-
-        updateMessageInputEnabled();
-    }
-
-    protected void removeThinkingIndicator() {
-        if (responseShown) {
-            responseShown = false;
-            getChatPanel().hideResponseRunning();
-        }
-        shownGenerationId = null;
-        shownStatusSequence = 0;
-        thinkingStatuses.clear();
-
-        updateMessageInputEnabled();
-    }
-
-    protected void appendThinkingStatusUpdate(@Nullable AiToolStatusUpdate statusUpdate) {
-        if (!responseShown || !AiToolStatusUtils.fold(thinkingStatuses, statusUpdate)) {
-            return;
-        }
-
-        getChatPanel().showStatuses(List.copyOf(thinkingStatuses));
-    }
-
-    /**
-     * Brings the fragment in line with the server: reloads the messages and shows the response running in the
-     * bound conversation, with the tool statuses it has reported so far.
-     */
-    protected void resync() {
-        // Snapshot before loading: when no response runs any more, its answer is already saved and gets loaded.
-        Optional<AiChatGeneration> generation = conversation != null
-                ? generationManager.getGeneration(conversation)
-                : Optional.empty();
-
-        refreshAll();
-
-        if (generation.isPresent()) {
-            showThinkingIndicator();
-            // The snapshot statuses are already folded.
-            thinkingStatuses.addAll(generation.get().getStatuses());
-            getChatPanel().showStatuses(List.copyOf(thinkingStatuses));
-
-            shownGenerationId = generation.get().getGenerationId();
-            shownStatusSequence = generation.get().getStatusSequence();
+        // Compared with the text shown: the instance may be shared and changed in place.
+        if (!Objects.requireNonNullElse(title, "").equals(conversationTitle.getText())) {
+            applyConversationTitleText(title);
         }
     }
 
@@ -705,23 +604,6 @@ public class AiChatFragment extends Fragment<VerticalLayout> {
         if (reloaded != null) {
             conversation = reloaded;
         }
-    }
-
-    /**
-     * Reloads the title, the messages and the message input state. The running response, if shown, is dropped first:
-     * the reloaded messages replace everything shown, the thinking indicator included.
-     */
-    protected void refreshAll() {
-        removeThinkingIndicator();
-
-        applyConversationTitleText(conversation != null ? conversation.getTitle() : null);
-
-        Collection<AiChatMessage> loadedMessages = loadMessages();
-        messagesShown = !loadedMessages.isEmpty();
-        getChatPanel().showMessages(loadedMessages);
-
-        refreshInputVisibility();
-        warnIfAiUnavailable();
     }
 
     protected void applyConversationTitleText(@Nullable String title) {
@@ -744,30 +626,6 @@ public class AiChatFragment extends Fragment<VerticalLayout> {
         notifications.create(getMessage("aiChatFragment.chatUnavailable"))
                 .withType(Notifications.Type.WARNING)
                 .show();
-    }
-
-    /**
-     * Loads all messages of the bound conversation, oldest first. Empty when no
-     * conversation is bound or it has not been persisted yet.
-     *
-     * @return the bound conversation's messages, oldest first; empty if none
-     */
-    protected Collection<AiChatMessage> loadMessages() {
-        if (conversation == null || conversation.getId() == null) {
-            return List.of();
-        }
-        return messageService.loadMessages(conversation);
-    }
-
-    protected void updateMessageInputEnabled() {
-        getChatPanel().setInputEnabled(messageInputEnabled
-                && !(getChatPanel().isInputLockedWhileResponding() && isAwaitingResponse()));
-    }
-
-    protected void refreshInputVisibility() {
-        boolean show = conversation != null && !readOnly && chatService.isAvailable();
-        getChatPanel().setInputVisible(show);
-        renameConversationBtn.setVisible(show);
     }
 
     @Nullable

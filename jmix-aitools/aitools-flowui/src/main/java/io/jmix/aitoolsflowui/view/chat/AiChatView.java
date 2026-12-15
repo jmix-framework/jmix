@@ -103,6 +103,7 @@ public class AiChatView extends StandardView {
         // dialog header) renders that title - so the chat must not repeat it.
         chatFragment.setTitleVisible(false);
         chatFragment.addTitleChangeListener(titleChangeEvent -> applyPageTitle(titleChangeEvent.getTitle()));
+        chatFragment.addConversationNotFoundListener(notFoundEvent -> showConversationNotFound());
     }
 
     @Subscribe
@@ -199,6 +200,15 @@ public class AiChatView extends StandardView {
             // arrives - fall back to the static view title explicitly.
             applyPageTitle(null);
         }
+    }
+
+    /**
+     * Shows the "not found" layout when the bound conversation is deleted or no longer accessible.
+     */
+    protected void showConversationNotFound() {
+        conversation = null;
+        conversationNotFound = true;
+        applyConversation();
     }
 
     /**

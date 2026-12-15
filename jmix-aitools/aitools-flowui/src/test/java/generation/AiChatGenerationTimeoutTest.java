@@ -17,6 +17,7 @@
 package generation;
 
 import io.jmix.aitoolsflowui.generation.AiChatGenerationManager;
+import io.jmix.aitoolsflowui.generation.event.AiChatGenerationCompletedEvent;
 import io.jmix.aitoolsflowui.generation.event.AiChatGenerationFailedEvent;
 import io.jmix.aitoolsflowui.generation.event.AiChatGenerationStartedEvent;
 import io.jmix.aitoolsflowui.model.AiChatMessage;
@@ -35,6 +36,7 @@ import test_support.TestAiChatService;
 import test_support.TestAiConversationService;
 import test_support.TestAuthentication;
 import test_support.TestGenerationWorkers;
+import test_support.TestLlmProvider;
 import test_support.TestUiUserEventCollector;
 
 import java.util.List;
@@ -89,7 +91,7 @@ class AiChatGenerationTimeoutTest {
             return "late answer";
         });
 
-        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi"));
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi", new TestLlmProvider()));
         events.await(AiChatGenerationFailedEvent.class);
         release.countDown();
         ownWorkers.awaitIdle();
@@ -113,12 +115,35 @@ class AiChatGenerationTimeoutTest {
             return "answer";
         });
 
-        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi"));
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi", new TestLlmProvider()));
         events.await(AiChatGenerationFailedEvent.class);
         release.countDown();
         ownWorkers.awaitIdle();
 
         assertFalse(modelCalled.get());
         assertEquals(1, messageService.loadMessages(conversation).size());
+    }
+
+    @Test
+    void timeout_freesTheProvider_forAnotherConversation() throws Exception {
+        AiConversation first = conversationService.addConversation("First", "alice");
+        AiConversation second = conversationService.addConversation("Second", "alice");
+        TestLlmProvider provider = new TestLlmProvider();
+        ownWorkers = TestGenerationWorkers.install(manager);
+        chatService.setResponder(spec -> {
+            TestAiChatService.awaitIgnoringInterrupt(release);
+            return "late answer";
+        });
+
+        TestAuthentication.runAs("alice", () -> manager.start(first, "Hi", provider));
+        events.await(AiChatGenerationFailedEvent.class);
+        release.countDown();
+        chatService.setResponder(spec -> "Fresh answer");
+        TestAuthentication.runAs("alice", () -> manager.start(second, "Hello", provider));
+        events.await(AiChatGenerationCompletedEvent.class);
+        ownWorkers.awaitIdle();
+
+        assertEquals(List.of(AiChatMessageType.USER, AiChatMessageType.ASSISTANT),
+                messageService.loadMessages(second).stream().map(AiChatMessage::getType).toList());
     }
 }

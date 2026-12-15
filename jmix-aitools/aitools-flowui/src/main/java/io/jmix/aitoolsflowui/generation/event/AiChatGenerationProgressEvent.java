@@ -29,7 +29,7 @@ import java.util.UUID;
 public class AiChatGenerationProgressEvent extends AiChatGenerationEvent {
 
     @Serial
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 6911364938031147002L;
 
     protected final AiToolStatusUpdate update;
     protected final long sequence;

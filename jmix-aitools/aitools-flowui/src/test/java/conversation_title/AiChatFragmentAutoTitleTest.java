@@ -21,6 +21,7 @@ import io.jmix.aitoolsflowui.AiToolsFlowuiProperties;
 import io.jmix.aitoolsflowui.fragment.chat.AiChatFragment;
 import io.jmix.aitoolsflowui.fragment.chat.AiConversationTitleMode;
 import io.jmix.aitoolsflowui.generation.AiChatGenerationManager;
+import io.jmix.aitoolsflowui.model.AiChatMessage;
 import io.jmix.aitoolsflowui.model.AiChatMessageType;
 import io.jmix.aitoolsflowui.model.AiConversation;
 import io.jmix.aitoolsflowui.service.AiConversationAutoTitleService;
@@ -38,7 +39,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import test_support.AiToolsFlowuiTestConfiguration;
 import test_support.TestAiChatMessageService;
+import test_support.TestAiChatPanelProvider;
 import test_support.TestAiConversationService;
+import test_support.TestGenerationSubscriptions;
 
 import java.util.UUID;
 
@@ -47,14 +50,14 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 
 /**
- * Automatic titling through {@link AiChatFragment#sendMessage(String)} in the default mode and with per-chat
- * overrides. The assistant response and the background title generation are mocked.
+ * Automatic titling by the first message of the conversation the chat panel reports as sent, in the default mode
+ * and with per-chat overrides. The panel is a stub that fires the event, and the background title generation is mocked.
  */
 @UiTest(viewBasePackages = {"io.jmix.aitoolsflowui.view", "test_support.view"})
-@SpringBootTest(classes = {AiToolsFlowuiTestConfiguration.class, FlowuiTestAssistConfiguration.class})
+@SpringBootTest(classes = {AiToolsFlowuiTestConfiguration.class, FlowuiTestAssistConfiguration.class,
+        TestAiChatPanelProvider.Config.class})
 class AiChatFragmentAutoTitleTest {
 
     @Autowired ViewNavigationSupport navigationSupport;
@@ -68,14 +71,14 @@ class AiChatFragmentAutoTitleTest {
 
     @BeforeEach
     void setUpGeneration() {
-        when(generationManager.start(any(), any())).thenAnswer(inv ->
-                messageService.createMessage(inv.getArgument(0), AiChatMessageType.USER, inv.getArgument(1)));
+        TestGenerationSubscriptions.install(generationManager);
     }
 
     @AfterEach
     void tearDown() {
         conversationService.clear();
         messageService.clear();
+        TestAiChatPanelProvider.reset();
     }
 
     @Test
@@ -84,11 +87,12 @@ class AiChatFragmentAutoTitleTest {
     }
 
     @Test
-    void sendMessage_firstMessage_setsTrimmedTitle_andPageTitle() {
+    void messageSent_firstMessage_setsCollapsedTitle_andPageTitle() {
         AiConversation conversation = conversationService.addConversation("New AI Conversation");
         AiChatView view = navigate(conversation.getId());
 
-        chatFragment(view).sendMessage("  Show me   revenue by region ");
+        // The panel saves the question trimmed; the title also collapses inner whitespace.
+        fireMessageSent(conversation, "Show me   revenue by region");
 
         assertEquals("Show me revenue by region",
                 conversationService.loadConversation(conversation.getId()).getTitle());
@@ -99,44 +103,49 @@ class AiChatFragmentAutoTitleTest {
     }
 
     @Test
-    void sendMessage_notFirstMessage_keepsTitle() {
+    void messageSent_notFirstMessage_keepsTitle() {
         AiConversation conversation = conversationService.addConversation("Earlier title");
         messageService.createMessage(conversation, AiChatMessageType.USER, "Earlier question");
         AiChatView view = navigate(conversation.getId());
 
-        chatFragment(view).sendMessage("Show me revenue by region");
+        fireMessageSent(conversation, "Show me revenue by region");
 
         assertEquals("Earlier title", conversationService.loadConversation(conversation.getId()).getTitle());
         assertEquals("Earlier title", view.getPageTitle());
     }
 
     @Test
-    void sendMessage_titleModeOverrideNone_keepsPresetTitle() {
+    void messageSent_titleModeOverrideNone_keepsPresetTitle() {
         AiConversation conversation = conversationService.addConversation("Preset title");
         AiChatView view = navigate(conversation.getId());
         AiChatFragment fragment = chatFragment(view);
 
         // The application-level mode is FIRST_MESSAGE and would overwrite; the per-chat NONE override wins.
         fragment.setTitleMode(AiConversationTitleMode.NONE);
-        fragment.sendMessage("Show me revenue by region");
+        fireMessageSent(conversation, "Show me revenue by region");
 
         assertEquals("Preset title", conversationService.loadConversation(conversation.getId()).getTitle());
         verifyNoInteractions(autoTitleService);
     }
 
     @Test
-    void sendMessage_titleModeOverrideGenerated_setsFirstMessageTitle_andStartsGeneration() {
+    void messageSent_titleModeOverrideGenerated_setsFirstMessageTitle_andStartsGeneration() {
         AiConversation conversation = conversationService.addConversation("New AI Conversation");
         AiChatView view = navigate(conversation.getId());
         AiChatFragment fragment = chatFragment(view);
 
         fragment.setTitleMode(AiConversationTitleMode.GENERATED);
-        fragment.sendMessage("Show me revenue by region");
+        fireMessageSent(conversation, "Show me revenue by region");
 
         assertEquals("Show me revenue by region",
                 conversationService.loadConversation(conversation.getId()).getTitle());
         verify(autoTitleService).generateAndApplyAsync(
                 eq(conversation.getId()), eq("Show me revenue by region"), eq("Show me revenue by region"), any());
+    }
+
+    private void fireMessageSent(AiConversation conversation, String text) {
+        AiChatMessage question = messageService.createMessage(conversation, AiChatMessageType.USER, text);
+        TestAiChatPanelProvider.lastChatPanel().fireMessageSent(question);
     }
 
     private AiChatView navigate(UUID id) {

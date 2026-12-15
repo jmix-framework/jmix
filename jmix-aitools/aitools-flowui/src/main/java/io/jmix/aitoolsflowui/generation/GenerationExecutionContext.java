@@ -36,6 +36,8 @@ import java.util.Map;
 @NullMarked
 public class GenerationExecutionContext {
 
+    protected static final ThreadLocal<@Nullable GenerationExecutionContext> CURRENT = new ThreadLocal<>();
+
     @Nullable
     protected final Authentication authentication;
     protected final Map<String, Object> sessionAttributes;
@@ -57,6 +59,17 @@ public class GenerationExecutionContext {
     }
 
     /**
+     * Returns the context {@link #run} installed on the current thread, so that work the generation hands to another
+     * thread can run within it too.
+     *
+     * @return the context, or {@code null} if the current thread runs no generation
+     */
+    @Nullable
+    public static GenerationExecutionContext current() {
+        return CURRENT.get();
+    }
+
+    /**
      * Runs the task on the current thread within the captured context and leaves no trace of it on the thread
      * afterwards, so a pooled thread starts the next task clean.
      *
@@ -69,9 +82,11 @@ public class GenerationExecutionContext {
         SecurityContextHolder.setContext(context);
         LogMdc.setup(authentication);
         ThreadLocalSessionData.setAttributes(sessionAttributes);
+        CURRENT.set(this);
         try {
             task.run();
         } finally {
+            CURRENT.remove();
             SecurityContextHolder.clearContext();
             LogMdc.setup(null);
             ThreadLocalSessionData.clear();

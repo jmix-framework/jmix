@@ -17,19 +17,21 @@
 package test_support;
 
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.ComponentEventListener;
+import com.vaadin.flow.component.ai.provider.LLMProvider;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.function.SerializableSupplier;
-import io.jmix.aitools.tool.AiToolStatusUpdate;
+import com.vaadin.flow.shared.Registration;
+import io.jmix.aitoolsflowui.fragment.chat.AiChatMessageLoader;
+import io.jmix.aitoolsflowui.fragment.chat.AiChatMessageSentEvent;
 import io.jmix.aitoolsflowui.fragment.chat.AiChatPanel;
 import io.jmix.aitoolsflowui.fragment.chat.HasAiAvatarIcon;
 import io.jmix.aitoolsflowui.model.AiChatMessage;
+import io.jmix.aitoolsflowui.model.AiConversation;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
-import java.util.UUID;
-import java.util.function.Function;
 
 /**
  * A chat panel that only records what the chat fragment told it.
@@ -37,33 +39,28 @@ import java.util.function.Function;
 public class TestAiChatPanel extends Div implements AiChatPanel, HasAiAvatarIcon {
 
     @Nullable
-    public Function<SubmitContext, SubmitResult> submitHandler;
+    public AiConversation conversation;
+    public final List<@Nullable AiConversation> conversations = new ArrayList<>();
     @Nullable
-    public Runnable stopHandler;
+    public AiChatMessageLoader messageLoader;
     @Nullable
-    public Runnable retryHandler;
-    public final List<AiChatMessage> shownMessages = new ArrayList<>();
-    public int showMessagesCalls;
-    public boolean lockedWhileResponding = true;
-    public boolean responseRunning;
-    @Nullable
-    public String failure;
+    public LLMProvider llmProvider;
+    public final List<@Nullable LLMProvider> llmProviders = new ArrayList<>();
+    public final List<String> sentTexts = new ArrayList<>();
+    public boolean generating;
     public boolean inputEnabled = true;
-    public boolean inputVisible = true;
+    public boolean readOnly;
+    public int focusCount;
     @Nullable
     public SerializableSupplier<Component> avatarIconSupplier;
 
     /**
-     * Submits the text as the user would from the panel's input.
+     * Fires {@link AiChatMessageSentEvent} as a real panel does after a message is saved.
      *
-     * @param text the submitted text
-     * @return what the chat fragment answered
+     * @param message the saved user message
      */
-    public SubmitResult submit(String text) {
-        if (submitHandler == null) {
-            throw new IllegalStateException("No submit handler set");
-        }
-        return submitHandler.apply(SubmitContext.of(text));
+    public void fireMessageSent(AiChatMessage message) {
+        fireEvent(new AiChatMessageSentEvent(this, message));
     }
 
     @Override
@@ -72,22 +69,30 @@ public class TestAiChatPanel extends Div implements AiChatPanel, HasAiAvatarIcon
     }
 
     @Override
-    public void setSubmitHandler(Function<SubmitContext, SubmitResult> handler) {
-        this.submitHandler = handler;
+    public void setConversation(@Nullable AiConversation conversation) {
+        this.conversation = conversation;
+        conversations.add(conversation);
     }
 
     @Override
-    public void setStopHandler(Runnable handler) {
-        this.stopHandler = handler;
+    public void setMessageLoader(AiChatMessageLoader loader) {
+        this.messageLoader = loader;
     }
 
     @Override
-    public void setRetryHandler(Runnable handler) {
-        this.retryHandler = handler;
+    public void setLlmProvider(@Nullable LLMProvider provider) {
+        this.llmProvider = provider;
+        llmProviders.add(provider);
     }
 
     @Override
-    public void focusInput() {
+    public void sendMessage(String text) {
+        sentTexts.add(text);
+    }
+
+    @Override
+    public boolean isGenerating() {
+        return generating;
     }
 
     @Override
@@ -96,48 +101,18 @@ public class TestAiChatPanel extends Div implements AiChatPanel, HasAiAvatarIcon
     }
 
     @Override
-    public void setInputVisible(boolean visible) {
-        this.inputVisible = visible;
+    public void setReadOnly(boolean readOnly) {
+        this.readOnly = readOnly;
     }
 
     @Override
-    public boolean isInputLockedWhileResponding() {
-        return lockedWhileResponding;
+    public void focusInput() {
+        focusCount++;
     }
 
     @Override
-    public void showMessages(Collection<AiChatMessage> messages) {
-        showMessagesCalls++;
-        shownMessages.clear();
-        shownMessages.addAll(messages);
-    }
-
-    @Override
-    public void appendUserMessage(AiChatMessage message) {
-        shownMessages.add(message);
-    }
-
-    @Override
-    public void showResponseRunning() {
-        responseRunning = true;
-    }
-
-    @Override
-    public void showStatuses(List<AiToolStatusUpdate> statuses) {
-    }
-
-    @Override
-    public void hideResponseRunning() {
-        responseRunning = false;
-    }
-
-    @Override
-    public void showResponseFailed(String errorText) {
-        this.failure = errorText;
-    }
-
-    @Override
-    public void onResponseCompleted(UUID assistantMessageId) {
+    public Registration addMessageSentListener(ComponentEventListener<AiChatMessageSentEvent> listener) {
+        return addListener(AiChatMessageSentEvent.class, listener);
     }
 
     @Override

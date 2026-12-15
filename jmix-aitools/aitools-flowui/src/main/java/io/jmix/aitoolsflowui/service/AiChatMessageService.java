@@ -71,4 +71,11 @@ public interface AiChatMessageService {
      * @return the conversation's messages, oldest first; empty if there are none
      */
     Collection<AiChatMessage> loadMessages(AiConversation conversation);
+
+    /**
+     * Deletes the message. A message that is not stored, or is in a conversation of another user, is left as is.
+     *
+     * @param message message to delete
+     */
+    void deleteMessage(AiChatMessage message);
 }

@@ -41,7 +41,7 @@ import java.io.Serializable;
  */
 public class AiToolStatusUpdate implements Serializable {
 
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 5012957425517367190L;
 
     protected final String message;
 

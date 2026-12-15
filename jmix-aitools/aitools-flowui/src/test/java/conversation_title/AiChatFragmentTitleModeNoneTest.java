@@ -16,8 +16,8 @@
 
 package conversation_title;
 
-import io.jmix.aitoolsflowui.fragment.chat.AiChatFragment;
 import io.jmix.aitoolsflowui.generation.AiChatGenerationManager;
+import io.jmix.aitoolsflowui.model.AiChatMessage;
 import io.jmix.aitoolsflowui.model.AiChatMessageType;
 import io.jmix.aitoolsflowui.model.AiConversation;
 import io.jmix.aitoolsflowui.view.chat.AiChatView;
@@ -34,18 +34,19 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import test_support.AiToolsFlowuiTestConfiguration;
 import test_support.TestAiChatMessageService;
+import test_support.TestAiChatPanelProvider;
 import test_support.TestAiConversationService;
+import test_support.TestGenerationSubscriptions;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
 
 /**
  * The application-level {@code NONE} mode keeps the default title.
  */
 @UiTest(viewBasePackages = {"io.jmix.aitoolsflowui.view", "test_support.view"})
 @SpringBootTest(
-        classes = {AiToolsFlowuiTestConfiguration.class, FlowuiTestAssistConfiguration.class},
+        classes = {AiToolsFlowuiTestConfiguration.class, FlowuiTestAssistConfiguration.class,
+                TestAiChatPanelProvider.Config.class},
         properties = "jmix.aitools.ui.conversation-title-mode=NONE")
 class AiChatFragmentTitleModeNoneTest {
 
@@ -58,25 +59,26 @@ class AiChatFragmentTitleModeNoneTest {
 
     @BeforeEach
     void setUpGeneration() {
-        when(generationManager.start(any(), any())).thenAnswer(inv ->
-                messageService.createMessage(inv.getArgument(0), AiChatMessageType.USER, inv.getArgument(1)));
+        TestGenerationSubscriptions.install(generationManager);
     }
 
     @AfterEach
     void tearDown() {
         conversationService.clear();
         messageService.clear();
+        TestAiChatPanelProvider.reset();
     }
 
     @Test
-    void sendMessage_firstMessage_keepsDefaultTitle() {
+    void messageSent_firstMessage_keepsDefaultTitle() {
         AiConversation conversation = conversationService.addConversation("New AI Conversation");
         navigationSupport.navigate(AiChatView.class,
                 routeSupport.createRouteParameters(AiChatView.ROUTE_PARAM_ID, conversation.getId()));
         AiChatView view = UiTestUtils.getCurrentView();
-        AiChatFragment fragment = UiTestUtils.getComponent(view, "chatFragment");
+        AiChatMessage question = messageService.createMessage(conversation, AiChatMessageType.USER,
+                "Show me revenue by region");
 
-        fragment.sendMessage("Show me revenue by region");
+        TestAiChatPanelProvider.lastChatPanel().fireMessageSent(question);
 
         assertEquals("New AI Conversation", conversationService.loadConversation(conversation.getId()).getTitle());
         assertEquals("New AI Conversation", view.getPageTitle());

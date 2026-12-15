@@ -35,7 +35,7 @@ import java.util.UUID;
 public abstract class AiChatGenerationEvent extends ApplicationEvent implements Serializable {
 
     @Serial
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 637877477903162172L;
 
     protected final UUID conversationId;
     protected final UUID generationId;

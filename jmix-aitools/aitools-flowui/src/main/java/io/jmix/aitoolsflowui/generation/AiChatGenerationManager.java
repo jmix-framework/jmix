@@ -16,6 +16,9 @@
 
 package io.jmix.aitoolsflowui.generation;
 
+import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.ai.provider.LLMProvider;
 import io.jmix.aitools.tool.AiToolStatusUpdate;
 import io.jmix.aitools.tool.AiToolStatusUpdateEvent;
 import io.jmix.aitoolsflowui.AiToolsFlowuiProperties;
@@ -38,6 +41,7 @@ import io.jmix.core.impl.metadata.MetadataGenerationManager;
 import io.jmix.core.security.AccessDeniedException;
 import io.jmix.core.usersubstitution.CurrentUserSubstitution;
 import io.jmix.flowui.UiEventPublisher;
+import io.jmix.flowui.sys.event.UiEventsManager;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.jspecify.annotations.NullMarked;
@@ -45,15 +49,20 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEvent;
+import org.springframework.context.ApplicationListener;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.concurrent.CustomizableThreadFactory;
-import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -66,19 +75,21 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
- * Runs assistant responses of AI chat conversations on the server, independently of any view: a response keeps
+ * Runs assistant responses of AI chat conversations in the background, independently of any view: a response keeps
  * going when the user refreshes the page, leaves the view or closes the tab, and its answer is persisted when it
  * is ready. At most one response runs per conversation. A response can be {@linkplain #cancel cancelled}, and one
  * that exceeds {@code jmix.aitools.ui.assistant-response-timeout} is stopped and reported as failed.
  * <p>
  * Progress and the outcome are delivered as {@link AiChatGenerationEvent}s to all open UIs of the user who started
- * the response and of the user substituting them; a chat opened while a response runs reads the current state with
- * {@link #getGeneration(AiConversation)}. The state lives in memory of the node that runs the response.
+ * the response and of a user substituting them, on any node of the cluster; a component receives them by
+ * {@linkplain #subscribe subscribing} to the conversation. A chat opened while a response runs reads the current
+ * state with {@link #getGeneration(AiConversation)}. The state lives in memory of the node that runs the response.
  */
 @NullMarked
-@Component("aitls_AiChatGenerationManager")
+@org.springframework.stereotype.Component("aitls_AiChatGenerationManager")
 public class AiChatGenerationManager {
 
     private static final Logger log = LoggerFactory.getLogger(AiChatGenerationManager.class);
@@ -100,6 +111,12 @@ public class AiChatGenerationManager {
 
     protected final ConcurrentMap<UUID, Generation> generationsByConversation = new ConcurrentHashMap<>();
     protected final ConcurrentMap<String, Generation> generationsByCorrelationId = new ConcurrentHashMap<>();
+
+    /**
+     * Providers answering right now, by identity: one instance cannot serve two responses at a time.
+     */
+    protected final Set<LLMProvider> busyProviders =
+            Collections.synchronizedSet(Collections.newSetFromMap(new IdentityHashMap<>()));
 
     @Nullable
     protected ExecutorService executor;
@@ -153,16 +170,19 @@ public class AiChatGenerationManager {
      *
      * @param conversation conversation to answer in, accessible to the current user
      * @param text         text of the user's message
-     * @return the saved user message
-     * @throws IllegalStateException             if AI chat is not configured
+     * @param provider     the model provider to answer with; one instance answers one response at a time
+     * @return the started response: its id and the saved user message
+     * @throws IllegalStateException             if AI chat is not configured, or if the provider is answering in
+     *                                           another conversation; nothing is saved then
      * @throws AccessDeniedException             if the conversation does not exist or is not accessible to the
      *                                           current user; nothing is saved
      * @throws AiChatGenerationRejectedException if a response is already running in the conversation
      * @throws RejectedExecutionException        if the manager is shutting down; the user message is already saved
      */
-    public AiChatMessage start(AiConversation conversation, String text) {
+    public AiChatGenerationStartResult start(AiConversation conversation, String text, LLMProvider provider) {
         Preconditions.checkNotNullArgument(conversation);
         Preconditions.checkNotEmptyString(text);
+        Preconditions.checkNotNullArgument(provider);
 
         if (!chatService.isAvailable()) {
             throw new IllegalStateException("AI chat is not available");
@@ -170,34 +190,40 @@ public class AiChatGenerationManager {
 
         checkAccess(conversation);
 
-        Generation generation = reserve(conversation);
+        Generation generation = reserve(conversation, provider);
         AiChatMessage userMessage = saveUserMessage(generation, conversation, text);
 
         submit(generation, conversation, userMessage);
 
-        return userMessage;
+        return new AiChatGenerationStartResult(generation.id, userMessage);
     }
 
     /**
-     * Starts generating the assistant's answer again to the last question of the conversation, e.g. after the
-     * previous response failed. Saves nothing new: the question is the conversation's latest message, which must be
-     * a user message still without an answer.
+     * Answers again the given question if it is still the conversation's latest message and has no answer, e.g.
+     * after the previous response failed. Deletes nothing.
      * <p>
-     * The same rules as for {@link #start(AiConversation, String)} apply: it must be called on the requesting user's
-     * UI or request thread, the response publishes the same events, and at most one response runs per conversation.
+     * The same rules as for {@link #start(AiConversation, String, LLMProvider)} apply: it must be called on the
+     * requesting user's UI or request thread, the response publishes the same events, and at most one response runs
+     * per conversation.
      *
      * @param conversation conversation to answer in, accessible to the current user
-     * @return the user message being answered, or {@code null} if the latest message of the conversation is not a
-     * user message (answered meanwhile, or the conversation is empty) and nothing was started
-     * @throws IllegalStateException             if AI chat is not configured
+     * @param question     the question to answer again
+     * @param provider     the model provider to answer with; one instance answers one response at a time
+     * @return the started response, or {@code null} if the question is answered, is no longer the latest message,
+     * or the conversation is empty; nothing was started then
+     * @throws IllegalStateException             if AI chat is not configured, or if the provider is answering in
+     *                                           another conversation; nothing is saved then
      * @throws AccessDeniedException             if the conversation does not exist or is not accessible to the
      *                                           current user
      * @throws AiChatGenerationRejectedException if a response is already running in the conversation
      * @throws RejectedExecutionException        if the manager is shutting down
      */
     @Nullable
-    public AiChatMessage retry(AiConversation conversation) {
+    public AiChatGenerationStartResult retry(AiConversation conversation, AiChatMessage question,
+                                             LLMProvider provider) {
         Preconditions.checkNotNullArgument(conversation);
+        Preconditions.checkNotNullArgument(question);
+        Preconditions.checkNotNullArgument(provider);
 
         if (!chatService.isAvailable()) {
             throw new IllegalStateException("AI chat is not available");
@@ -205,15 +231,83 @@ public class AiChatGenerationManager {
 
         checkAccess(conversation);
 
-        Generation generation = reserve(conversation);
-        AiChatMessage userMessage = findUnansweredQuestion(generation, conversation);
+        Generation generation = reserve(conversation, provider);
+        AiChatMessage userMessage = findUnansweredQuestion(generation, conversation, question);
         if (userMessage == null) {
             return null;
         }
 
         submit(generation, conversation, userMessage);
 
-        return userMessage;
+        return new AiChatGenerationStartResult(generation.id, userMessage);
+    }
+
+    /**
+     * Answers the question again after deleting every stored message after it, the ones a chat does not show
+     * included. The deletion and the start happen under one reservation of the conversation, so no other response
+     * starts in between. Messages are deleted newest first, so a failure in the middle leaves the history a
+     * consistent prefix.
+     * <p>
+     * Nothing is deleted if a stored user message after the question is not among the dropped ones. A turn added
+     * elsewhere always starts with a user message, so such a message means the history changed since the caller
+     * showed it. Other messages after the question are deleted whether dropped or not: a caller never shows the
+     * hidden ones, so it cannot drop them.
+     * <p>
+     * Must be called on the requesting user's UI or request thread: the messages are deleted as the current user,
+     * and the same rules as for {@link #start(AiConversation, String, LLMProvider)} apply to the response.
+     *
+     * @param conversation conversation the question belongs to, accessible to the current user
+     * @param question     the question to answer again; its answers are deleted
+     * @param dropped      the messages after the question that the caller showed and dropped
+     * @param provider     the model provider to answer with; one instance answers one response at a time
+     * @return the started response, or {@code null} if the question was never stored or is no longer in the
+     * conversation, or the history after it changed since the caller showed it; nothing was deleted or started then
+     * @throws IllegalStateException             if AI chat is not configured, or if the provider is answering in
+     *                                           another conversation; nothing is deleted then
+     * @throws AccessDeniedException             if the conversation does not exist or is not accessible to the
+     *                                           current user; nothing is deleted
+     * @throws AiChatGenerationRejectedException if a response is already running in the conversation; nothing is
+     *                                           deleted
+     * @throws IllegalArgumentException          if the question is in another conversation or is not a user message
+     * @throws RejectedExecutionException        if the manager is shutting down; the messages are already deleted
+     */
+    @Nullable
+    public AiChatGenerationStartResult regenerate(AiConversation conversation, AiChatMessage question,
+                                                  Collection<AiChatMessage> dropped, LLMProvider provider) {
+        Preconditions.checkNotNullArgument(conversation);
+        Preconditions.checkNotNullArgument(question);
+        Preconditions.checkNotNullArgument(dropped);
+        Preconditions.checkNotNullArgument(provider);
+
+        if (!chatService.isAvailable()) {
+            throw new IllegalStateException("AI chat is not available");
+        }
+
+        checkAccess(conversation);
+
+        if (!isStoredIn(conversation, question)) {
+            return null;
+        }
+        if (question.getType() != AiChatMessageType.USER) {
+            throw new IllegalArgumentException("Message " + question.getId() + " is not a user message");
+        }
+
+        Generation generation = reserve(conversation, provider);
+        AiChatMessage stored;
+        try {
+            stored = deleteTail(conversation, question, dropped);
+        } catch (RuntimeException e) {
+            releaseOrReportCancel(generation);
+            throw e;
+        }
+        if (stored == null) {
+            releaseOrReportCancel(generation);
+            return null;
+        }
+
+        submit(generation, conversation, stored);
+
+        return new AiChatGenerationStartResult(generation.id, stored);
     }
 
     /**
@@ -235,6 +329,62 @@ public class AiChatGenerationManager {
      */
     public Optional<AiChatGeneration> getGeneration(AiConversation conversation) {
         return findOwned(conversation).map(Generation::snapshot);
+    }
+
+    /**
+     * Subscribes a component to the responses of the conversation. The listener gets their events in the
+     * component's UI thread, as the user of its session, while the component is attached. The subscription
+     * carries the response running now; it is read after the listener is registered, so no event between the
+     * two is lost.
+     *
+     * @param conversation conversation to follow, accessible to the current user
+     * @param owner        component the subscription belongs to; must be attached
+     * @param listener     receives the events
+     * @return the subscription; remove it when the owner no longer shows the conversation
+     * @throws IllegalStateException if the owner is not attached to a UI
+     * @throws AccessDeniedException if the conversation does not exist or is not accessible to the current user;
+     *                               nothing is registered
+     */
+    public AiChatGenerationSubscription subscribe(AiConversation conversation, Component owner,
+                                                  AiChatGenerationListener listener) {
+        Preconditions.checkNotNullArgument(conversation);
+        Preconditions.checkNotNullArgument(owner);
+        Preconditions.checkNotNullArgument(listener);
+
+        UiEventsManager uiEventsManager = owner.getUI()
+                .map(UI::getSession)
+                .map(session -> session.getAttribute(UiEventsManager.class))
+                .orElseThrow(() -> new IllegalStateException(
+                        "Subscribing to AI chat responses requires an attached component"));
+        checkAccess(conversation);
+
+        UUID conversationId = Objects.requireNonNull(conversation.getId());
+        // Declared for any event: a lambda's event type is not reliably resolved by UiEventsManager.
+        ApplicationListener<ApplicationEvent> applicationListener = event -> {
+            if (event instanceof AiChatGenerationEvent generationEvent
+                    && generationEvent.getConversationId().equals(conversationId)) {
+                listener.onEvent(generationEvent);
+            }
+        };
+        uiEventsManager.addApplicationListener(owner, applicationListener);
+
+        return new AiChatGenerationSubscription(
+                () -> uiEventsManager.removeApplicationListener(applicationListener),
+                getGeneration(conversation).orElse(null)
+        );
+    }
+
+    /**
+     * Creates the model provider a chat panel answers with: it runs the panel's answers here, so they keep running
+     * in the background, and keeps the panel in line with the conversation. One instance serves one panel.
+     *
+     * @param owner    the panel's component; the provider follows the conversation while it is attached
+     * @param listener receives what the panel draws
+     * @return the new provider
+     */
+    public AiChatGenerationLlmProvider createLlmProvider(Component owner,
+                                                        AiChatGenerationLlmProvider.Listener listener) {
+        return new AiChatGenerationLlmProvider(owner, listener, this);
     }
 
     /**
@@ -303,51 +453,154 @@ public class AiChatGenerationManager {
         }
     }
 
-    protected Generation reserve(AiConversation conversation) {
+    protected Generation reserve(AiConversation conversation, LLMProvider provider) {
         UUID conversationId = Objects.requireNonNull(conversation.getId());
-        Generation generation = new Generation(UUID.randomUUID(), conversationId, currentUsername(), recipients());
+        Generation generation = new Generation(UUID.randomUUID(), conversationId, currentUsername(), recipients(),
+                provider);
 
+        // The provider is marked busy before the reservation turns visible: a cancel that finds the reservation
+        // must also find the provider to free.
+        if (!busyProviders.add(provider)) {
+            if (generationsByConversation.containsKey(conversationId)) {
+                // A second send from the same chat: the conversation is what is busy.
+                throw new AiChatGenerationRejectedException(conversationId);
+            }
+            throw new IllegalStateException("The LLM provider is already answering in another conversation; "
+                    + "use one provider instance per chat");
+        }
         if (generationsByConversation.putIfAbsent(conversationId, generation) != null) {
+            busyProviders.remove(provider);
             throw new AiChatGenerationRejectedException(conversationId);
         }
 
         return generation;
     }
 
+    /**
+     * Releases the reservation of the conversation and the provider, unless someone else released it first.
+     *
+     * @param generation response whose reservation to release
+     * @return {@code true} if this call released it
+     */
+    protected boolean release(Generation generation) {
+        if (!generationsByConversation.remove(generation.conversationId, generation)) {
+            return false;
+        }
+        busyProviders.remove(generation.provider);
+        return true;
+    }
+
+    /**
+     * Releases a reservation that started nothing, reporting a cancel that came meanwhile, so that the conversation
+     * is not left locked.
+     *
+     * @param generation the reserved response
+     */
+    protected void releaseOrReportCancel(Generation generation) {
+        if (!release(generation)) {
+            publishCancelledBeforeSubmit(generation);
+        }
+    }
+
     protected AiChatMessage saveUserMessage(Generation generation, AiConversation conversation, String text) {
         try {
             return messageService.createMessage(conversation, AiChatMessageType.USER, text);
         } catch (RuntimeException e) {
-            generationsByConversation.remove(generation.conversationId, generation);
+            release(generation);
             throw e;
         }
     }
 
     /**
-     * Returns the conversation's latest message if it is a question still without an answer. Otherwise releases the
-     * reservation, reporting a cancel that came meanwhile, so that the conversation is not left locked.
+     * Returns the expected question if it is the conversation's latest message and still without an answer.
+     * Otherwise releases the reservation, reporting a cancel that came meanwhile, so that the conversation is not
+     * left locked.
      *
      * @param generation   the reserved response
      * @param conversation conversation to answer in
-     * @return the question to answer, or {@code null} if there is none
+     * @param question     the question expected to be the latest message
+     * @return the stored question to answer, or {@code null} if there is none
      */
     @Nullable
-    protected AiChatMessage findUnansweredQuestion(Generation generation, AiConversation conversation) {
+    protected AiChatMessage findUnansweredQuestion(Generation generation, AiConversation conversation,
+                                                   AiChatMessage question) {
         AiChatMessage latest;
         try {
             latest = messageService.loadLatestMessage(conversation, null);
         } catch (RuntimeException e) {
-            generationsByConversation.remove(generation.conversationId, generation);
+            release(generation);
             throw e;
         }
-        if (latest != null && latest.getType() == AiChatMessageType.USER) {
+        if (latest != null && latest.getType() == AiChatMessageType.USER
+                && Objects.equals(latest.getId(), question.getId())) {
             return latest;
         }
         // Not found if a cancel removed the reservation meanwhile; then it is reported here, as in start().
-        if (!generationsByConversation.remove(generation.conversationId, generation)) {
-            publishCancelledBeforeSubmit(generation);
-        }
+        releaseOrReportCancel(generation);
         return null;
+    }
+
+    /**
+     * Deletes every stored message after the question, newest first, unless a user message among them was not
+     * dropped.
+     *
+     * @param conversation conversation the question belongs to
+     * @param question     the question to keep as the latest message
+     * @param dropped      the messages after the question that the caller dropped
+     * @return the stored question, or {@code null} if it is no longer in the conversation or a user message after it
+     * was not dropped; nothing is deleted then
+     */
+    @Nullable
+    protected AiChatMessage deleteTail(AiConversation conversation, AiChatMessage question,
+                                       Collection<AiChatMessage> dropped) {
+        List<AiChatMessage> messages = List.copyOf(messageService.loadMessages(conversation));
+        int index = -1;
+        for (int i = 0; i < messages.size(); i++) {
+            if (Objects.equals(messages.get(i).getId(), question.getId())) {
+                index = i;
+                break;
+            }
+        }
+        if (index < 0) {
+            return null;
+        }
+
+        Set<UUID> droppedIds = dropped.stream()
+                .map(AiChatMessage::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        for (AiChatMessage message : messages.subList(index + 1, messages.size())) {
+            if (message.getType() == AiChatMessageType.USER && !droppedIds.contains(message.getId())) {
+                // The caller has not shown this turn: the history changed since.
+                return null;
+            }
+        }
+
+        for (int i = messages.size() - 1; i > index; i--) {
+            messageService.deleteMessage(messages.get(i));
+        }
+        return messages.get(index);
+    }
+
+    /**
+     * Returns whether the message was stored in the conversation.
+     *
+     * @param conversation the conversation
+     * @param message      the message to check
+     * @return {@code false} for a message that was never stored
+     * @throws IllegalArgumentException if the message is in another conversation
+     */
+    protected boolean isStoredIn(AiConversation conversation, AiChatMessage message) {
+        AiConversation owner = message.getConversation();
+        if (owner == null) {
+            return false;
+        }
+        UUID conversationId = Objects.requireNonNull(conversation.getId());
+        if (!conversationId.equals(owner.getId())) {
+            throw new IllegalArgumentException("Message " + message.getId() + " is not in conversation "
+                    + conversationId);
+        }
+        return true;
     }
 
     protected void submit(Generation generation, AiConversation conversation, AiChatMessage userMessage) {
@@ -426,7 +679,8 @@ public class AiChatGenerationManager {
         try {
             answer = chatService.generateResponse(
                     new AiChatResponseSpec(userMessage)
-                            .setCorrelationId(generation.correlationId()));
+                            .setCorrelationId(generation.correlationId())
+                            .setLlmProvider(generation.provider));
         } catch (RuntimeException e) {
             if (!generation.isCancelled()) {
                 log.error("Failed to generate an assistant response in conversation {}",
@@ -459,7 +713,7 @@ public class AiChatGenerationManager {
         remove(generation);
         cancelTimeout(generation);
         publish(generation, new AiChatGenerationCompletedEvent(this, generation.conversationId, generation.id,
-                Objects.requireNonNull(assistantMessage.getId())));
+                assistantMessage));
     }
 
     protected void fail(Generation generation) {
@@ -515,7 +769,7 @@ public class AiChatGenerationManager {
 
     protected boolean remove(Generation generation) {
         generationsByCorrelationId.remove(generation.correlationId());
-        return generationsByConversation.remove(generation.conversationId, generation);
+        return release(generation);
     }
 
     protected void publish(Generation generation, AiChatGenerationEvent event) {
@@ -540,9 +794,9 @@ public class AiChatGenerationManager {
     }
 
     /**
-     * The owner plus, under substitution, the user acting for them — passed explicitly because
-     * {@code UiEventPublisher} resolves the substituting user on the receiving side, where another cluster node has
-     * no authentication.
+     * The owner plus, under substitution, the user acting for them. Passed explicitly because
+     * {@link UiEventPublisher} resolves the substituting user on the receiving side, where another cluster node
+     * has no authentication.
      *
      * @return usernames whose UIs receive the response's events
      */
@@ -571,6 +825,7 @@ public class AiChatGenerationManager {
         protected final UUID conversationId;
         protected final String owner;
         protected final List<String> recipients;
+        protected final LLMProvider provider;
         protected final List<AiToolStatusUpdate> statuses = new ArrayList<>();
 
         /**
@@ -595,11 +850,13 @@ public class AiChatGenerationManager {
         @Nullable
         protected ScheduledFuture<?> timeout;
 
-        protected Generation(UUID id, UUID conversationId, String owner, List<String> recipients) {
+        protected Generation(UUID id, UUID conversationId, String owner, List<String> recipients,
+                             LLMProvider provider) {
             this.id = id;
             this.conversationId = conversationId;
             this.owner = owner;
             this.recipients = recipients;
+            this.provider = provider;
         }
 
         /**

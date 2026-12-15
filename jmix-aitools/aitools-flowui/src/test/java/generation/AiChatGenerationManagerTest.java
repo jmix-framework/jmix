@@ -16,10 +16,12 @@
 
 package generation;
 
+import com.vaadin.flow.component.ai.provider.LLMProvider;
 import io.jmix.aitools.tool.AiToolStatusUpdate;
 import io.jmix.aitoolsflowui.generation.AiChatGeneration;
 import io.jmix.aitoolsflowui.generation.AiChatGenerationManager;
 import io.jmix.aitoolsflowui.generation.AiChatGenerationRejectedException;
+import io.jmix.aitoolsflowui.generation.AiChatGenerationStartResult;
 import io.jmix.aitoolsflowui.generation.event.AiChatGenerationCancelledEvent;
 import io.jmix.aitoolsflowui.generation.event.AiChatGenerationCompletedEvent;
 import io.jmix.aitoolsflowui.generation.event.AiChatGenerationEvent;
@@ -47,6 +49,7 @@ import test_support.TestAiChatService;
 import test_support.TestAiConversationService;
 import test_support.TestAuthentication;
 import test_support.TestGenerationWorkers;
+import test_support.TestLlmProvider;
 import test_support.TestUiUserEventCollector;
 
 import java.util.List;
@@ -74,6 +77,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -117,7 +121,8 @@ class AiChatGenerationManagerTest {
     void start_persistsQuestionThenAnswer_andPublishesStartedCompleted() {
         AiConversation conversation = conversationService.addConversation("Chat", "alice");
 
-        AiChatMessage question = TestAuthentication.callAs("alice", () -> manager.start(conversation, "Hi"));
+        AiChatMessage question = TestAuthentication.callAs("alice",
+                () -> manager.start(conversation, "Hi", new TestLlmProvider())).getQuestion();
 
         UiEventPublisher.UiUserEvent completed = events.await(AiChatGenerationCompletedEvent.class);
         List<AiChatMessage> messages = List.copyOf(messageService.loadMessages(conversation));
@@ -142,7 +147,7 @@ class AiChatGenerationManagerTest {
             }
         });
 
-        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi"));
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi", new TestLlmProvider()));
         events.await(AiChatGenerationCompletedEvent.class);
 
         assertEquals(Boolean.FALSE, generatingAtEvent.get());
@@ -154,10 +159,10 @@ class AiChatGenerationManagerTest {
         AiConversation conversation = conversationService.addConversation("Chat", "alice");
         chatService.setResponder(spec -> awaitRelease());
 
-        TestAuthentication.runAs("alice", () -> manager.start(conversation, "First"));
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "First", new TestLlmProvider()));
 
         assertThrows(AiChatGenerationRejectedException.class,
-                () -> TestAuthentication.runAs("alice", () -> manager.start(conversation, "Second")));
+                () -> TestAuthentication.runAs("alice", () -> manager.start(conversation, "Second", new TestLlmProvider())));
         assertEquals(1, messageService.loadMessages(conversation).size());
     }
 
@@ -166,7 +171,7 @@ class AiChatGenerationManagerTest {
         AiConversation conversation = conversationService.addConversation("Chat", "alice");
 
         assertThrows(AccessDeniedException.class,
-                () -> TestAuthentication.runAs("bob", () -> manager.start(conversation, "Hi")));
+                () -> TestAuthentication.runAs("bob", () -> manager.start(conversation, "Hi", new TestLlmProvider())));
 
         assertTrue(events.isEmpty());
         assertTrue(messageService.loadMessages(conversation).isEmpty());
@@ -178,7 +183,7 @@ class AiChatGenerationManagerTest {
         // A custom AiConversationService may keep the owner elsewhere; returning the conversation grants access.
         AiConversation conversation = conversationService.addConversation("Chat");
 
-        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi"));
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi", new TestLlmProvider()));
 
         events.await(AiChatGenerationCompletedEvent.class);
         assertEquals(2, messageService.loadMessages(conversation).size());
@@ -190,7 +195,7 @@ class AiChatGenerationManagerTest {
         conversationService.remove(conversation);
 
         assertThrows(AccessDeniedException.class,
-                () -> TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi")));
+                () -> TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi", new TestLlmProvider())));
 
         assertTrue(events.isEmpty());
         assertTrue(messageService.loadMessages(conversation).isEmpty());
@@ -206,7 +211,7 @@ class AiChatGenerationManagerTest {
             return awaitRelease();
         });
 
-        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi"));
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi", new TestLlmProvider()));
         awaitEventCount(conversation, AiChatGenerationProgressEvent.class, 2);
 
         AiChatGeneration snapshot = TestAuthentication.callAs("alice",
@@ -228,7 +233,7 @@ class AiChatGenerationManagerTest {
             return awaitRelease();
         });
 
-        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi"));
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi", new TestLlmProvider()));
         awaitEventCount(conversation, AiChatGenerationProgressEvent.class, 3);
 
         assertEquals(List.of(1L, 3L, 4L), events.eventsOf(conversation.getId()).stream()
@@ -258,7 +263,7 @@ class AiChatGenerationManagerTest {
         });
         ExecutorService reader = Executors.newSingleThreadExecutor();
         try {
-            TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi"));
+            TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi", new TestLlmProvider()));
             assertTrue(publishing.await(5, TimeUnit.SECONDS));
 
             Future<Optional<AiChatGeneration>> snapshot = reader.submit(
@@ -284,13 +289,13 @@ class AiChatGenerationManagerTest {
         ExecutorService starter = Executors.newSingleThreadExecutor();
         try {
             Future<?> firstStart = starter.submit(
-                    () -> TestAuthentication.runAs("alice", () -> manager.start(conversation, "First")));
+                    () -> TestAuthentication.runAs("alice", () -> manager.start(conversation, "First", new TestLlmProvider())));
             assertTrue(saving.await(5, TimeUnit.SECONDS));
 
             assertTrue(TestAuthentication.callAs("alice", () -> manager.getGeneration(conversation)).isEmpty());
             assertFalse(TestAuthentication.callAs("alice", () -> manager.isGenerating(conversation)));
             assertThrows(AiChatGenerationRejectedException.class,
-                    () -> TestAuthentication.runAs("alice", () -> manager.start(conversation, "Second")));
+                    () -> TestAuthentication.runAs("alice", () -> manager.start(conversation, "Second", new TestLlmProvider())));
 
             saveReleased.countDown();
             firstStart.get(5, TimeUnit.SECONDS);
@@ -313,7 +318,7 @@ class AiChatGenerationManagerTest {
             return awaitRelease();
         });
 
-        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi"));
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi", new TestLlmProvider()));
         awaitEventCount(conversation, AiChatGenerationProgressEvent.class, 1);
         UUID generationId = TestAuthentication.callAs("alice",
                 () -> manager.getGeneration(conversation)).orElseThrow().getGenerationId();
@@ -331,9 +336,9 @@ class AiChatGenerationManagerTest {
     void start_nextResponseInConversation_getsNewGenerationId() {
         AiConversation conversation = conversationService.addConversation("Chat", "alice");
 
-        TestAuthentication.runAs("alice", () -> manager.start(conversation, "First"));
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "First", new TestLlmProvider()));
         awaitEventCount(conversation, AiChatGenerationCompletedEvent.class, 1);
-        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Second"));
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Second", new TestLlmProvider()));
         awaitEventCount(conversation, AiChatGenerationCompletedEvent.class, 2);
 
         List<UUID> ids = generationIds(conversation);
@@ -354,7 +359,7 @@ class AiChatGenerationManagerTest {
     void getGeneration_otherUser_seesNothing() {
         AiConversation conversation = conversationService.addConversation("Chat", "alice");
         chatService.setResponder(spec -> awaitRelease());
-        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi"));
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi", new TestLlmProvider()));
 
         assertTrue(TestAuthentication.callAs("bob", () -> manager.getGeneration(conversation)).isEmpty());
         assertFalse(TestAuthentication.callAs("bob", () -> manager.isGenerating(conversation)));
@@ -365,7 +370,7 @@ class AiChatGenerationManagerTest {
         AiConversation conversation = conversationService.addConversation("Chat", "boris");
         chatService.setResponder(spec -> awaitRelease());
 
-        TestAuthentication.callAsSubstituting("anna", "boris", () -> manager.start(conversation, "Hi"));
+        TestAuthentication.callAsSubstituting("anna", "boris", () -> manager.start(conversation, "Hi", new TestLlmProvider()));
 
         UiEventPublisher.UiUserEvent started = events.await(AiChatGenerationStartedEvent.class);
         assertEquals(List.of("boris", "anna"), List.copyOf(started.getUsernames()));
@@ -380,7 +385,7 @@ class AiChatGenerationManagerTest {
             throw new IllegalStateException("model down");
         });
 
-        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi"));
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi", new TestLlmProvider()));
 
         events.await(AiChatGenerationFailedEvent.class);
         assertEquals(1, messageService.loadMessages(conversation).size());
@@ -392,7 +397,7 @@ class AiChatGenerationManagerTest {
         AiConversation conversation = conversationService.addConversation("Chat", "alice");
         chatService.setResponder(spec -> "  ");
 
-        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi"));
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi", new TestLlmProvider()));
 
         events.await(AiChatGenerationFailedEvent.class);
         assertEquals(1, messageService.loadMessages(conversation).size());
@@ -404,16 +409,18 @@ class AiChatGenerationManagerTest {
         chatService.setResponder(spec -> {
             throw new IllegalStateException("model down");
         });
-        AiChatMessage question = TestAuthentication.callAs("alice", () -> manager.start(conversation, "Hi"));
+        AiChatMessage question = TestAuthentication.callAs("alice",
+                () -> manager.start(conversation, "Hi", new TestLlmProvider())).getQuestion();
         events.await(AiChatGenerationFailedEvent.class);
         chatService.reset();
         events.clear();
 
-        AiChatMessage retried = TestAuthentication.callAs("alice", () -> manager.retry(conversation));
+        AiChatGenerationStartResult retried = TestAuthentication.callAs("alice",
+                () -> manager.retry(conversation, question, new TestLlmProvider()));
 
         UiEventPublisher.UiUserEvent completed = events.await(AiChatGenerationCompletedEvent.class);
         assertNotNull(retried);
-        assertEquals(question.getId(), retried.getId());
+        assertEquals(question.getId(), retried.getQuestion().getId());
         List<AiChatMessage> messages = List.copyOf(messageService.loadMessages(conversation));
         assertEquals(List.of(AiChatMessageType.USER, AiChatMessageType.ASSISTANT),
                 messages.stream().map(AiChatMessage::getType).toList());
@@ -423,29 +430,281 @@ class AiChatGenerationManagerTest {
     }
 
     @Test
+    void start_returnsTheIdTheEventsCarry() {
+        AiConversation conversation = conversationService.addConversation("Chat", "alice");
+
+        AiChatGenerationStartResult started = TestAuthentication.callAs("alice",
+                () -> manager.start(conversation, "Hi", new TestLlmProvider()));
+
+        events.await(AiChatGenerationCompletedEvent.class);
+        AiChatGenerationStartedEvent startedEvent = assertInstanceOf(AiChatGenerationStartedEvent.class,
+                events.eventsOf(conversation.getId()).get(0));
+        assertEquals(startedEvent.getGenerationId(), started.getGenerationId());
+        assertEquals(messageService.loadMessages(conversation).iterator().next().getId(),
+                started.getQuestion().getId());
+    }
+
+    @Test
+    void retry_expectedQuestionIsLatest_startsAndReturnsItsId() {
+        AiConversation conversation = conversationService.addConversation("Chat", "alice");
+        AiChatMessage question = messageService.createMessage(conversation, AiChatMessageType.USER, "Hi");
+
+        AiChatGenerationStartResult started = TestAuthentication.callAs("alice",
+                () -> manager.retry(conversation, question, new TestLlmProvider()));
+
+        events.await(AiChatGenerationCompletedEvent.class);
+        assertNotNull(started);
+        assertEquals(question.getId(), started.getQuestion().getId());
+        assertEquals(((AiChatGenerationEvent) events.eventsOf(conversation.getId()).get(0)).getGenerationId(),
+                started.getGenerationId());
+    }
+
+    @Test
+    void retry_expectedQuestionAnsweredMeanwhile_returnsNull_releasesTheConversation_deletesNothing() {
+        AiConversation conversation = conversationService.addConversation("Chat", "alice");
+        AiChatMessage question = messageService.createMessage(conversation, AiChatMessageType.USER, "Q");
+        messageService.createMessage(conversation, AiChatMessageType.ASSISTANT, "A");
+
+        assertNull(TestAuthentication.callAs("alice",
+                () -> manager.retry(conversation, question, new TestLlmProvider())));
+
+        assertEquals(2, messageService.loadMessages(conversation).size());
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Next", new TestLlmProvider()));
+        events.await(AiChatGenerationCompletedEvent.class);
+        assertEquals(4, messageService.loadMessages(conversation).size());
+    }
+
+    @Test
+    void retry_anotherQuestionIsLatest_returnsNull() {
+        AiConversation conversation = conversationService.addConversation("Chat", "alice");
+        AiChatMessage first = messageService.createMessage(conversation, AiChatMessageType.USER, "Q1");
+        messageService.createMessage(conversation, AiChatMessageType.ASSISTANT, "A1");
+        messageService.createMessage(conversation, AiChatMessageType.USER, "Q2");
+
+        assertNull(TestAuthentication.callAs("alice",
+                () -> manager.retry(conversation, first, new TestLlmProvider())));
+
+        assertTrue(events.isEmpty());
+        assertEquals(3, messageService.loadMessages(conversation).size());
+    }
+
+    @Test
+    void regenerate_deletesEveryMessageAfterTheQuestion_undroppedHiddenOnesIncluded_thenStarts() {
+        AiConversation conversation = conversationService.addConversation("Chat", "alice");
+        AiChatMessage first = messageService.createMessage(conversation, AiChatMessageType.USER, "Q1");
+        AiChatMessage firstAnswer = messageService.createMessage(conversation, AiChatMessageType.ASSISTANT, "A1");
+        // Not shown by a chat, so never among the dropped messages.
+        messageService.createMessage(conversation, AiChatMessageType.TOOL, "{}");
+        AiChatMessage second = messageService.createMessage(conversation, AiChatMessageType.USER, "Q2");
+        AiChatMessage secondAnswer = messageService.createMessage(conversation, AiChatMessageType.ASSISTANT, "A2");
+        AtomicReference<List<UUID>> storedAtStarted = new AtomicReference<>();
+        events.setOnEvent(event -> {
+            if (event.getEvent() instanceof AiChatGenerationStartedEvent) {
+                storedAtStarted.set(messageService.loadMessages(conversation).stream()
+                        .map(AiChatMessage::getId).toList());
+            }
+        });
+
+        AiChatGenerationStartResult started = TestAuthentication.callAs("alice", () -> manager.regenerate(conversation,
+                first, List.of(firstAnswer, second, secondAnswer), new TestLlmProvider()));
+
+        events.await(AiChatGenerationCompletedEvent.class);
+        assertNotNull(started);
+        assertEquals(first.getId(), started.getQuestion().getId());
+        assertEquals(List.of(first.getId()), storedAtStarted.get());
+        List<AiChatMessage> messages = List.copyOf(messageService.loadMessages(conversation));
+        assertEquals(List.of(AiChatMessageType.USER, AiChatMessageType.ASSISTANT),
+                messages.stream().map(AiChatMessage::getType).toList());
+        assertEquals(first.getId(), messages.get(0).getId());
+    }
+
+    @Test
+    void regenerate_tailChangedMeanwhile_returnsNull_deletesNothing() {
+        AiConversation conversation = conversationService.addConversation("Chat", "alice");
+        AiChatMessage first = messageService.createMessage(conversation, AiChatMessageType.USER, "Q1");
+        AiChatMessage firstAnswer = messageService.createMessage(conversation, AiChatMessageType.ASSISTANT, "A1");
+        // Stored from another tab after the caller showed [Q1, A1].
+        messageService.createMessage(conversation, AiChatMessageType.USER, "Q2");
+        messageService.createMessage(conversation, AiChatMessageType.ASSISTANT, "A2");
+
+        assertNull(TestAuthentication.callAs("alice", () -> manager.regenerate(conversation, first,
+                List.of(firstAnswer), new TestLlmProvider())));
+
+        assertEquals(List.of("Q1", "A1", "Q2", "A2"), messageService.loadMessages(conversation).stream()
+                .map(AiChatMessage::getContent)
+                .toList());
+        assertTrue(events.isEmpty());
+        assertFalse(TestAuthentication.callAs("alice", () -> manager.isGenerating(conversation)));
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Next", new TestLlmProvider()));
+        events.await(AiChatGenerationCompletedEvent.class);
+    }
+
+    @Test
+    void regenerate_lastQuestionWithoutAnswer_deletesNothing_andStarts() {
+        AiConversation conversation = conversationService.addConversation("Chat", "alice");
+        AiChatMessage question = messageService.createMessage(conversation, AiChatMessageType.USER, "Q");
+
+        AiChatGenerationStartResult started = TestAuthentication.callAs("alice",
+                () -> manager.regenerate(conversation, question, List.of(), new TestLlmProvider()));
+
+        events.await(AiChatGenerationCompletedEvent.class);
+        assertNotNull(started);
+        assertEquals(question.getId(), started.getQuestion().getId());
+        assertEquals(2, messageService.loadMessages(conversation).size());
+    }
+
+    @Test
+    void regenerate_whileAResponseRuns_rejected_nothingDeleted() {
+        AiConversation conversation = conversationService.addConversation("Chat", "alice");
+        AiChatMessage earlier = messageService.createMessage(conversation, AiChatMessageType.USER, "Earlier");
+        chatService.setResponder(spec -> awaitRelease());
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi", new TestLlmProvider()));
+
+        assertThrows(AiChatGenerationRejectedException.class,
+                () -> TestAuthentication.runAs("alice",
+                        () -> manager.regenerate(conversation, earlier, List.of(), new TestLlmProvider())));
+        assertEquals(2, messageService.loadMessages(conversation).size());
+    }
+
+    @Test
+    void regenerate_questionOfAnotherConversation_illegalArgument() {
+        AiConversation conversation = conversationService.addConversation("Chat", "alice");
+        AiConversation other = conversationService.addConversation("Other", "alice");
+        AiChatMessage question = messageService.createMessage(other, AiChatMessageType.USER, "Hi");
+
+        assertThrows(IllegalArgumentException.class,
+                () -> TestAuthentication.runAs("alice",
+                        () -> manager.regenerate(conversation, question, List.of(), new TestLlmProvider())));
+        assertEquals(1, messageService.loadMessages(other).size());
+        assertFalse(TestAuthentication.callAs("alice", () -> manager.isGenerating(conversation)));
+    }
+
+    @Test
+    void regenerate_questionNeverStored_returnsNull() {
+        AiConversation conversation = conversationService.addConversation("Chat", "alice");
+        messageService.createMessage(conversation, AiChatMessageType.USER, "Hi");
+        AiChatMessage unsaved = new AiChatMessage();
+
+        assertNull(TestAuthentication.callAs("alice",
+                () -> manager.regenerate(conversation, unsaved, List.of(), new TestLlmProvider())));
+
+        assertEquals(1, messageService.loadMessages(conversation).size());
+        assertTrue(events.isEmpty());
+    }
+
+    @Test
+    void regenerate_questionNoLongerStored_returnsNull_releases() {
+        AiConversation conversation = conversationService.addConversation("Chat", "alice");
+        AiChatMessage question = messageService.createMessage(conversation, AiChatMessageType.USER, "Q");
+        messageService.createMessage(conversation, AiChatMessageType.ASSISTANT, "A");
+        messageService.deleteMessage(question);
+
+        assertNull(TestAuthentication.callAs("alice",
+                () -> manager.regenerate(conversation, question, List.of(), new TestLlmProvider())));
+
+        assertEquals(1, messageService.loadMessages(conversation).size());
+        assertTrue(events.isEmpty());
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Next", new TestLlmProvider()));
+        events.await(AiChatGenerationCompletedEvent.class);
+    }
+
+    @Test
+    void regenerate_notAUserMessage_illegalArgument() {
+        AiConversation conversation = conversationService.addConversation("Chat", "alice");
+        messageService.createMessage(conversation, AiChatMessageType.USER, "Q");
+        AiChatMessage answer = messageService.createMessage(conversation, AiChatMessageType.ASSISTANT, "A");
+
+        assertThrows(IllegalArgumentException.class,
+                () -> TestAuthentication.runAs("alice",
+                        () -> manager.regenerate(conversation, answer, List.of(), new TestLlmProvider())));
+
+        assertEquals(2, messageService.loadMessages(conversation).size());
+    }
+
+    @Test
+    void regenerate_deletionFails_releasesAndRethrows() {
+        AiConversation conversation = conversationService.addConversation("Chat", "alice");
+        AiChatMessage first = messageService.createMessage(conversation, AiChatMessageType.USER, "Q1");
+        List<AiChatMessage> dropped = List.of(
+                messageService.createMessage(conversation, AiChatMessageType.ASSISTANT, "A1"),
+                messageService.createMessage(conversation, AiChatMessageType.USER, "Q2"),
+                messageService.createMessage(conversation, AiChatMessageType.ASSISTANT, "A2"));
+        IllegalStateException deleteError = new IllegalStateException("database down");
+        messageService.setDeleteFailure(2, deleteError);
+
+        IllegalStateException thrown = assertThrows(IllegalStateException.class,
+                () -> TestAuthentication.runAs("alice",
+                        () -> manager.regenerate(conversation, first, dropped, new TestLlmProvider())));
+
+        assertEquals(deleteError, thrown);
+        // Newest first: the answer went, the history stays a consistent prefix.
+        assertEquals(3, messageService.loadMessages(conversation).size());
+        assertTrue(events.isEmpty());
+        assertFalse(TestAuthentication.callAs("alice", () -> manager.isGenerating(conversation)));
+        messageService.setDeleteFailure(0, null);
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Next", new TestLlmProvider()));
+        events.await(AiChatGenerationCompletedEvent.class);
+    }
+
+    @Test
+    void regenerate_accessDenied_nothingDeleted() {
+        AiConversation conversation = conversationService.addConversation("Chat", "alice");
+        AiChatMessage first = messageService.createMessage(conversation, AiChatMessageType.USER, "Q");
+        messageService.createMessage(conversation, AiChatMessageType.ASSISTANT, "A");
+
+        assertThrows(AccessDeniedException.class,
+                () -> TestAuthentication.runAs("bob",
+                        () -> manager.regenerate(conversation, first, List.of(), new TestLlmProvider())));
+
+        assertEquals(2, messageService.loadMessages(conversation).size());
+        assertTrue(events.isEmpty());
+    }
+
+    @Test
+    void regenerate_providerAnsweringInAnotherConversation_illegalState_nothingDeleted() {
+        AiConversation first = conversationService.addConversation("First", "alice");
+        AiConversation second = conversationService.addConversation("Second", "alice");
+        AiChatMessage question = messageService.createMessage(second, AiChatMessageType.USER, "Q");
+        messageService.createMessage(second, AiChatMessageType.ASSISTANT, "A");
+        chatService.setResponder(spec -> awaitRelease());
+        TestLlmProvider provider = new TestLlmProvider();
+        TestAuthentication.runAs("alice", () -> manager.start(first, "Hi", provider));
+
+        assertThrows(IllegalStateException.class,
+                () -> TestAuthentication.runAs("alice",
+                        () -> manager.regenerate(second, question, List.of(), provider)));
+
+        assertEquals(2, messageService.loadMessages(second).size());
+    }
+
+    @Test
     void retry_whileRunning_rejectedAndPersistsNothing() {
         AiConversation conversation = conversationService.addConversation("Chat", "alice");
         chatService.setResponder(spec -> awaitRelease());
-        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi"));
+        AiChatMessage question = TestAuthentication.callAs("alice",
+                () -> manager.start(conversation, "Hi", new TestLlmProvider())).getQuestion();
 
         assertThrows(AiChatGenerationRejectedException.class,
-                () -> TestAuthentication.runAs("alice", () -> manager.retry(conversation)));
+                () -> TestAuthentication.runAs("alice",
+                        () -> manager.retry(conversation, question, new TestLlmProvider())));
         assertEquals(1, messageService.loadMessages(conversation).size());
     }
 
     @Test
     void retry_lastQuestionAnswered_returnsNull_startsNothing_andKeepsConversationOpen() {
         AiConversation conversation = conversationService.addConversation("Chat", "alice");
-        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi"));
+        AiChatMessage question = TestAuthentication.callAs("alice",
+                () -> manager.start(conversation, "Hi", new TestLlmProvider())).getQuestion();
         events.await(AiChatGenerationCompletedEvent.class);
         events.clear();
 
-        AiChatMessage retried = TestAuthentication.callAs("alice", () -> manager.retry(conversation));
+        AiChatGenerationStartResult retried = TestAuthentication.callAs("alice",
+                () -> manager.retry(conversation, question, new TestLlmProvider()));
 
         assertNull(retried);
         assertTrue(events.isEmpty());
         assertFalse(TestAuthentication.callAs("alice", () -> manager.isGenerating(conversation)));
-        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Next"));
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Next", new TestLlmProvider()));
         events.await(AiChatGenerationCompletedEvent.class);
         assertEquals(4, messageService.loadMessages(conversation).size());
     }
@@ -454,7 +713,10 @@ class AiChatGenerationManagerTest {
     void retry_emptyConversation_returnsNull_andStartsNothing() {
         AiConversation conversation = conversationService.addConversation("Chat", "alice");
 
-        AiChatMessage retried = TestAuthentication.callAs("alice", () -> manager.retry(conversation));
+        AiChatMessage neverStored = new AiChatMessage();
+        neverStored.setConversation(conversation);
+        AiChatGenerationStartResult retried = TestAuthentication.callAs("alice",
+                () -> manager.retry(conversation, neverStored, new TestLlmProvider()));
 
         assertNull(retried);
         assertTrue(events.isEmpty());
@@ -464,10 +726,11 @@ class AiChatGenerationManagerTest {
     @Test
     void retry_otherUsersConversation_deniedAndStartsNothing() {
         AiConversation conversation = conversationService.addConversation("Chat", "alice");
-        messageService.createMessage(conversation, AiChatMessageType.USER, "Hi");
+        AiChatMessage question = messageService.createMessage(conversation, AiChatMessageType.USER, "Hi");
 
         assertThrows(AccessDeniedException.class,
-                () -> TestAuthentication.runAs("bob", () -> manager.retry(conversation)));
+                () -> TestAuthentication.runAs("bob",
+                        () -> manager.retry(conversation, question, new TestLlmProvider())));
 
         assertTrue(events.isEmpty());
         assertEquals(1, messageService.loadMessages(conversation).size());
@@ -480,7 +743,7 @@ class AiChatGenerationManagerTest {
         messageService.setFailure(AiChatMessageType.USER, saveError);
 
         IllegalStateException thrown = assertThrows(IllegalStateException.class,
-                () -> TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi")));
+                () -> TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi", new TestLlmProvider())));
 
         assertEquals(saveError, thrown);
         assertTrue(events.isEmpty());
@@ -488,7 +751,7 @@ class AiChatGenerationManagerTest {
         assertFalse(TestAuthentication.callAs("alice", () -> manager.isGenerating(conversation)));
 
         messageService.setFailure(AiChatMessageType.USER, null);
-        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Again"));
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Again", new TestLlmProvider()));
         events.await(AiChatGenerationCompletedEvent.class);
         assertEquals(2, messageService.loadMessages(conversation).size());
     }
@@ -498,7 +761,7 @@ class AiChatGenerationManagerTest {
         AiConversation conversation = conversationService.addConversation("Chat", "alice");
         messageService.setFailure(AiChatMessageType.ASSISTANT, new IllegalStateException("database down"));
 
-        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi"));
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi", new TestLlmProvider()));
 
         events.await(AiChatGenerationFailedEvent.class);
         assertEquals(List.of(AiChatMessageType.USER),
@@ -515,7 +778,7 @@ class AiChatGenerationManagerTest {
         ReflectionTestUtils.setField(manager, "executor", stopped);
         try {
             assertThrows(RejectedExecutionException.class,
-                    () -> TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi")));
+                    () -> TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi", new TestLlmProvider())));
         } finally {
             ReflectionTestUtils.setField(manager, "executor", poolExecutor);
         }
@@ -523,7 +786,7 @@ class AiChatGenerationManagerTest {
         assertEquals(List.of(AiChatGenerationStartedEvent.class, AiChatGenerationFailedEvent.class),
                 events.eventsOf(conversation.getId()).stream().map(Object::getClass).toList());
         assertFalse(TestAuthentication.callAs("alice", () -> manager.isGenerating(conversation)));
-        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Again"));
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Again", new TestLlmProvider()));
         events.await(AiChatGenerationCompletedEvent.class);
     }
 
@@ -534,7 +797,7 @@ class AiChatGenerationManagerTest {
         ReflectionTestUtils.setField(manager, "executor", null);
         try {
             assertThrows(NullPointerException.class,
-                    () -> TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi")));
+                    () -> TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi", new TestLlmProvider())));
         } finally {
             ReflectionTestUtils.setField(manager, "executor", poolExecutor);
         }
@@ -542,7 +805,7 @@ class AiChatGenerationManagerTest {
         assertEquals(List.of(AiChatGenerationStartedEvent.class, AiChatGenerationFailedEvent.class),
                 events.eventsOf(conversation.getId()).stream().map(Object::getClass).toList());
         assertFalse(TestAuthentication.callAs("alice", () -> manager.isGenerating(conversation)));
-        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Again"));
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Again", new TestLlmProvider()));
         events.await(AiChatGenerationCompletedEvent.class);
     }
 
@@ -555,7 +818,7 @@ class AiChatGenerationManagerTest {
             return "ok";
         });
 
-        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi"));
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi", new TestLlmProvider()));
         events.await(AiChatGenerationCompletedEvent.class);
 
         assertEquals("alice", workerUser.get());
@@ -582,11 +845,11 @@ class AiChatGenerationManagerTest {
     void start_afterCancel_conversationAcceptsNextQuestion() {
         AiConversation conversation = conversationService.addConversation("Chat", "alice");
         chatService.setResponder(spec -> awaitRelease());
-        TestAuthentication.runAs("alice", () -> manager.start(conversation, "First"));
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "First", new TestLlmProvider()));
         assertTrue(TestAuthentication.callAs("alice", () -> manager.cancel(conversation)));
 
         chatService.reset();
-        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Second"));
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Second", new TestLlmProvider()));
 
         events.await(AiChatGenerationCompletedEvent.class);
         assertEquals(List.of(AiChatMessageType.USER, AiChatMessageType.USER, AiChatMessageType.ASSISTANT),
@@ -597,7 +860,7 @@ class AiChatGenerationManagerTest {
     void cancel_otherUserWhileRunning_accessDenied_andKeepsResponseRunning() {
         AiConversation conversation = conversationService.addConversation("Chat", "alice");
         chatService.setResponder(spec -> awaitRelease());
-        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi"));
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi", new TestLlmProvider()));
 
         assertThrows(AccessDeniedException.class,
                 () -> TestAuthentication.callAs("bob", () -> manager.cancel(conversation)));
@@ -630,7 +893,7 @@ class AiChatGenerationManagerTest {
             await(saveReleased);
         });
         try {
-            TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi"));
+            TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi", new TestLlmProvider()));
             assertTrue(saving.await(5, TimeUnit.SECONDS));
 
             assertFalse(TestAuthentication.callAs("alice", () -> manager.cancel(conversation)));
@@ -656,7 +919,7 @@ class AiChatGenerationManagerTest {
         ExecutorService starter = Executors.newSingleThreadExecutor();
         try {
             Future<?> start = starter.submit(
-                    () -> TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi")));
+                    () -> TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi", new TestLlmProvider())));
             assertTrue(saving.await(5, TimeUnit.SECONDS));
 
             assertTrue(TestAuthentication.callAs("alice", () -> manager.cancel(conversation)));
@@ -692,7 +955,7 @@ class AiChatGenerationManagerTest {
         ExecutorService starter = Executors.newSingleThreadExecutor();
         try {
             Future<?> start = starter.submit(
-                    () -> TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi")));
+                    () -> TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi", new TestLlmProvider())));
             assertTrue(publishing.await(5, TimeUnit.SECONDS));
 
             assertTrue(TestAuthentication.callAs("alice", () -> manager.cancel(conversation)));
@@ -728,7 +991,7 @@ class AiChatGenerationManagerTest {
                 interruptedWhilePublishing.set(Thread.currentThread().isInterrupted());
             }
         });
-        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi"));
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi", new TestLlmProvider()));
         assertTrue(calling.await(5, TimeUnit.SECONDS));
         // A cancel that looked the response up just before it failed.
         Object generation = runningGeneration(conversation);
@@ -751,7 +1014,7 @@ class AiChatGenerationManagerTest {
         chatService.setResponder(spec -> awaitRelease());
         int queued = timeoutQueue().size();
 
-        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi"));
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi", new TestLlmProvider()));
         assertEquals(queued + 1, timeoutQueue().size());
 
         TestAuthentication.runAs("alice", () -> manager.cancel(conversation));
@@ -769,7 +1032,7 @@ class AiChatGenerationManagerTest {
             }
         });
 
-        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi"));
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi", new TestLlmProvider()));
         events.await(AiChatGenerationCompletedEvent.class);
 
         assertEquals(queued, queuedAtEvent.get());
@@ -789,7 +1052,7 @@ class AiChatGenerationManagerTest {
             }
         });
 
-        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi"));
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi", new TestLlmProvider()));
         events.await(AiChatGenerationFailedEvent.class);
 
         assertEquals(queued, queuedAtEvent.get());
@@ -811,7 +1074,7 @@ class AiChatGenerationManagerTest {
             TestAiChatService.awaitIgnoringInterrupt(release);
             return lateOutcome.get();
         });
-        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi"));
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi", new TestLlmProvider()));
         assertTrue(calling.await(5, TimeUnit.SECONDS));
 
         assertTrue(TestAuthentication.callAs("alice", () -> manager.cancel(conversation)));
@@ -839,6 +1102,127 @@ class AiChatGenerationManagerTest {
         return events.eventsOf(conversation.getId()).stream()
                 .<Class<?>>map(Object::getClass)
                 .toList();
+    }
+
+    @Test
+    void start_providerReachesTheResponse() {
+        AiConversation conversation = conversationService.addConversation("Chat", "alice");
+        AtomicReference<LLMProvider> used = new AtomicReference<>();
+        chatService.setResponder(spec -> {
+            used.set(spec.getLlmProvider());
+            return "Answer";
+        });
+        TestLlmProvider provider = new TestLlmProvider();
+
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi", provider));
+
+        events.await(AiChatGenerationCompletedEvent.class);
+        assertSame(provider, used.get());
+    }
+
+    @Test
+    void start_providerAnsweringInAnotherConversation_illegalState_andSavesNothing() {
+        AiConversation first = conversationService.addConversation("First", "alice");
+        AiConversation second = conversationService.addConversation("Second", "alice");
+        chatService.setResponder(spec -> awaitRelease());
+        TestLlmProvider provider = new TestLlmProvider();
+        TestAuthentication.runAs("alice", () -> manager.start(first, "Hi", provider));
+
+        assertThrows(IllegalStateException.class,
+                () -> TestAuthentication.runAs("alice", () -> manager.start(second, "Hi", provider)));
+
+        assertEquals(List.of(), List.copyOf(messageService.loadMessages(second)));
+        assertFalse(TestAuthentication.callAs("alice", () -> manager.isGenerating(second)));
+        // The conversation is not left locked.
+        TestAuthentication.runAs("alice", () -> manager.start(second, "Hi", new TestLlmProvider()));
+    }
+
+    @Test
+    void retry_providerAnsweringInAnotherConversation_illegalState() {
+        AiConversation first = conversationService.addConversation("First", "alice");
+        AiConversation second = conversationService.addConversation("Second", "alice");
+        AiChatMessage unanswered = messageService.createMessage(second, AiChatMessageType.USER, "Unanswered");
+        chatService.setResponder(spec -> awaitRelease());
+        TestLlmProvider provider = new TestLlmProvider();
+        TestAuthentication.runAs("alice", () -> manager.start(first, "Hi", provider));
+
+        assertThrows(IllegalStateException.class,
+                () -> TestAuthentication.runAs("alice", () -> manager.retry(second, unanswered, provider)));
+        assertFalse(TestAuthentication.callAs("alice", () -> manager.isGenerating(second)));
+    }
+
+    @Test
+    void start_providerFreedWhenTheResponseEnds() {
+        AiConversation first = conversationService.addConversation("First", "alice");
+        AiConversation second = conversationService.addConversation("Second", "alice");
+        TestLlmProvider provider = new TestLlmProvider();
+        TestAuthentication.runAs("alice", () -> manager.start(first, "Hi", provider));
+        events.awaitAllFinished();
+
+        TestAuthentication.runAs("alice", () -> manager.start(second, "Hi", provider));
+
+        events.awaitAllFinished();
+        assertEquals(2, messageService.loadMessages(second).size());
+    }
+
+    @Test
+    void cancel_freesTheProvider() {
+        AiConversation first = conversationService.addConversation("First", "alice");
+        AiConversation second = conversationService.addConversation("Second", "alice");
+        chatService.setResponder(spec -> awaitRelease());
+        TestLlmProvider provider = new TestLlmProvider();
+        TestAuthentication.runAs("alice", () -> manager.start(first, "Hi", provider));
+        assertTrue(TestAuthentication.callAs("alice", () -> manager.cancel(first)));
+
+        chatService.reset();
+        TestAuthentication.runAs("alice", () -> manager.start(second, "Hi", provider));
+
+        events.awaitAllFinished();
+        assertEquals(2, messageService.loadMessages(second).size());
+    }
+
+    @Test
+    void retry_nothingToAnswer_freesTheProvider() {
+        AiConversation empty = conversationService.addConversation("Empty", "alice");
+        AiConversation second = conversationService.addConversation("Second", "alice");
+        TestLlmProvider provider = new TestLlmProvider();
+        AiChatMessage neverStored = new AiChatMessage();
+        neverStored.setConversation(empty);
+        assertNull(TestAuthentication.callAs("alice", () -> manager.retry(empty, neverStored, provider)));
+
+        TestAuthentication.runAs("alice", () -> manager.start(second, "Hi", provider));
+
+        events.awaitAllFinished();
+        assertEquals(2, messageService.loadMessages(second).size());
+    }
+
+    @Test
+    void start_generationFails_freesTheProvider() {
+        AiConversation first = conversationService.addConversation("First", "alice");
+        AiConversation second = conversationService.addConversation("Second", "alice");
+        chatService.setResponder(spec -> {
+            throw new IllegalStateException("model down");
+        });
+        TestLlmProvider provider = new TestLlmProvider();
+        TestAuthentication.runAs("alice", () -> manager.start(first, "Hi", provider));
+        events.await(AiChatGenerationFailedEvent.class);
+
+        chatService.reset();
+        TestAuthentication.runAs("alice", () -> manager.start(second, "Hi", provider));
+
+        events.awaitAllFinished();
+        assertEquals(2, messageService.loadMessages(second).size());
+    }
+
+    @Test
+    void start_conversationBusy_rejectedEvenWithTheBusyProvider() {
+        AiConversation conversation = conversationService.addConversation("Chat", "alice");
+        chatService.setResponder(spec -> awaitRelease());
+        TestLlmProvider provider = new TestLlmProvider();
+        TestAuthentication.runAs("alice", () -> manager.start(conversation, "Hi", provider));
+
+        assertThrows(AiChatGenerationRejectedException.class,
+                () -> TestAuthentication.runAs("alice", () -> manager.start(conversation, "Again", provider)));
     }
 
     String awaitRelease() {

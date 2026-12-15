@@ -17,19 +17,13 @@
 package chat_panel;
 
 import com.vaadin.flow.component.Composite;
-import com.vaadin.flow.data.provider.DataProvider;
-import com.vaadin.flow.data.provider.Query;
-import io.jmix.aitoolsflowui.fragment.chat.AiChatPanel;
 import io.jmix.aitoolsflowui.fragment.chat.AiChatPanelFactory;
 import io.jmix.aitoolsflowui.fragment.chat.component.timeline.TimelineChatPanel;
-import io.jmix.aitoolsflowui.fragment.chat.component.timeline.TimelineItem;
-import io.jmix.aitoolsflowui.fragment.chat.component.timeline.TimelineItemType;
 import io.jmix.aitoolsflowui.fragment.input.AiChatInputPanel;
 import io.jmix.aitoolsflowui.fragment.input.TextAreaChatInputPanel;
 import io.jmix.aitoolsflowui.view.chathub.AiChatHubView;
 import io.jmix.flowui.component.UiComponentUtils;
 import io.jmix.flowui.component.textarea.JmixTextArea;
-import io.jmix.flowui.component.virtuallist.JmixVirtualList;
 import io.jmix.flowui.kit.component.button.JmixButton;
 import io.jmix.flowui.testassist.FlowuiTestAssistConfiguration;
 import io.jmix.flowui.testassist.UiTest;
@@ -120,33 +114,8 @@ class DefaultPanelsTest {
         assertEquals("Mine", messageField.getValue());
     }
 
-    @Test
-    void timelinePanel_showResponseFailed_appendsErrorRow() {
-        AiChatHubView hub = navigateToHub();
-        AiChatPanel panel = chatPanelFactory.createChatPanel(hub);
-        hub.getContent().add(panel.asComponent());
-
-        panel.showMessages(List.of());
-        panel.showResponseFailed("Oops");
-
-        List<TimelineItem> items = timelineItems(panel);
-        assertEquals(1, items.size());
-        assertEquals(TimelineItemType.ASSISTANT, items.get(0).getType());
-        assertEquals("Oops", items.get(0).getMessage().getContent());
-    }
-
     AiChatHubView navigateToHub() {
         navigationSupport.navigate(AiChatHubView.class);
         return UiTestUtils.getCurrentView();
-    }
-
-    List<TimelineItem> timelineItems(AiChatPanel panel) {
-        @SuppressWarnings("unchecked")
-        JmixVirtualList<TimelineItem> list = (JmixVirtualList<TimelineItem>) UiComponentUtils.getComponent(
-                (Composite<?>) panel.asComponent(), "timelineList");
-        @SuppressWarnings("unchecked")
-        DataProvider<TimelineItem, Object> dataProvider =
-                (DataProvider<TimelineItem, Object>) (DataProvider<?, ?>) list.getDataProvider();
-        return dataProvider.fetch(new Query<>()).toList();
     }
 }

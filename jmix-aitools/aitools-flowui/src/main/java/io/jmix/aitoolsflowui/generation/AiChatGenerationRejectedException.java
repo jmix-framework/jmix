@@ -28,7 +28,7 @@ import java.util.UUID;
 public class AiChatGenerationRejectedException extends RuntimeException {
 
     @Serial
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 6753098571485009843L;
 
     protected final UUID conversationId;
 

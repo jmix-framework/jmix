@@ -28,7 +28,7 @@ import java.util.UUID;
 public class AiChatGenerationStartedEvent extends AiChatGenerationEvent {
 
     @Serial
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 4792820458391951289L;
 
     public AiChatGenerationStartedEvent(Object source, UUID conversationId, UUID generationId) {
         super(source, conversationId, generationId);

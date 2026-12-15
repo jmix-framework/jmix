@@ -24,12 +24,14 @@ import io.jmix.aitools.tool.impl.AiToolDescriptorProviderImpl;
 import io.jmix.aitoolsflowui.AiToolsFlowuiConfiguration;
 import io.jmix.aitoolsflowui.icon.AiIconProvider;
 import io.jmix.aitoolsflowui.icon.impl.DefaultAiIconProvider;
+import io.jmix.aitoolsflowui.service.AiChatLlmProviderFactory;
 import io.jmix.aitoolsflowui.service.AiChatMessageService;
 import io.jmix.aitoolsflowui.service.AiChatService;
 import io.jmix.aitoolsflowui.service.AiConversationService;
 import io.jmix.aitoolsflowui.service.AiConversationTitleGenerator;
 import io.jmix.aitoolsflowui.service.impl.AiConversationTitleEmptyGenerator;
 import io.jmix.aitoolsflowuidata.AiToolsFlowuiDataConfiguration;
+import io.jmix.aitoolsflowuidata.service.llm.AiChatDataLlmProviderFactory;
 import io.jmix.aitoolsflowuidata.service.impl.AiChatDataService;
 import io.jmix.aitoolsflowuidata.service.impl.AiChatMessageDataService;
 import io.jmix.aitoolsflowuidata.service.impl.AiConversationDataService;
@@ -65,6 +67,11 @@ import org.springframework.context.annotation.Import;
 @JmixModule(dependsOn = {FlowuiConfiguration.class, AiToolsFlowuiDataConfiguration.class,
         EclipselinkConfiguration.class})
 public class AiToolsFlowuiDataTestConfiguration {
+
+    @Bean
+    TestAiTool testAiTool() {
+        return new TestAiTool();
+    }
 
     @Bean
     TestChatModel testChatModel() {
@@ -105,6 +112,11 @@ public class AiToolsFlowuiDataTestConfiguration {
     @Bean("aitls_AiChatDataService")
     AiChatService chatService() {
         return new AiChatDataService();
+    }
+
+    @Bean("aitls_AiChatDataLlmProviderFactory")
+    AiChatLlmProviderFactory llmProviderFactory() {
+        return new AiChatDataLlmProviderFactory();
     }
 
     @Bean("aitls_DefaultAiChatSystemPromptProvider")

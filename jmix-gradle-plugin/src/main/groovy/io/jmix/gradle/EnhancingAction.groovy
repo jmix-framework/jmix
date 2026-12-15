@@ -99,14 +99,14 @@ class EnhancingAction implements Action<Task> {
     /**
      * Reconciles the enhanced output directory against the compiled (input) directory:
      * <ul>
-     *     <li>removes stale {@code *.class} files in {@code enhancedDir} whose <em>outer</em> class has no
-     *         counterpart in {@code compiledDir}, and stale non-class files with no counterpart at all;</li>
+     *     <li>removes stale files in {@code enhancedDir}: those with no counterpart in {@code compiledDir},
+     *         except classes the enhancer generated for an entity that is still compiled;</li>
      *     <li>copies every non-enhanced artifact (classes not in {@code enhancedClassNames}, plus non-class
      *         files such as Kotlin module metadata) from {@code compiledDir} to {@code enhancedDir}.</li>
      * </ul>
-     * Staleness is keyed on the outer class so that classes the enhancer <em>generates</em> (e.g.
-     * {@code SomeEntity$JmixEntityEntry}), which have no compiled counterpart of their own, are kept as long
-     * as their entity is still compiled, yet a removed class drops all of its (inner and generated) artifacts.
+     * Staleness is decided for each class file separately, so a deleted nested class is removed even though
+     * its outer class is still compiled. A class the enhancer <em>generates</em> ({@code SomeEntity$JmixEntityEntry})
+     * has no compiled counterpart of its own and is kept only while its class is compiled and is still an entity.
      * <p>
      * Non-class files are mirrored because the enhanced dir replaces {@code sourceSets.<set>.output}: in
      * particular {@code META-INF/*.kotlin_module} carries the mapping the Kotlin compiler uses to resolve a
@@ -123,8 +123,8 @@ class EnhancingAction implements Action<Task> {
             project.fileTree(enhancedRoot).each { File file ->
                 String relativePath = enhancedRoot.toPath().relativize(file.toPath()).toString().replace(File.separator, '/')
                 if (file.name.endsWith('.class')) {
-                    File compiledOuterClass = new File(compiledRoot, outerClassFile(relativePath))
-                    if (!compiledOuterClass.exists()) {
+                    if (!new File(compiledRoot, relativePath).exists()
+                            && !isGeneratedForCompiledEntity(relativePath, compiledRoot, enhancedRelativePaths)) {
                         project.logger.info "Removing stale enhanced class: $relativePath"
                         file.delete()
                     }
@@ -160,13 +160,26 @@ class EnhancingAction implements Action<Task> {
     }
 
     /**
-     * Maps a class-file relative path to the relative path of its outer (top-level) class file, e.g.
-     * {@code a/b/Entity$JmixEntityEntry.class} -> {@code a/b/Entity.class}. Returns the input unchanged for
-     * a top-level class.
+     * Returns {@code true} if {@code relativeClassFile} is a class the enhancer generates for an entity
+     * ({@code a/b/Entity$JmixEntityEntry.class}), and that entity is still compiled and still an entity.
      */
-    protected static String outerClassFile(String relativeClassFile) {
-        int dollarIndex = relativeClassFile.indexOf('$')
-        return dollarIndex < 0 ? relativeClassFile : relativeClassFile.substring(0, dollarIndex) + '.class'
+    protected static boolean isGeneratedForCompiledEntity(String relativeClassFile, File compiledRoot,
+                                                          Set<String> enhancedRelativePaths) {
+        String generatedSuffix = '$' + GEN_ENTITY_ENTRY_CLASS_NAME + '.class'
+        if (!relativeClassFile.endsWith(generatedSuffix)) {
+            return false
+        }
+        String entityClassFile = relativeClassFile.substring(0, relativeClassFile.length() - generatedSuffix.length()) + '.class'
+        return enhancedRelativePaths.contains(entityClassFile) && new File(compiledRoot, entityClassFile).exists()
+    }
+
+    /**
+     * Maps an entity class file to the class file the enhancer generates for it, e.g.
+     * {@code a/b/Entity.class} -> {@code a/b/Entity$JmixEntityEntry.class}.
+     */
+    protected static String generatedEntityEntryFile(String entityClassFile) {
+        return entityClassFile.substring(0, entityClassFile.length() - '.class'.length()) +
+                '$' + GEN_ENTITY_ENTRY_CLASS_NAME + '.class'
     }
 
     /**
@@ -191,7 +204,9 @@ class EnhancingAction implements Action<Task> {
 
     /**
      * Copies fresh, un-enhanced copies of the given classes from {@code compiledDir} to {@code enhancedDir},
-     * overwriting any previously enhanced copies, so they can be (re-)woven.
+     * overwriting any previously enhanced copies, so they can be (re-)woven. Classes the enhancer generated for
+     * them ({@code SomeEntity$JmixEntityEntry}) are deleted: the enhancer writes them again only where they still
+     * apply, e.g. not for an entity whose primary key was removed.
      */
     protected void copyClasses(String compiledDir, String enhancedDir, Set<String> classNames) {
         File compiledRoot = new File(compiledDir)
@@ -203,6 +218,7 @@ class EnhancingAction implements Action<Task> {
                 File target = new File(enhancedRoot, relativePath)
                 target.getParentFile().mkdirs()
                 Files.copy(source.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                new File(enhancedRoot, generatedEntityEntryFile(relativePath)).delete()
             }
         }
     }

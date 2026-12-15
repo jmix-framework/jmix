@@ -288,6 +288,113 @@ class BuildReliabilityFunctionalTest {
                 'enhancer-generated classes must survive an incremental rebuild that changes only a non-entity class')
     }
 
+    @Test
+    @Tag('slowTests')
+    void deletedNestedClassRemovedFromEnhancedDir() {
+        copyFixture('single-project-enhancing', testProjectDir)
+        Path config = testProjectDir.resolve('src/main/java/sample/app/AppConfiguration.java')
+        String originalSrc = Files.readString(config)
+        Files.writeString(config, originalSrc.replace('public class AppConfiguration {',
+                'public class AppConfiguration {\n    static class Fixture {\n    }'))
+
+        runner('clean', 'classes').build()
+        Path enhancedNested = testProjectDir.resolve('build/classes/jmix/main/sample/app/AppConfiguration$Fixture.class')
+        assertTrue(Files.exists(enhancedNested), 'precondition: the nested class must be mirrored into the enhanced dir')
+
+        Files.writeString(config, originalSrc)
+        runner('classes').build()
+
+        assertTrue(Files.notExists(enhancedNested),
+                'a nested class deleted from the sources must be removed from the enhanced dir')
+    }
+
+    @Test
+    @Tag('slowTests')
+    void generatedEntityClassesRemovedWhenClassIsNoLongerEntity() {
+        copyFixture('single-project-enhancing', testProjectDir)
+        Path dto = testProjectDir.resolve('src/main/java/sample/app/AppDto.java')
+        String dtoSrc = dtoSource()
+        Files.writeString(dto, dtoSrc)
+
+        runner('clean', 'classes').build()
+        Path generatedInner = testProjectDir.resolve('build/classes/jmix/main/sample/app/AppDto$JmixEntityEntry.class')
+        assertTrue(Files.exists(generatedInner), 'precondition: the enhancer must generate AppDto$JmixEntityEntry')
+
+        Files.writeString(dto, dtoSrc.replace('@JmixEntity\n', ''))
+        runner('classes').build()
+
+        assertTrue(Files.notExists(generatedInner),
+                'classes generated for an entity must be removed once the class is no longer an entity')
+    }
+
+    @Test
+    @Tag('slowTests')
+    void generatedEntityClassesRemovedWhenEntityLosesPrimaryKey() {
+        copyFixture('single-project-enhancing', testProjectDir)
+        Path dto = testProjectDir.resolve('src/main/java/sample/app/AppDto.java')
+        String dtoSrc = dtoSource()
+        Files.writeString(dto, dtoSrc)
+
+        runner('clean', 'classes').build()
+        Path enhancedDir = testProjectDir.resolve('build/classes/jmix/main/sample/app')
+        Path generatedInner = enhancedDir.resolve('AppDto$JmixEntityEntry.class')
+        assertTrue(Files.exists(generatedInner), 'precondition: the enhancer must generate AppDto$JmixEntityEntry')
+
+        Files.writeString(dto, dtoSrc.replace('@JmixId\n', ''))
+        def result = runner('classes').build()
+        assertEquals(TaskOutcome.SUCCESS, result.task(':enhanceJmixMain').outcome)
+
+        assertTrue(Files.notExists(generatedInner),
+                'classes generated for an entity must be removed once the enhancer no longer generates them')
+        assertTrue(Files.exists(enhancedDir.resolve('AppDto$Status.class')),
+                'nested classes of a re-woven entity must be kept')
+        assertTrue(Files.exists(enhancedDir.resolve('AppEntity$JmixEntityEntry.class')),
+                'classes generated for other entities must be kept')
+
+        result = runner('classes').build()
+        assertEquals(TaskOutcome.UP_TO_DATE, result.task(':enhanceJmixMain').outcome)
+    }
+
+    private static String dtoSource() {
+        return '''\
+                package sample.app;
+
+                import io.jmix.core.metamodel.annotation.JmixEntity;
+                import io.jmix.core.entity.annotation.JmixId;
+
+                import java.util.UUID;
+
+                @JmixEntity
+                public class AppDto {
+
+                    @JmixId
+                    private UUID id;
+
+                    private Status status;
+
+                    public UUID getId() {
+                        return id;
+                    }
+
+                    public void setId(UUID id) {
+                        this.id = id;
+                    }
+
+                    public Status getStatus() {
+                        return status;
+                    }
+
+                    public void setStatus(Status status) {
+                        this.status = status;
+                    }
+
+                    public enum Status {
+                        NEW
+                    }
+                }
+                '''.stripIndent()
+    }
+
     private static void deleteRecursively(Path dir) {
         if (!Files.exists(dir)) {
             return

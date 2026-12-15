@@ -21,6 +21,7 @@ import io.jmix.core.Metadata
 import io.jmix.core.SaveContext
 import io.jmix.core.UnconstrainedDataManager
 import io.jmix.security.model.*
+import io.jmix.security.role.RowLevelRoleRepository
 import io.jmix.securitydata.entity.ResourcePolicyEntity
 import io.jmix.securitydata.entity.ResourceRoleEntity
 import io.jmix.securitydata.entity.RowLevelPolicyEntity
@@ -44,6 +45,9 @@ class DatabaseRoleProviderTest extends SecurityDataSpecification {
 
     @Autowired
     DatabaseRowLevelRoleProvider databaseRowLevelRoleProvider
+
+    @Autowired
+    RowLevelRoleRepository rowLevelRoleRepository
 
     @Autowired
     UnconstrainedDataManager dataManager
@@ -156,6 +160,22 @@ class DatabaseRoleProviderTest extends SecurityDataSpecification {
 
         rowLevelPolicy.biPredicate.test(testOrder, applicationContext) == true
 
+    }
+
+    def "a role with a script predicate survives Java serialization, as a serializing roles cache stores it"() {
+        given:
+        RowLevelRole role2 = rowLevelRoleRepository.getRoleByCode('role2')
+
+        when:
+        def bos = new ByteArrayOutputStream()
+        new ObjectOutputStream(bos).withCloseable { it.writeObject(role2) }
+        RowLevelRole deserialized = new ObjectInputStream(new ByteArrayInputStream(bos.toByteArray()))
+                .withCloseable { it.readObject() as RowLevelRole }
+        def biPredicate = deserialized.rowLevelPolicies[0].biPredicate
+
+        then:
+        !biPredicate.test(new TestOrder(number: '1'), applicationContext)
+        biPredicate.test(new TestOrder(number: '2'), applicationContext)
     }
 
     def "get all resource roles without policies"() {

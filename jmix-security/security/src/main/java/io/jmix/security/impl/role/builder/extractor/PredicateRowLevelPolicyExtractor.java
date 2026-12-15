@@ -26,7 +26,6 @@ import io.jmix.security.model.RowLevelPolicy;
 import io.jmix.security.model.RowLevelPolicyAction;
 import io.jmix.security.model.RowLevelPredicate;
 import io.jmix.security.role.annotation.PredicateRowLevelPolicy;
-import org.apache.commons.lang3.SystemUtils;
 import org.jspecify.annotations.NullMarked;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,10 +33,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
 
-import org.jspecify.annotations.Nullable;
-import java.lang.invoke.MethodHandles;
-import java.lang.invoke.MethodType;
-import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
@@ -113,43 +108,13 @@ public class PredicateRowLevelPolicyExtractor implements RowLevelPolicyExtractor
         if (ownerClass.isInterface()) {
             ClassLoader classLoader = ownerClass.getClassLoader();
             return Proxy.newProxyInstance(classLoader, new Class[]{ownerClass},
-                    (proxy, method, args) -> invokeProxyMethod(ownerClass, proxy, method, args));
+                    new RoleProxyInvocationHandler(ownerClass));
         } else {
             try {
                 return ReflectionHelper.newInstance(ownerClass);
             } catch (NoSuchMethodException e) {
                 throw new RuntimeException(String.format("Cannot create Role [%s] proxy", ownerClass), e);
             }
-        }
-    }
-
-    @Nullable
-    protected Object invokeProxyMethod(Class<?> ownerClass, Object proxy, Method method, Object[] args) throws Throwable {
-        if (method.isDefault()) {
-            try {
-                if (SystemUtils.IS_JAVA_1_8) {
-                    // hack to invoke default method of an interface reflectively
-                    Constructor<MethodHandles.Lookup> lookupConstructor =
-                            MethodHandles.Lookup.class.getDeclaredConstructor(Class.class, Integer.TYPE);
-                    if (!lookupConstructor.isAccessible()) {
-                        lookupConstructor.setAccessible(true);
-                    }
-                    return lookupConstructor.newInstance(ownerClass, MethodHandles.Lookup.PRIVATE)
-                            .unreflectSpecial(method, ownerClass)
-                            .bindTo(proxy)
-                            .invokeWithArguments(args);
-                } else {
-                    return MethodHandles.lookup()
-                            .findSpecial(ownerClass, method.getName(), MethodType.methodType(method.getReturnType(),
-                                    method.getParameterTypes()), ownerClass)
-                            .bindTo(proxy)
-                            .invokeWithArguments(args);
-                }
-            } catch (Throwable throwable) {
-                throw new RuntimeException("Error invoking default method of Role interface", throwable);
-            }
-        } else {
-            return null;
         }
     }
 }

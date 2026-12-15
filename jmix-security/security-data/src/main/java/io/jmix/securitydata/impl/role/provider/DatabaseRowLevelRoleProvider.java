@@ -39,13 +39,9 @@ import java.util.stream.Collectors;
 public class DatabaseRowLevelRoleProvider extends BaseDatabaseRoleProvider<RowLevelRole>
         implements RowLevelRoleProvider {
 
-    private final SecurityDataGroovyFeatureSupport groovyFeatureSupport;
-    private final ApplicationContext applicationContext;
-
+    @SuppressWarnings("unused")
     public DatabaseRowLevelRoleProvider(SecurityDataGroovyFeatureSupport groovyFeatureSupport,
                                         ApplicationContext applicationContext) {
-        this.groovyFeatureSupport = groovyFeatureSupport;
-        this.applicationContext = applicationContext;
     }
 
     @Override
@@ -120,6 +116,6 @@ public class DatabaseRowLevelRoleProvider extends BaseDatabaseRoleProvider<RowLe
     }
 
     public RowLevelBiPredicate<Object, ApplicationContext> createPredicateFromScript(String script) {
-        return (entity, applicationContext) -> groovyFeatureSupport.evaluatePredicate(script, entity, applicationContext);
+        return new ScriptRowLevelPredicate(script);
     }
 }

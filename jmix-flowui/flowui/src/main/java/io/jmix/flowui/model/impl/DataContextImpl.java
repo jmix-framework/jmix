@@ -925,7 +925,7 @@ public class DataContextImpl implements DataContextInternal {
                 setPropertyValue(managedEntity, property, dstList);
 
             } else {
-                Object managedValue = EntityValues.getValue(managedEntity, propertyName);
+                Object managedValue = noValueToNull(EntityValues.getValue(managedEntity, propertyName));
 
                 List<Object> dstList = null;
                 if (managedValue instanceof List) {
@@ -976,7 +976,7 @@ public class DataContextImpl implements DataContextInternal {
                 setPropertyValue(managedEntity, property, dstSet);
 
             } else {
-                Object managedValue = EntityValues.getValue(managedEntity, propertyName);
+                Object managedValue = noValueToNull(EntityValues.getValue(managedEntity, propertyName));
 
                 Set<Object> dstSet = null;
                 if (managedValue instanceof Set) {
@@ -1005,6 +1005,17 @@ public class DataContextImpl implements DataContextInternal {
         } finally {
             endMergeCollection(managedEntity, propertyName);
         }
+    }
+
+    /**
+     * Returns {@code null} for a {@link NoValueCollection} placeholder, such as the {@code NotInstantiatedList}
+     * that a field initializer of a non-null Kotlin collection leaves on a new managed copy. The placeholder holds
+     * no value, so the merge must install an observable collection in its place, as it does for {@code null};
+     * filling the placeholder itself would leave its mutations untracked.
+     */
+    @Nullable
+    protected Object noValueToNull(@Nullable Object value) {
+        return value instanceof NoValueCollection ? null : value;
     }
 
     /**

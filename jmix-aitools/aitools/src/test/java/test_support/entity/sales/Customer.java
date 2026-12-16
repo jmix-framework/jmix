@@ -55,6 +55,11 @@ public class Customer {
     @Column(name = "PII_PHONE")
     private String piiPhone;
 
+    @SystemLevel
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "SYSTEM_REFERRER_ID")
+    private Customer systemReferrer;
+
     @OneToMany(mappedBy = "customer")
     private List<Order> orders;
 
@@ -115,6 +120,14 @@ public class Customer {
 
     public void setOrders(List<Order> orders) {
         this.orders = orders;
+    }
+
+    public Customer getSystemReferrer() {
+        return systemReferrer;
+    }
+
+    public void setSystemReferrer(Customer systemReferrer) {
+        this.systemReferrer = systemReferrer;
     }
 
     public List<Tag> getTags() {

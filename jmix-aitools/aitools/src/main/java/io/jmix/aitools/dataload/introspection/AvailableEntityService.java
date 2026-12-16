@@ -101,13 +101,14 @@ public class AvailableEntityService {
 
     /**
      * Drops {@link io.jmix.core.entity.annotation.SystemLevel}-annotated attributes from the exposed
-     * descriptors when {@code jmix.aitools.dataload.exclude-system-level-attributes} is enabled. The
-     * attributes are only hidden from discovery: they remain in the introspected index, so a generated
-     * query may still reference them.
+     * descriptors when {@code jmix.aitools.dataload.exclude-system-level-attributes} is enabled.
      *
      * @param entityDescriptors descriptors to narrow
      * @return descriptors without their system-level attributes, or the same list when hiding is disabled
+     * @deprecated hidden system-level attributes are no longer indexed by {@link JpaDomainModelIntrospector},
+     * so the descriptors never contain them and this filter removes nothing
      */
+    @Deprecated(since = "3.2", forRemoval = true)
     protected List<EntityDescriptor> hideSystemLevelAttributes(List<EntityDescriptor> entityDescriptors) {
         if (!Boolean.TRUE.equals(dataLoadProperties.getExcludeSystemLevelAttributes())) {
             return entityDescriptors;
@@ -117,6 +118,10 @@ public class AvailableEntityService {
                 .toList();
     }
 
+    /**
+     * @deprecated see {@link #hideSystemLevelAttributes(List)}
+     */
+    @Deprecated(since = "3.2", forRemoval = true)
     protected EntityDescriptor hideSystemLevelAttributes(EntityDescriptor entityDescriptor) {
         MetaClass metaClass = metadata.findClass(entityDescriptor.getName());
         if (metaClass == null) {
@@ -138,6 +143,10 @@ public class AvailableEntityService {
                 List.copyOf(exposed), entityDescriptor.getComment());
     }
 
+    /**
+     * @deprecated see {@link #hideSystemLevelAttributes(List)}
+     */
+    @Deprecated(since = "3.2", forRemoval = true)
     protected boolean isSystemLevel(MetaClass metaClass, String propertyName) {
         MetaProperty metaProperty = metaClass.findProperty(propertyName);
         return metaProperty != null && metadataTools.isSystemLevel(metaProperty);

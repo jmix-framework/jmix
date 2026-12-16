@@ -16,9 +16,12 @@
 
 package introspection;
 
+import io.jmix.aitools.dataload.execution.GeneratedJpqlResult;
 import io.jmix.aitools.dataload.introspection.model.EntityDescriptor;
 import io.jmix.aitools.dataload.introspection.model.EntitySummary;
 import io.jmix.aitools.dataload.tool.DomainModelDiscoveryTool;
+import io.jmix.aitools.dataload.validation.JpqlValidationResult;
+import io.jmix.aitools.dataload.validation.JpqlValidationService;
 import io.jmix.core.security.SystemAuthenticator;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -39,7 +42,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Verifies how the domain-model discovery tools expose {@code @Secret} and {@code @SystemLevel}
- * attributes of {@code aitls_Customer} (declares a {@code secretToken} and a {@code systemNote}).
+ * attributes of {@code aitls_Customer} (declares a {@code secretToken} and a {@code systemNote}), and that
+ * a system-level attribute becomes an ordinary one once hiding is disabled.
  */
 class DomainModelDiscoverySensitiveAttributesTest {
 
@@ -91,7 +95,21 @@ class DomainModelDiscoverySensitiveAttributesTest {
         @Autowired
         DomainModelDiscoveryTool tool;
         @Autowired
+        JpqlValidationService jpqlValidationService;
+        @Autowired
         SystemAuthenticator systemAuthenticator;
+
+        @Test
+        @DisplayName("Accepts a query over @SystemLevel attributes when hiding is disabled")
+        void testAcceptsSystemLevelPathsWhenHidingDisabled() {
+            GeneratedJpqlResult result = new GeneratedJpqlResult(
+                    "select e.systemNote as note, e.systemReferrer.name as referrer from aitls_Customer e",
+                    List.of(), "System-level attributes in select", List.of());
+
+            JpqlValidationResult validationResult = jpqlValidationService.validate(result);
+
+            assertTrue(validationResult.isValid(), () -> validationResult.getIssues().toString());
+        }
 
         @Test
         @DisplayName("Exposes @SystemLevel attribute when hiding is disabled, but never @Secret")

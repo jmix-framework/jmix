@@ -37,8 +37,8 @@ public class AiToolsDataLoadProperties {
     /**
      * Whether system-level attributes are hidden from the model exposed to the AI.
      * <p>
-     * Unlike {@link #excludeSystemLevelEntities}, this only hides the attributes from domain-model
-     * discovery: a hidden attribute stays queryable, so a generated query may still reference it.
+     * A hidden attribute is treated like a {@link io.jmix.core.annotation.Secret} one: it is not described
+     * to the model, a generated query that references it is rejected, and its value is never returned.
      */
     Boolean excludeSystemLevelAttributes;
 

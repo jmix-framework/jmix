@@ -34,6 +34,7 @@ import java.util.List;
 import static io.jmix.aitools.dataload.validation.validator.CommonNonJpqlConstructsValidator.CURRENT_FUNCTION_PARENTHESES_CODE;
 import static io.jmix.aitools.dataload.validation.validator.CommonNonJpqlConstructsValidator.SQL_DATE_FUNCTION_CODE;
 import static io.jmix.aitools.dataload.validation.validator.CommonNonJpqlConstructsValidator.SQL_PAGINATION_CODE;
+import static io.jmix.aitools.dataload.validation.validator.EntityJoinValidator.ENTITY_JOIN_NO_CONDITION_CODE;
 import static io.jmix.aitools.dataload.validation.validator.JpqlSyntaxValidator.JPQL_SYNTAX_INVALID_CODE;
 import static io.jmix.aitools.dataload.validation.validator.JpqlValidatorSupport.*;
 import static io.jmix.aitools.dataload.validation.validator.ParametersValidator.PARAMETER_MISSING_CODE;
@@ -218,6 +219,51 @@ class JpqlValidationServiceTest {
         assertRejectsOnlyUnknownEntity(
                 "select c.name as name from aitls_Order o join treat(o.customer as aitls_VipCustmer) c",
                 "aitls_VipCustmer");
+    }
+
+    @Test
+    void validate_entityJoinWithoutOn_rejected() {
+        assertRejectsOnlyEntityJoinWithoutCondition(
+                "select c.name as customerName, sum(o.amount) as total from aitls_Customer c join aitls_Order o"
+                        + " group by c.id, c.name",
+                "join aitls_Order o");
+    }
+
+    @Test
+    void validate_entityJoinWithoutOnInSubquery_rejected() {
+        assertRejectsOnlyEntityJoinWithoutCondition(
+                "select c.name as customerName from aitls_Customer c where exists (select l.quantity"
+                        + " from aitls_OrderLine l join aitls_Order o where l.order = o and o.customer = c)",
+                "join aitls_Order o");
+    }
+
+    @Test
+    void validate_entityJoinWithOn_valid() {
+        GeneratedJpqlResult result = new GeneratedJpqlResult(
+                "select c.name as customerName, sum(o.amount) as total from aitls_Customer c"
+                        + " join aitls_Order o on o.customer = c group by c.id, c.name",
+                List.of(),
+                "Customers with order totals",
+                List.of()
+        );
+
+        JpqlValidationResult validationResult = jpqlValidationService.validate(result);
+
+        assertTrue(validationResult.isValid(), () -> validationResult.getIssues().toString());
+    }
+
+    @Test
+    void validate_entityJoinWithOnRelatingNothing_valid() {
+        GeneratedJpqlResult result = new GeneratedJpqlResult(
+                "select c.name as customerName, t.name as tagName from aitls_Customer c join aitls_Tag t on 1 = 1",
+                List.of(),
+                "Every combination of customer and tag",
+                List.of()
+        );
+
+        JpqlValidationResult validationResult = jpqlValidationService.validate(result);
+
+        assertTrue(validationResult.isValid(), () -> validationResult.getIssues().toString());
     }
 
     @Test
@@ -603,6 +649,18 @@ class JpqlValidationServiceTest {
         JpqlValidationIssue issue = validationResult.getIssues().get(0);
         assertEquals(USED_ENTITY_UNKNOWN_CODE, issue.getCode());
         assertEquals("Unknown used entity: " + entityName, issue.getMessage());
+    }
+
+    private void assertRejectsOnlyEntityJoinWithoutCondition(String jpql, String join) {
+        GeneratedJpqlResult result = new GeneratedJpqlResult(jpql, List.of(), "Entity join", List.of());
+
+        JpqlValidationResult validationResult = jpqlValidationService.validate(result);
+
+        assertFalse(validationResult.isValid());
+        assertEquals(1, validationResult.getIssues().size(), () -> validationResult.getIssues().toString());
+        JpqlValidationIssue issue = validationResult.getIssues().get(0);
+        assertEquals(ENTITY_JOIN_NO_CONDITION_CODE, issue.getCode());
+        assertTrue(issue.getMessage().endsWith(join), issue.getMessage());
     }
 
     private void assertRejectsUsedEntity(String jpql, String entityName) {

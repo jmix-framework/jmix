@@ -36,6 +36,7 @@ import test_support.TestEntityAttributeViewConstraint;
 import java.util.Arrays;
 import java.util.List;
 
+import static io.jmix.aitools.dataload.validation.validator.EntityJoinValidator.ENTITY_JOIN_NO_CONDITION_CODE;
 import static io.jmix.aitools.dataload.validation.validator.ReservedWordAliasValidator.RESERVED_ALIAS_CODE;
 import static io.jmix.aitools.dataload.validation.validator.SelectedValuesValidator.SELECTED_ENTITY_CODE;
 import static io.jmix.aitools.dataload.validation.validator.UsedEntitiesValidator.USED_ENTITY_UNKNOWN_CODE;
@@ -100,6 +101,18 @@ class JpqlRepairSchemaComposerTest {
 
         assertNotNull(schema);
         assertTrue(entityLine(schema, "aitls_Customer").contains("name String"));
+    }
+
+    @Test
+    void compose_entityJoinWithoutCondition_describesBothEntities() {
+        String schema = compose("select c.name as name, sum(o.amount) as total from aitls_Customer c"
+                + " join aitls_Order o group by c.id, c.name", ENTITY_JOIN_NO_CONDITION_CODE);
+
+        assertNotNull(schema);
+        // The reference the join should follow.
+        assertTrue(entityLine(schema, "aitls_Order").contains("customer -> aitls_Customer (MANY_TO_ONE)"));
+        assertNotNull(findEntityLine(schema, "aitls_Customer"));
+        assertFalse(schema.contains("All available entities"));
     }
 
     @Test

@@ -38,6 +38,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import static io.jmix.aitools.dataload.validation.validator.EntityJoinValidator.ENTITY_JOIN_NO_CONDITION_CODE;
 import static io.jmix.aitools.dataload.validation.validator.RootEntityValidator.ROOT_ENTITY_UNKNOWN_CODE;
 import static io.jmix.aitools.dataload.validation.validator.SelectedValuesValidator.SELECTED_ENTITY_CODE;
 import static io.jmix.aitools.dataload.validation.validator.UsedEntitiesValidator.USED_ENTITY_UNKNOWN_CODE;
@@ -45,10 +46,11 @@ import static io.jmix.aitools.dataload.validation.validator.UsedPropertyPathsVal
 
 /**
  * Describes the part of the data model that a repair needs to correct entity and attribute names in an invalid
- * query: the entities the query uses and the entities reached by the valid part of its paths, plus the names of
- * all available entities when the query names an unknown entity.
+ * query, or to find the association an entity join should follow: the entities the query uses and the entities
+ * reached by the valid part of its paths, plus the names of all available entities when the query names an unknown
+ * entity.
  * <p>
- * The schema is composed only for validation issues that are about names, and it goes through
+ * The schema is composed only for validation issues that need the data model, and it goes through
  * {@link AvailableEntityService}, so it never describes an entity or attribute that domain-model discovery hides
  * from the current user.
  */
@@ -108,7 +110,7 @@ public class JpqlRepairSchemaComposer {
      */
     protected Set<String> getSchemaIssueCodes() {
         return Set.of(ROOT_ENTITY_UNKNOWN_CODE, USED_ENTITY_UNKNOWN_CODE, PROPERTY_PATH_INVALID_CODE,
-                SELECTED_ENTITY_CODE);
+                SELECTED_ENTITY_CODE, ENTITY_JOIN_NO_CONDITION_CODE);
     }
 
     /**

@@ -51,6 +51,7 @@ public class JpqlValidationService {
      *     <li>{@link SelectedValuesValidator}</li>
      *     <li>{@link RootEntityValidator}</li>
      *     <li>{@link UsedEntitiesValidator}</li>
+     *     <li>{@link EntityJoinValidator}</li>
      *     <li>{@link UsedPropertyPathsValidator}</li>
      *     <li>{@link ParametersValidator}</li>
      * </ol>

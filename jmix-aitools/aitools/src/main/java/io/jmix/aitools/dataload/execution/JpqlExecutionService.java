@@ -230,8 +230,8 @@ public class JpqlExecutionService {
 
     /**
      * Resolves the positions of the selected columns that must be dropped from the result: those the
-     * current user is not allowed to read, plus those mapping to an attribute hidden from the AI
-     * (annotated {@link io.jmix.core.annotation.Secret} or {@link ExcludeFromAi}). The hidden-attribute
+     * current user is not allowed to read, plus those reading an attribute hidden from the AI
+     * (see {@link #resolveHiddenSelectedIndexes(String)}). The hidden-attribute
      * guard is defense in depth — such an attribute is already unknown to introspection and rejected by
      * JPQL validation — so its value is never returned even if a query reaches execution through another
      * path.
@@ -251,8 +251,9 @@ public class JpqlExecutionService {
     }
 
     /**
-     * Resolves the positions of the selected columns that map to an attribute hidden from the AI
-     * (annotated {@link io.jmix.core.annotation.Secret} or {@link ExcludeFromAi}).
+     * Resolves the positions of the selected columns whose path passes an attribute hidden from the AI:
+     * annotated {@link io.jmix.core.annotation.Secret} or {@link ExcludeFromAi}, or
+     * {@link io.jmix.core.entity.annotation.SystemLevel} while system-level attributes are hidden.
      *
      * @param jpqlQuery query whose selected columns are being inspected
      * @return positions (in select-clause order) of the hidden columns, or an empty list when the
@@ -281,9 +282,20 @@ public class JpqlExecutionService {
         if (propertyPath == null) {
             return false;
         }
-        MetaProperty metaProperty = propertyPath.getMetaProperty();
+        // A hidden reference hides every path through it: u.department.name is hidden with u.department.
+        for (MetaProperty metaProperty : propertyPath.getMetaProperties()) {
+            if (isHiddenProperty(metaProperty)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    protected boolean isHiddenProperty(MetaProperty metaProperty) {
         return metadataTools.isSecret(metaProperty)
-                || metaProperty.getAnnotations().containsKey(ExcludeFromAi.class.getName());
+                || metaProperty.getAnnotations().containsKey(ExcludeFromAi.class.getName())
+                || (Boolean.TRUE.equals(dataLoadProperties.getExcludeSystemLevelAttributes())
+                    && metadataTools.isSystemLevel(metaProperty));
     }
 
     /**

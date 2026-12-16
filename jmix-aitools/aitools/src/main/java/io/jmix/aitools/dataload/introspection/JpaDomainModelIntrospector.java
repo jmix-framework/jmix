@@ -287,6 +287,10 @@ public class JpaDomainModelIntrospector {
             if (metadataTools.isSecret(property)) {
                 continue;
             }
+            // A @SystemLevel attribute is dropped the same way while system-level attributes are hidden.
+            if (isHiddenSystemLevel(property)) {
+                continue;
+            }
             // A non-persistent attribute (a @Transient or getter @JmixProperty) has no column or
             // association and cannot appear in JPQL.
             if (!metadataTools.isJpa(property)) {
@@ -372,6 +376,11 @@ public class JpaDomainModelIntrospector {
 
     protected boolean isExcludedFromAi(MetaProperty metaProperty) {
         return metaProperty.getAnnotations().containsKey(ExcludeFromAi.class.getName());
+    }
+
+    protected boolean isHiddenSystemLevel(MetaProperty metaProperty) {
+        return Boolean.TRUE.equals(dataLoadProperties.getExcludeSystemLevelAttributes())
+                && metadataTools.isSystemLevel(metaProperty);
     }
 
     protected boolean isExplicitlyIncluded(MetaClass metaClass) {

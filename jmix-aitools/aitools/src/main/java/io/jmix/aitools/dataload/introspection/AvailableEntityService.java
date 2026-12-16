@@ -101,9 +101,7 @@ public class AvailableEntityService {
 
     /**
      * Drops {@link io.jmix.core.entity.annotation.SystemLevel}-annotated attributes from the exposed
-     * descriptors when {@code jmix.aitools.dataload.exclude-system-level-attributes} is enabled. The
-     * attributes are only hidden from discovery: they remain in the introspected index, so a generated
-     * query may still reference them.
+     * descriptors when {@code jmix.aitools.dataload.exclude-system-level-attributes} is enabled.
      *
      * @param entityDescriptors descriptors to narrow
      * @return descriptors without their system-level attributes, or the same list when hiding is disabled

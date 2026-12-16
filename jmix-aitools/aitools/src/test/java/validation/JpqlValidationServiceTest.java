@@ -258,8 +258,8 @@ class JpqlValidationServiceTest {
     }
 
     @Test
-    @DisplayName("Accepts a @SystemLevel attribute: hidden from discovery but still queryable")
-    void testAcceptsSystemLevelAttributePath() {
+    @DisplayName("Rejects a @SystemLevel attribute path as an unknown property while such attributes are hidden")
+    void testRejectsSystemLevelAttributePath() {
         GeneratedJpqlResult result = new GeneratedJpqlResult(
                 "select e.systemNote as note from aitls_Customer e",
                 List.of(),
@@ -269,9 +269,26 @@ class JpqlValidationServiceTest {
 
         JpqlValidationResult validationResult = jpqlValidationService.validate(result);
 
-        assertTrue(validationResult.isValid());
+        assertFalse(validationResult.isValid());
         assertTrue(validationResult.getIssues().stream()
-                .noneMatch(issue -> issue.getCode().equals(PROPERTY_PATH_INVALID_CODE)));
+                .anyMatch(issue -> issue.getCode().equals(PROPERTY_PATH_INVALID_CODE)));
+    }
+
+    @Test
+    @DisplayName("Rejects a path through a hidden @SystemLevel reference, also in the where clause")
+    void testRejectsPathThroughSystemLevelReference() {
+        GeneratedJpqlResult result = new GeneratedJpqlResult(
+                "select e.name as name from aitls_Customer e where e.systemReferrer.name = :referrer",
+                List.of(new GeneratedJpqlParameter("referrer", "String", "Acme")),
+                "System-level reference in where",
+                List.of()
+        );
+
+        JpqlValidationResult validationResult = jpqlValidationService.validate(result);
+
+        assertFalse(validationResult.isValid());
+        assertTrue(validationResult.getIssues().stream()
+                .anyMatch(issue -> issue.getCode().equals(PROPERTY_PATH_INVALID_CODE)));
     }
 
     @Test

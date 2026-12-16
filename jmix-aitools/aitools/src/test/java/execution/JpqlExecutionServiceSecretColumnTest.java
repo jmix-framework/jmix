@@ -51,8 +51,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Verifies the defense-in-depth guard that keeps a {@code @Secret} attribute out of the result rows
- * even when the query bypasses JPQL validation (here the validate/repair step is stubbed to success).
+ * Verifies the defense-in-depth guard that keeps a hidden attribute ({@code @Secret}, or {@code @SystemLevel}
+ * while system-level attributes are hidden) out of the result rows even when the query bypasses JPQL
+ * validation (here the validate/repair step is stubbed to success).
  */
 @ExtendWith(SpringExtension.class)
 @ContextConfiguration(classes = AiToolsTestConfiguration.class)
@@ -62,6 +63,10 @@ class JpqlExecutionServiceSecretColumnTest {
             "select c.id as cid, c.secretToken as ctoken from aitls_Customer c";
     private static final String SECRET_ONLY_JPQL =
             "select c.secretToken as ctoken from aitls_Customer c";
+    private static final String SYSTEM_LEVEL_AND_PLAIN_JPQL =
+            "select c.id as cid, c.systemNote as cnote from aitls_Customer c";
+    private static final String SYSTEM_LEVEL_REFERENCE_JPQL =
+            "select c.id as cid, c.systemReferrer.name as cref from aitls_Customer c";
 
     @Autowired
     AccessManager accessManager;
@@ -105,7 +110,55 @@ class JpqlExecutionServiceSecretColumnTest {
         assertTrue(result.getRows().isEmpty());
     }
 
+    @Test
+    @DisplayName("Drops a @SystemLevel column while system-level attributes are hidden")
+    void testDropsSystemLevelColumn() {
+        TestJpqlExecutionService service = createService(SYSTEM_LEVEL_AND_PLAIN_JPQL,
+                List.of(Map.of("cid", 1L, "cnote", "internal")));
+
+        JpqlExecutionResult result = service.execute(new JpqlExecutionRequest(
+                "Show customers", SYSTEM_LEVEL_AND_PLAIN_JPQL, List.of(), List.of("cid", "cnote"), null, null));
+
+        assertTrue(result.isExecuted());
+        Map<String, Object> row = result.getRows().get(0);
+        assertEquals(1L, row.get("cid"));
+        assertFalse(row.containsKey("cnote"));
+    }
+
+    @Test
+    @DisplayName("Drops a column read through a hidden reference, not only one ending in a hidden attribute")
+    void testDropsColumnReadThroughHiddenReference() {
+        TestJpqlExecutionService service = createService(SYSTEM_LEVEL_REFERENCE_JPQL,
+                List.of(Map.of("cid", 1L, "cref", "Acme")));
+
+        JpqlExecutionResult result = service.execute(new JpqlExecutionRequest(
+                "Show customers", SYSTEM_LEVEL_REFERENCE_JPQL, List.of(), List.of("cid", "cref"), null, null));
+
+        assertTrue(result.isExecuted());
+        Map<String, Object> row = result.getRows().get(0);
+        assertEquals(1L, row.get("cid"));
+        assertFalse(row.containsKey("cref"));
+    }
+
+    @Test
+    @DisplayName("Keeps a @SystemLevel column when system-level attributes are not hidden")
+    void testKeepsSystemLevelColumnWhenHidingDisabled() {
+        TestJpqlExecutionService service = createService(SYSTEM_LEVEL_REFERENCE_JPQL,
+                List.of(Map.of("cid", 1L, "cref", "Acme")), false);
+
+        JpqlExecutionResult result = service.execute(new JpqlExecutionRequest(
+                "Show customers", SYSTEM_LEVEL_REFERENCE_JPQL, List.of(), List.of("cid", "cref"), null, null));
+
+        assertTrue(result.isExecuted());
+        assertEquals("Acme", result.getRows().get(0).get("cref"));
+    }
+
     TestJpqlExecutionService createService(String jpql, List<Map<String, Object>> stubbedRows) {
+        return createService(jpql, stubbedRows, true);
+    }
+
+    TestJpqlExecutionService createService(String jpql, List<Map<String, Object>> stubbedRows,
+                                           boolean excludeSystemLevelAttributes) {
         GeneratedJpqlResult generatedResult = new GeneratedJpqlResult(jpql, List.of(), "", List.of());
 
         JpqlValidationAndRepairService validateAndRepair = mock(JpqlValidationAndRepairService.class);
@@ -127,7 +180,8 @@ class JpqlExecutionServiceSecretColumnTest {
         ReflectionTestUtils.setField(service, "metadata", metadata);
         ReflectionTestUtils.setField(service, "metadataTools", metadataTools);
         ReflectionTestUtils.setField(service, "dataLoadProperties",
-                new AiToolsDataLoadProperties(true, true, true, 1, 20, 200, null, null, null, null));
+                new AiToolsDataLoadProperties(true, true, excludeSystemLevelAttributes, 1, 20, 200,
+                        null, null, null, null));
         return service;
     }
 

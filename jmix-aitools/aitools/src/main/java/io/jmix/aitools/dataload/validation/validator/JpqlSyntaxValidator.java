@@ -28,7 +28,8 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * Checks that the query is syntactically valid JPQL by parsing it.
+ * Checks that the query is syntactically valid JPQL by parsing it. A join that names an unknown entity fails the
+ * parser too, but that is reported by {@link UsedEntitiesValidator} as an unknown entity.
  */
 @Component("aitls_JpqlSyntaxValidator")
 public class JpqlSyntaxValidator implements JpqlResultValidator, Ordered {
@@ -50,6 +51,10 @@ public class JpqlSyntaxValidator implements JpqlResultValidator, Ordered {
         try {
             queryTransformerFactory.parser(jpql).getEntityName();
         } catch (RuntimeException e) {
+            if (JpqlValidatorSupport.failsOnlyOnUnknownJoinedEntities(e)) {
+                // A name to correct from the data model, not a syntax to rewrite: UsedEntitiesValidator reports it.
+                return List.of();
+            }
             Throwable cause = e.getCause() != null ? e.getCause() : e;
             return List.of(new JpqlValidationIssue(JPQL_SYNTAX_INVALID_CODE,
                     "Invalid JPQL syntax: " + cause.getMessage(), JPQL_SYNTAX_INVALID_GUIDANCE));

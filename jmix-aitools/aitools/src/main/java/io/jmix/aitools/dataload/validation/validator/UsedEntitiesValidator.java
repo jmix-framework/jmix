@@ -65,7 +65,9 @@ public class UsedEntitiesValidator implements JpqlResultValidator, Ordered {
             try {
                 usedEntities.addAll(queryParser.getAllEntityNames());
             } catch (RuntimeException e) {
-                // Not resolvable by the parser: the entity names written in the text are still checked below.
+                // Not resolvable by the parser: an entity a join names that the parser does not know is read from
+                // its error, and the entity names written in the text are still checked below.
+                usedEntities.addAll(JpqlValidatorSupport.unknownJoinedEntityNames(e));
             }
         }
         // The parser leaves out entity type literals (`type(e) = X`, `type(e) in (X, Y)`): an entity excluded from

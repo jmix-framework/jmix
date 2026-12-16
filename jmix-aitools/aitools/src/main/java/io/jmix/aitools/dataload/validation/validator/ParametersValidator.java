@@ -35,9 +35,9 @@ import static io.jmix.aitools.dataload.validation.validator.JpqlValidatorSupport
  * parameters used in the query but missing from the declaration, and declared parameters that the
  * query never uses.
  * <p>
- * Also rejects a declared parameter whose value the application supplies ({@code current_user_*},
- * {@code session_*}, {@code current_locale}): row-level policies refer to those, and a declared value would
- * take the place of the application's.
+ * A parameter whose value the application supplies ({@code current_user_*}, {@code session_*},
+ * {@code current_locale}) may be referenced without a declaration, and a declared one is rejected: row-level
+ * policies refer to those, and a declared value would take the place of the application's.
  */
 @Component("aitls_ParametersValidator")
 public class ParametersValidator implements JpqlResultValidator, Ordered {
@@ -50,8 +50,9 @@ public class ParametersValidator implements JpqlResultValidator, Ordered {
     public static final String PARAMETER_UNUSED_GUIDANCE = "Remove parameters that are not used in the JPQL text.";
 
     public static final String PARAMETER_RESERVED_CODE = "parameter.reserved";
-    public static final String PARAMETER_RESERVED_GUIDANCE = "The application supplies the value of this parameter:"
-            + " give the parameter another name.";
+    public static final String PARAMETER_RESERVED_GUIDANCE = "The application supplies the value of this parameter."
+            + " To use the application's value, remove its entry from the parameters array and keep its :name"
+            + " reference in the query text. To pass a value of your own, give the parameter another name.";
 
     @Autowired
     protected QueryParamValuesManager queryParamValuesManager;
@@ -72,7 +73,7 @@ public class ParametersValidator implements JpqlResultValidator, Ordered {
         }
 
         for (String parameterName : jpqlParameters) {
-            if (!dtoParameters.contains(parameterName)) {
+            if (!dtoParameters.contains(parameterName) && !queryParamValuesManager.supports(parameterName)) {
                 issues.add(new JpqlValidationIssue(PARAMETER_MISSING_CODE,
                         "JPQL parameter is missing in DTO parameters: " + parameterName,
                         PARAMETER_MISSING_GUIDANCE));

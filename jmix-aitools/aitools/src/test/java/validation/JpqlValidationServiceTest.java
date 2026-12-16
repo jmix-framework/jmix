@@ -37,6 +37,7 @@ import static io.jmix.aitools.dataload.validation.validator.CommonNonJpqlConstru
 import static io.jmix.aitools.dataload.validation.validator.JpqlSyntaxValidator.JPQL_SYNTAX_INVALID_CODE;
 import static io.jmix.aitools.dataload.validation.validator.JpqlValidatorSupport.*;
 import static io.jmix.aitools.dataload.validation.validator.ParametersValidator.PARAMETER_MISSING_CODE;
+import static io.jmix.aitools.dataload.validation.validator.ParametersValidator.PARAMETER_RESERVED_CODE;
 import static io.jmix.aitools.dataload.validation.validator.ParametersValidator.PARAMETER_UNUSED_CODE;
 import static io.jmix.aitools.dataload.validation.validator.ReadOnlyQueryValidator.JPQL_NATIVE_FUNCTION_CODE;
 import static io.jmix.aitools.dataload.validation.validator.ReadOnlyQueryValidator.JPQL_NOT_SELECT_CODE;
@@ -362,6 +363,37 @@ class JpqlValidationServiceTest {
         assertFalse(validationResult.isValid());
         assertTrue(validationResult.getIssues().stream().anyMatch(issue -> issue.getCode().equals(PARAMETER_MISSING_CODE)));
         assertTrue(validationResult.getIssues().stream().anyMatch(issue -> issue.getCode().equals(PARAMETER_UNUSED_CODE)));
+    }
+
+    @Test
+    void validate_applicationSuppliedParameterNotDeclared_valid() {
+        GeneratedJpqlResult result = new GeneratedJpqlResult(
+                "select e.number as n from aitls_Order e where e.number = :session_orderNumber",
+                List.of(),
+                "Parameter supplied by the application",
+                List.of()
+        );
+
+        JpqlValidationResult validationResult = jpqlValidationService.validate(result);
+
+        assertTrue(validationResult.isValid());
+    }
+
+    @Test
+    void validate_applicationSuppliedParameterDeclared_rejectedAsReserved() {
+        GeneratedJpqlResult result = new GeneratedJpqlResult(
+                "select e.number as n from aitls_Order e where e.number = :session_orderNumber",
+                List.of(new GeneratedJpqlParameter("session_orderNumber", "String", "ORD-1")),
+                "Parameter supplied by the application, declared with a value",
+                List.of()
+        );
+
+        JpqlValidationResult validationResult = jpqlValidationService.validate(result);
+
+        assertFalse(validationResult.isValid());
+        assertEquals(List.of(PARAMETER_RESERVED_CODE), validationResult.getIssues().stream()
+                .map(JpqlValidationIssue::getCode)
+                .toList());
     }
 
     @Test

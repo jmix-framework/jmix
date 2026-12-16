@@ -155,8 +155,9 @@ public class JpqlAccessSupport {
         for (String name : parameterNames) {
             if (queryParamValuesManager.supports(name)) {
                 throw new JpqlAccessConstraintException(String.format(
-                        "Parameter :%s is reserved: the application supplies its value. Give the parameter another "
-                                + "name", name));
+                        "Parameter :%1$s is reserved: the application supplies its value. To use the application's "
+                                + "value, do not pass the parameter and keep :%1$s in the query text. To pass a value "
+                                + "of your own, give the parameter another name", name));
             }
         }
     }

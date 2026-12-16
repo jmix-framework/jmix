@@ -59,7 +59,10 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import static io.jmix.core.metamodel.model.MetaProperty.Type.ASSOCIATION;
@@ -505,10 +508,18 @@ public class EntityInspectorDetailView extends StandardDetailView<Object> {
 
         loader.setContainer(container);
         loader.setDataContext(dataContext);
-        loader.setLoadDelegate(loadContext ->
-                entityLoadedFromDataStore && entityInspectorSupport.supportsJpqlQuery(meta)
-                        ? loadChildrenByQuery(parent, childMeta, meta)
-                        : readChildrenFromParent(parent, childMeta));
+        loader.setLoadDelegate(loadContext -> {
+            if (!entityInspectorSupport.supportsJpqlQuery(meta)) {
+                return readChildrenFromParent(parent, childMeta);
+            }
+            if (entityLoadedFromDataStore) {
+                return loadChildrenByQuery(parent, childMeta, meta);
+            }
+            List<Object> children = readChildrenFromParent(parent, childMeta);
+            return childMeta.getType() == ASSOCIATION
+                    ? refreshAssociatedChildren(children, meta)
+                    : children;
+        });
 
         loader.load();
         // Loading the children replaces the content of the owner's collection. With the same entities the owner
@@ -549,6 +560,101 @@ public class EntityInspectorDetailView extends StandardDetailView<Object> {
     protected List<Object> readChildrenFromParent(InstanceContainer parent, MetaProperty childMeta) {
         Collection<?> children = EntityValues.getValue(parent.getItem(), childMeta.getName());
         return children == null ? new ArrayList<>() : new ArrayList<>(children);
+    }
+
+    /**
+     * Brings the stored state of the associated children read from the edited entity's in-context collection. An
+     * associated entity is not a part of the edited entity's aggregate: its own editor saves it to the data store,
+     * so the parent data context can hold an outdated instance of it. The children that are neither new nor modified
+     * in the data context chain are loaded from the data store, and each is returned with its stored state as
+     * {@link #createStoredStateReference(Object, Object)} builds it. The collection itself, with its unsaved
+     * additions and exclusions, is kept, as is a child that is not loaded, e.g. one deleted meanwhile.
+     */
+    protected List<Object> refreshAssociatedChildren(List<Object> children, MetaClass meta) {
+        List<Object> childIds = children.stream()
+                .filter(child -> !entityStates.isNew(child) && !isModifiedInContextChain(child, dataContext))
+                .map(EntityValues::getId)
+                .filter(Objects::nonNull)
+                .toList();
+        if (childIds.isEmpty()) {
+            return children;
+        }
+
+        FetchPlan fetchPlan = InspectorFetchPlanBuilder.of(getApplicationContext(), meta.getJavaClass())
+                .withCollections(true)
+                .withEmbedded(true)
+                .withSystemProperties(true)
+                .build();
+        Map<Object, Object> loadedById = new HashMap<>();
+        for (Object loaded : dataManager.load(meta.getJavaClass())
+                .ids(childIds)
+                .fetchPlan(fetchPlan)
+                .list()) {
+            loadedById.put(EntityValues.getId(loaded), loaded);
+        }
+
+        List<Object> refreshed = new ArrayList<>(children.size());
+        for (Object child : children) {
+            Object loaded = loadedById.get(EntityValues.getId(child));
+            Object storedState = loaded != null ? createStoredStateReference(child, loaded) : null;
+            refreshed.add(storedState != null ? storedState : child);
+        }
+        return refreshed;
+    }
+
+    /**
+     * Creates a reference to the given in-context child that has the stored values of all the attributes the child
+     * has loaded, version included, or returns {@code null} if the loaded instance lacks some of them: a child with
+     * the stored version and an outdated attribute would write that attribute over the stored one, without an
+     * optimistic lock error, when it is saved later. An entity referenced by the child that this data context
+     * already holds is passed as its in-context instance, which the merge leaves as it is: merging the loaded one
+     * would overwrite the unsaved values of the edited entity through the child's reference back to it.
+     */
+    @Nullable
+    protected Object createStoredStateReference(Object child, Object loaded) {
+        Object reference = dataManager.getReference(Id.of(loaded));
+        LoadedPropertiesInfo loadedPropertiesInfo =
+                EntitySystemAccess.getEntityEntry(reference).getLoadedPropertiesInfo();
+        MetaClass metaClass = metadata.getClass(loaded);
+        MetaProperty primaryKeyProperty = metadataTools.getPrimaryKeyProperty(metaClass);
+        for (MetaProperty metaProperty : metaClass.getProperties()) {
+            String name = metaProperty.getName();
+            if (metaProperty.isReadOnly()
+                    || metaProperty == primaryKeyProperty
+                    || !entityStates.isLoaded(child, name)) {
+                continue;
+            }
+            if (!entityStates.isLoaded(loaded, name)) {
+                return null;
+            }
+            EntityValues.setValue(reference, name, toContextValue(metaProperty, EntityValues.getValue(loaded, name)));
+            // The setter reports the attribute loaded only if the value changes, which a null value
+            // or a primitive default does not.
+            if (loadedPropertiesInfo != null) {
+                loadedPropertiesInfo.registerProperty(name, true);
+            }
+        }
+        return reference;
+    }
+
+    /**
+     * Replaces the entities in a loaded attribute value with their instances in this data context, if it holds them.
+     */
+    @Nullable
+    protected Object toContextValue(MetaProperty metaProperty, @Nullable Object value) {
+        if (value == null
+                || (metaProperty.getType() != ASSOCIATION && metaProperty.getType() != COMPOSITION)) {
+            return value;
+        }
+        if (value instanceof Collection<?> collection) {
+            Collection<Object> result = value instanceof Set ? new LinkedHashSet<>() : new ArrayList<>();
+            for (Object item : collection) {
+                result.add(toContextValue(metaProperty, item));
+            }
+            return result;
+        }
+        Object inContext = dataContext.find(value);
+        return inContext != null ? inContext : value;
     }
 
     protected String getPropertyTitle(MetaClass metaClass, MetaProperty metaProperty) {

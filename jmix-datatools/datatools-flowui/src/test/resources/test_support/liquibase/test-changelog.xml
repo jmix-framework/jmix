@@ -185,4 +185,59 @@
             <column name="DESCRIPTION" type="clob"/>
         </createTable>
     </changeSet>
+
+    <changeSet author="test" id="inspector-composition-item-association">
+        <createTable tableName="TEST_INSPECTOR_COMPANY">
+            <column name="ID" type="${uuid.type}">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="VERSION" type="int" defaultValue="1">
+                <constraints nullable="false"/>
+            </column>
+            <column name="NAME" type="varchar(255)"/>
+        </createTable>
+
+        <createTable tableName="TEST_INSPECTOR_DEPARTMENT">
+            <column name="ID" type="${uuid.type}">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="VERSION" type="int" defaultValue="1">
+                <constraints nullable="false"/>
+            </column>
+            <column name="NAME" type="varchar(255)"/>
+            <column name="DESCRIPTION" type="varchar(255)"/>
+            <column name="COMPANY_ID" type="${uuid.type}"/>
+        </createTable>
+
+        <createTable tableName="TEST_INSPECTOR_EMPLOYEE">
+            <column name="ID" type="${uuid.type}">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="VERSION" type="int" defaultValue="1">
+                <constraints nullable="false"/>
+            </column>
+            <column name="NAME" type="varchar(255)"/>
+            <column name="POSITION_" type="varchar(255)"/>
+            <column name="DEPARTMENT_ID" type="${uuid.type}"/>
+            <column name="WORKPLACE_ID" type="${uuid.type}"/>
+        </createTable>
+
+        <addForeignKeyConstraint baseTableName="TEST_INSPECTOR_DEPARTMENT"
+                                 baseColumnNames="COMPANY_ID"
+                                 constraintName="FK_TEST_INSPECTOR_DEPARTMENT_ON_COMPANY"
+                                 referencedTableName="TEST_INSPECTOR_COMPANY"
+                                 referencedColumnNames="ID"/>
+
+        <addForeignKeyConstraint baseTableName="TEST_INSPECTOR_EMPLOYEE"
+                                 baseColumnNames="DEPARTMENT_ID"
+                                 constraintName="FK_TEST_INSPECTOR_EMPLOYEE_ON_DEPARTMENT"
+                                 referencedTableName="TEST_INSPECTOR_DEPARTMENT"
+                                 referencedColumnNames="ID"/>
+
+        <addForeignKeyConstraint baseTableName="TEST_INSPECTOR_EMPLOYEE"
+                                 baseColumnNames="WORKPLACE_ID"
+                                 constraintName="FK_TEST_INSPECTOR_EMPLOYEE_ON_WORKPLACE"
+                                 referencedTableName="TEST_INSPECTOR_BUILDING"
+                                 referencedColumnNames="ID"/>
+    </changeSet>
 </databaseChangeLog>

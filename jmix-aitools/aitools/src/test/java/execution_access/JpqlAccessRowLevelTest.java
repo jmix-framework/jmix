@@ -623,6 +623,17 @@ class JpqlAccessRowLevelTest {
     }
 
     @Test
+    void execute_reservedParameterReferencedNotPassed_executesWithApplicationValue() {
+        support.loginAs(SecOrderReadRole.CODE, SecCustomerReadRole.CODE);
+
+        JpqlExecutionResult result = support.execute("select c.name as name from aitls_Customer c "
+                + "where :current_user_username = 'user' order by c.name", "name");
+
+        assertTrue(result.isExecuted(), result.getExecutionError());
+        assertEquals(List.of("HiddenCo", "OtherCo", "VisibleCo"), column(result, "name"));
+    }
+
+    @Test
     void execute_unpoliciedEntityInSubquery_executes() {
         support.loginAs(SecOrderReadRole.CODE, SecCustomerReadRole.CODE, SecCustomerRowLevelRole.CODE);
 

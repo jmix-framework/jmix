@@ -18,6 +18,7 @@ package validation;
 
 import io.jmix.aitools.dataload.execution.GeneratedJpqlParameter;
 import io.jmix.aitools.dataload.execution.GeneratedJpqlResult;
+import io.jmix.aitools.dataload.validation.JpqlValidationIssue;
 import io.jmix.aitools.dataload.validation.JpqlValidationResult;
 import io.jmix.aitools.dataload.validation.JpqlValidationService;
 import org.junit.jupiter.api.DisplayName;
@@ -200,6 +201,22 @@ class JpqlValidationServiceTest {
         assertFalse(validationResult.isValid());
         assertFalse(validationResult.getIssues().stream().anyMatch(issue -> issue.getCode().equals(ROOT_ENTITY_UNKNOWN_CODE)));
         assertTrue(validationResult.getIssues().stream().anyMatch(issue -> issue.getCode().equals(USED_ENTITY_UNKNOWN_CODE)));
+    }
+
+    @Test
+    @DisplayName("Rejects an unknown entity of an entity join as an unknown entity, not as invalid syntax")
+    void testRejectsUnknownJoinedEntity() {
+        assertRejectsOnlyUnknownEntity(
+                "select o.number as n, c.name as cn from aitls_Order o join aitls_Custmer c on c.name = o.number",
+                "aitls_Custmer");
+    }
+
+    @Test
+    @DisplayName("Rejects an unknown TREAT() subtype of a join as an unknown entity, not as invalid syntax")
+    void testRejectsUnknownTreatSubtypeOfJoin() {
+        assertRejectsOnlyUnknownEntity(
+                "select c.name as name from aitls_Order o join treat(o.customer as aitls_VipCustmer) c",
+                "aitls_VipCustmer");
     }
 
     @Test
@@ -542,6 +559,18 @@ class JpqlValidationServiceTest {
 
         assertFalse(validationResult.isValid());
         assertTrue(validationResult.getIssues().stream().anyMatch(issue -> issue.getCode().equals(JPQL_SYNTAX_INVALID_CODE)));
+    }
+
+    private void assertRejectsOnlyUnknownEntity(String jpql, String entityName) {
+        GeneratedJpqlResult result = new GeneratedJpqlResult(jpql, List.of(), "Unknown entity", List.of());
+
+        JpqlValidationResult validationResult = jpqlValidationService.validate(result);
+
+        assertFalse(validationResult.isValid());
+        assertEquals(1, validationResult.getIssues().size(), () -> validationResult.getIssues().toString());
+        JpqlValidationIssue issue = validationResult.getIssues().get(0);
+        assertEquals(USED_ENTITY_UNKNOWN_CODE, issue.getCode());
+        assertEquals("Unknown used entity: " + entityName, issue.getMessage());
     }
 
     private void assertRejectsUsedEntity(String jpql, String entityName) {

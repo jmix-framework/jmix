@@ -21,6 +21,13 @@ import io.jmix.core.metamodel.model.MetaClass;
 import io.jmix.core.metamodel.model.MetaPropertyPath;
 import io.jmix.data.QueryParser;
 import io.jmix.data.QueryTransformerFactory;
+import io.jmix.data.impl.jpql.ErrorRec;
+import io.jmix.data.impl.jpql.JpqlSyntaxException;
+import io.jmix.data.impl.jpql.tree.BaseJoinNode;
+import io.jmix.data.impl.jpql.tree.PathNode;
+import io.jmix.data.impl.jpql.tree.TreatPathNode;
+import org.antlr.runtime.tree.CommonErrorNode;
+import org.antlr.runtime.tree.Tree;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -261,6 +268,66 @@ public final class JpqlValidatorSupport {
         } catch (RuntimeException e) {
             return null;
         }
+    }
+
+    /**
+     * Returns the entity names that the joins of a query name but the data model does not know: the entity of an
+     * entity join ({@code join X x on ...}) and the subtype of a {@code treat} join. The parser refuses such a query
+     * as a whole, so the names are read from the error it fails with.
+     *
+     * @param parseError error the query parser failed with
+     * @return the unknown entity names in the order the joins declare them; empty if the error names none
+     */
+    static Set<String> unknownJoinedEntityNames(RuntimeException parseError) {
+        Set<String> entityNames = new LinkedHashSet<>();
+        for (ErrorRec errorRec : errorRecsOf(parseError)) {
+            String entityName = unknownJoinedEntityName(errorRec);
+            if (entityName != null) {
+                entityNames.add(entityName);
+            }
+        }
+        return entityNames;
+    }
+
+    /**
+     * Tells whether the parser refused a query only because its joins name entities that the data model does not
+     * know, so the query is valid JPQL apart from these names.
+     *
+     * @param parseError error the query parser failed with
+     * @return {@code true} if every error of the parser is an unknown joined entity
+     */
+    static boolean failsOnlyOnUnknownJoinedEntities(RuntimeException parseError) {
+        List<ErrorRec> errorRecs = errorRecsOf(parseError);
+        return !errorRecs.isEmpty()
+                && errorRecs.stream().allMatch(errorRec -> unknownJoinedEntityName(errorRec) != null);
+    }
+
+    private static List<ErrorRec> errorRecsOf(RuntimeException parseError) {
+        return parseError instanceof JpqlSyntaxException syntaxException
+                ? syntaxException.getErrorRecs()
+                : List.of();
+    }
+
+    /**
+     * Returns the entity name of a join that the parser reports because it cannot find the entity. A join reaches
+     * its entity by a path, by the subtype of a {@code treat} path or by the entity name itself, and the parser
+     * reports a join with a variable and a readable source only when that name is unknown.
+     *
+     * @param errorRec error record of the parser
+     * @return the unknown entity name, or {@code null} if the record is about something else
+     */
+    @Nullable
+    private static String unknownJoinedEntityName(ErrorRec errorRec) {
+        if (!(errorRec.node instanceof BaseJoinNode joinNode)
+                || joinNode.getVariableName() == null
+                || joinNode.getChildCount() == 0) {
+            return null;
+        }
+        Tree source = joinNode.getChild(0);
+        if (source instanceof TreatPathNode treatNode) {
+            return treatNode.getSubtype();
+        }
+        return source instanceof PathNode || source instanceof CommonErrorNode ? null : source.getText();
     }
 
     /**

@@ -40,14 +40,14 @@ import java.time.LocalTime;
 import java.util.*;
 
 @Tag("jmix-full-calendar")
-@NpmPackage(value = "@fullcalendar/core", version = "6.1.15")
-@NpmPackage(value = "@fullcalendar/interaction", version = "6.1.15")
-@NpmPackage(value = "@fullcalendar/daygrid", version = "6.1.15")
-@NpmPackage(value = "@fullcalendar/timegrid", version = "6.1.15")
-@NpmPackage(value = "@fullcalendar/list", version = "6.1.15")
-@NpmPackage(value = "@fullcalendar/multimonth", version = "6.1.15")
-@NpmPackage(value = "@fullcalendar/moment-timezone", version = "6.1.15")
-@NpmPackage(value = "@fullcalendar/moment", version = "6.1.15")
+@NpmPackage(value = "@fullcalendar/core", version = "6.1.22")
+@NpmPackage(value = "@fullcalendar/interaction", version = "6.1.22")
+@NpmPackage(value = "@fullcalendar/daygrid", version = "6.1.22")
+@NpmPackage(value = "@fullcalendar/timegrid", version = "6.1.22")
+@NpmPackage(value = "@fullcalendar/list", version = "6.1.22")
+@NpmPackage(value = "@fullcalendar/multimonth", version = "6.1.22")
+@NpmPackage(value = "@fullcalendar/moment-timezone", version = "6.1.22")
+@NpmPackage(value = "@fullcalendar/moment", version = "6.1.22")
 @NpmPackage(value = "moment", version = "2.30.1")
 @JsModule("./src/fullcalendar/jmix-full-calendar.js")
 public class JmixFullCalendar extends Component implements HasSize, HasStyle {

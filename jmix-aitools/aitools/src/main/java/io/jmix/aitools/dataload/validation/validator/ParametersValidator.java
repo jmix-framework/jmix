@@ -28,6 +28,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.*;
 
+import static io.jmix.aitools.dataload.validation.validator.JpqlValidatorSupport.UNDECLARED_APPLICATION_PARAMETERS;
 import static io.jmix.aitools.dataload.validation.validator.JpqlValidatorSupport.referencedParameters;
 
 /**
@@ -35,9 +36,10 @@ import static io.jmix.aitools.dataload.validation.validator.JpqlValidatorSupport
  * parameters used in the query but missing from the declaration, and declared parameters that the
  * query never uses.
  * <p>
- * A parameter whose value the application supplies ({@code current_user_*}, {@code session_*},
- * {@code current_locale}) may be referenced without a declaration, and a declared one is rejected: row-level
- * policies refer to those, and a declared value would take the place of the application's.
+ * Of the parameters whose value the application supplies, only those in
+ * {@link JpqlValidatorSupport#UNDECLARED_APPLICATION_PARAMETERS} may be referenced, and without a declaration. Any
+ * other one may not be referenced at all, since its value bypasses the current user's permissions. A declared one is
+ * always rejected: row-level policies refer to those, and a declared value would take the place of the application's.
  */
 @Component("aitls_ParametersValidator")
 public class ParametersValidator implements JpqlResultValidator, Ordered {
@@ -52,7 +54,18 @@ public class ParametersValidator implements JpqlResultValidator, Ordered {
     public static final String PARAMETER_RESERVED_CODE = "parameter.reserved";
     public static final String PARAMETER_RESERVED_GUIDANCE = "The application supplies the value of this parameter."
             + " To use the application's value, remove its entry from the parameters array and keep its :name"
-            + " reference in the query text. To pass a value of your own, give the parameter another name.";
+            + " reference in the query text. To pass a value of your own, give the parameter another name, the same"
+            + " in the query text and in the parameters array.";
+    public static final String PARAMETER_RESERVED_RENAME_GUIDANCE = "The application supplies the value of this"
+            + " parameter. To pass a value of your own, give the parameter another name, the same in the query text"
+            + " and in the parameters array.";
+
+    public static final String PARAMETER_NOT_ALLOWED_CODE = "parameter.notAllowed";
+    public static final String PARAMETER_NOT_ALLOWED_GUIDANCE = "The application supplies the value of this"
+            + " parameter, and a query may not reference it. To pass a value of your own, replace its :name"
+            + " reference with a parameter of another name and declare that one in the parameters array. Otherwise,"
+            + " remove it from the query. Of the parameters the application supplies, only :current_user_id,"
+            + " :current_user_username and :current_locale may be referenced, without declaring them.";
 
     @Autowired
     protected QueryParamValuesManager queryParamValuesManager;
@@ -73,10 +86,16 @@ public class ParametersValidator implements JpqlResultValidator, Ordered {
         }
 
         for (String parameterName : jpqlParameters) {
-            if (!dtoParameters.contains(parameterName) && !queryParamValuesManager.supports(parameterName)) {
+            if (dtoParameters.contains(parameterName)) {
+                continue;
+            }
+            if (!queryParamValuesManager.supports(parameterName)) {
                 issues.add(new JpqlValidationIssue(PARAMETER_MISSING_CODE,
                         "JPQL parameter is missing in DTO parameters: " + parameterName,
                         PARAMETER_MISSING_GUIDANCE));
+            } else if (!UNDECLARED_APPLICATION_PARAMETERS.contains(parameterName)) {
+                issues.add(new JpqlValidationIssue(PARAMETER_NOT_ALLOWED_CODE,
+                        "Parameter cannot be used in a query: " + parameterName, PARAMETER_NOT_ALLOWED_GUIDANCE));
             }
         }
 
@@ -90,7 +109,10 @@ public class ParametersValidator implements JpqlResultValidator, Ordered {
         for (String parameterName : dtoParameters) {
             if (queryParamValuesManager.supports(parameterName)) {
                 issues.add(new JpqlValidationIssue(PARAMETER_RESERVED_CODE,
-                        "Parameter is reserved: " + parameterName, PARAMETER_RESERVED_GUIDANCE));
+                        "Parameter is reserved: " + parameterName,
+                        UNDECLARED_APPLICATION_PARAMETERS.contains(parameterName)
+                                ? PARAMETER_RESERVED_GUIDANCE
+                                : PARAMETER_RESERVED_RENAME_GUIDANCE));
             }
         }
 

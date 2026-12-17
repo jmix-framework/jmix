@@ -48,6 +48,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
+import static io.jmix.aitools.dataload.validation.validator.ParametersValidator.PARAMETER_NOT_ALLOWED_CODE;
 import static io.jmix.aitools.dataload.validation.validator.ParametersValidator.PARAMETER_RESERVED_CODE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -631,6 +632,19 @@ class JpqlAccessRowLevelTest {
 
         assertTrue(result.isExecuted(), result.getExecutionError());
         assertEquals(List.of("HiddenCo", "OtherCo", "VisibleCo"), column(result, "name"));
+    }
+
+    @Test
+    void execute_applicationParameterOutsideAllowedSetReferenced_notExecuted() {
+        support.loginAs(SecOrderReadRole.CODE, SecCustomerReadRole.CODE);
+        String jpql = "select c.name as name, :current_user_password as p from aitls_Customer c";
+
+        JpqlExecutionResult result = support.execute(jpql, "name", "p");
+
+        assertFalse(result.isExecuted());
+        assertTrue(result.getValidationResult().getIssues().stream()
+                .anyMatch(issue -> PARAMETER_NOT_ALLOWED_CODE.equals(issue.getCode())));
+        assertThrows(JpqlAccessConstraintException.class, () -> accessSupport.applyAccessConstraints(jpql, List.of()));
     }
 
     @Test

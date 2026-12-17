@@ -125,43 +125,6 @@
     box-sizing: border-box;
 }
 
-.dynmod-ai-builder .card-caption {
-    margin: 0 0 var(--lumo-space-xs);
-    color: var(--lumo-secondary-text-color);
-    font-size: var(--lumo-font-size-xs);
-    font-weight: 600;
-}
-
-.dynmod-ai-builder .plan-item {
-    display: block;
-    position: relative;
-    padding: 0.22em 0 0.22em 1.1em;
-    color: var(--lumo-body-text-color);
-    font-size: var(--lumo-font-size-s);
-    line-height: var(--lumo-line-height-s);
-    overflow-wrap: anywhere;
-}
-
-.dynmod-ai-builder .plan-item::before {
-    content: '';
-    position: absolute;
-    inset-inline-start: 0.05em;
-    top: 0.72em;
-    width: 0.32em;
-    height: 0.32em;
-    border-radius: 50%;
-    background: var(--lumo-primary-color);
-}
-
-.dynmod-ai-builder .plan-minor {
-    color: var(--lumo-secondary-text-color);
-    font-size: var(--lumo-font-size-xs);
-}
-
-.dynmod-ai-builder .plan-minor::before {
-    background: var(--lumo-contrast-30pct);
-}
-
 .dynmod-ai-builder .finding {
     display: block;
     padding: 0.2em 0;
@@ -178,26 +141,9 @@
     --dmagent-finding-accent: var(--dmagent-finding-warning);
 }
 
-.dynmod-ai-builder .finding-ok {
-    color: var(--lumo-success-text-color);
-}
-
 .dynmod-ai-builder .fix-button {
     flex-shrink: 0;
     font-size: var(--lumo-font-size-xs);
-}
-
-.dynmod-ai-builder .note-title {
-    display: block;
-    margin-bottom: 0.25em;
-    font-weight: 600;
-}
-
-.dynmod-ai-builder .note-text {
-    display: block;
-    color: var(--lumo-body-text-color);
-    font-size: var(--lumo-font-size-s);
-    line-height: var(--lumo-line-height-s);
 }
 
 .dynmod-ai-builder vaadin-details.card-details {
@@ -242,8 +188,6 @@
     }
 }
 /* Builder-local presentation; shared AiChat styles are intentionally unchanged. */
-.dynmod-ai-builder .dmagent-activity-summary { --dmagent-activity-link-color: var(--lumo-primary-text-color); }
-.dynmod-ai-builder .conversation-header { flex: 0 0 auto; padding-inline: 1rem; }
 .dynmod-ai-builder .draft-panel { background: var(--lumo-base-color); }
 .dynmod-ai-builder .draft-header > :not(.draft-title) { flex-shrink: 0; }
 .dynmod-ai-builder .draft-title { flex: 1 1 0; white-space: normal; overflow-wrap: anywhere; font-size: 1rem; }
@@ -262,7 +206,6 @@
 .dynmod-ai-builder .activity-completed > vaadin-icon { color: var(--lumo-success-text-color); }
 .dynmod-ai-builder .activity-failed > vaadin-icon { color: var(--lumo-error-text-color); }
 .dynmod-ai-builder .activity-waiting > vaadin-icon { color: var(--lumo-warning-text-color); }
-.dynmod-ai-builder .activity-card { border: none; border-radius: 0; padding: 0; background: transparent; }
 .dynmod-ai-builder .activity-open { display: block; width: 100%; height: auto; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; text-align: start; white-space: normal; color: inherit; font: inherit; }
 .dynmod-ai-builder .activity-open::part(label) { display: block; width: 100%; white-space: normal; }
 .dynmod-ai-builder .activity-open .activity-row { width: 100%; box-sizing: border-box; }
@@ -270,14 +213,3 @@
 .dynmod-ai-builder .activity-open:focus-visible { outline: 2px solid var(--lumo-primary-color); outline-offset: 2px; }
 @keyframes dmagent-activity-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .dynmod-ai-builder .activity-started > vaadin-icon { animation: none; } }
-/* While the assistant works, the AI mode shows a pulsing dot: Visual and Code stay viewable but read-only. */
-.dynmod-settings-view .editor-mode-renderer.ai-busy::after { content: ""; flex: none; width: .45em; height: .45em; border-radius: 50%; background: var(--lumo-primary-color); animation: dmagent-mode-busy 1.6s ease-in-out infinite; }
-@keyframes dmagent-mode-busy { 50% { opacity: .35; transform: scale(.75); } }
-@media (prefers-reduced-motion: reduce) { .dynmod-settings-view .editor-mode-renderer.ai-busy::after { animation: none; } }
-/* The agent puts the Visual / Code / AI switch first: it stays at the start, also when the header wraps. */
-.dynmod-settings-view .header-box.dmagent-header-box { flex-wrap: wrap; }
-.dynmod-settings-view .header-box.dmagent-header-box .tab-list { margin-inline-start: 0; margin-inline-end: auto; }
-@container dynmod-settings-view (max-width: 640px) {
-    .dynmod-settings-view .header-box.dmagent-header-box { flex-direction: column; }
-    .dynmod-settings-view .header-box.dmagent-header-box .tab-list { margin-inline-end: 0; }
-}

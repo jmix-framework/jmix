@@ -21,6 +21,30 @@
     justify-content: center;
 }
 
+/* While an editor mode locks the editor, its switch item shows a pulsing dot: the other modes stay viewable. */
+.dynmod-settings-view .editor-mode-renderer.busy::after {
+    content: "";
+    flex: none;
+    width: .45em;
+    height: .45em;
+    border-radius: 50%;
+    background: var(--lumo-primary-color);
+    animation: dynmod-editor-mode-busy 1.6s ease-in-out infinite;
+}
+
+@keyframes dynmod-editor-mode-busy {
+    50% {
+        opacity: .35;
+        transform: scale(.75);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dynmod-settings-view .editor-mode-renderer.busy::after {
+        animation: none;
+    }
+}
+
 .dynmod-settings-view .dynmod-attribute-features {
     display: flex;
     flex-wrap: nowrap;
@@ -42,14 +66,14 @@
 
 .dynmod-settings-view .header-box {
     align-items: end;
-    flex-wrap: wrap-reverse;
+    flex-wrap: wrap;
     gap: var(--vaadin-gap-s);
     width: 100%;
 }
 
-/* The buttons stay next to the fields before them, and the editor mode switch goes to the end. */
+/* The editor mode switch starts the row, and the buttons go to the end. */
 .dynmod-settings-view .header-box .tab-list {
-    margin-inline-start: auto;
+    margin-inline-end: auto;
 }
 
 .dynmod-settings-view .entities-layout {
@@ -72,13 +96,13 @@
 
 @container dynmod-settings-view (max-width: 640px) {
     .dynmod-settings-view .header-box {
-        flex-direction: column-reverse;
+        flex-direction: column;
         align-items: start;
     }
 
     .dynmod-settings-view .header-box .tab-list {
         align-self: stretch;
-        margin-inline-start: 0;
+        margin-inline-end: 0;
     }
 }
 

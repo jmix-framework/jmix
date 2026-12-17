@@ -100,7 +100,8 @@ public class JpqlRepairService {
 
         for (int attempt = 1; attempt <= maxRepairAttempts; attempt++) {
             GeneratedJpqlResult repairedResult = repairer.repair(
-                    new JpqlRepairRequest(executionRequest, currentResult, currentValidation, attempt));
+                    new JpqlRepairRequest(executionRequest, currentResult, currentValidation, attempt,
+                            generatedJpqlResult, validationResult));
             if (repairedResult == null) {
                 return new JpqlRepairResult(currentResult, currentValidation, attempt, true);
             }

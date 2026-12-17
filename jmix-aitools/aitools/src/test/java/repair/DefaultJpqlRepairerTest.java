@@ -38,6 +38,7 @@ import java.util.List;
 
 import static io.jmix.aitools.dataload.validation.validator.UsedPropertyPathsValidator.PROPERTY_PATH_INVALID_CODE;
 import static io.jmix.aitools.dataload.validation.validator.ReservedWordAliasValidator.RESERVED_ALIAS_CODE;
+import static io.jmix.aitools.dataload.validation.validator.SelectedValuesValidator.SELECTED_ENTITY_CODE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -182,6 +183,36 @@ class DefaultJpqlRepairerTest {
         assertTrue(prompt.contains("Schema:\nEntities the query uses, with their attributes:\naitls_Customer: "),
                 prompt);
         assertTrue(prompt.contains("name String"), prompt);
+        assertFalse(prompt.contains("Original query"), prompt);
+    }
+
+    @Test
+    void repair_laterAttempt_promptCarriesOriginalQueryAndItsIssues() {
+        // The first attempt replaced an invalid name with an embedded object; the next one must still see the name.
+        stubChatModel.setContent("""
+                {"jpql": "select c.name as n, c.cty as city from aitls_Customer c", "parameters": [], "explanation": "", "warnings": []}
+                """);
+        JpqlExecutionRequest executionRequest = new JpqlExecutionRequest();
+        executionRequest.setUserText("Customer list");
+        GeneratedJpqlResult original = new GeneratedJpqlResult(
+                "select c.name as n, c.cty as city from aitls_Customer c", List.of(), "", List.of());
+        JpqlValidationResult originalValidation = new JpqlValidationResult(false, List.of(
+                new JpqlValidationIssue(PROPERTY_PATH_INVALID_CODE, "Invalid property path for entity aitls_Customer: cty")));
+
+        repairer.repair(new JpqlRepairRequest(
+                executionRequest,
+                new GeneratedJpqlResult("select c.name as n, c.address as city from aitls_Customer c", List.of(), "",
+                        List.of()),
+                new JpqlValidationResult(false, List.of(new JpqlValidationIssue(SELECTED_ENTITY_CODE, "Issue"))),
+                2,
+                original,
+                originalValidation));
+
+        String prompt = stubChatModel.getLastPrompt().getContents();
+        assertTrue(prompt.contains("Original query, before the first repair attempt:"), prompt);
+        assertTrue(prompt.contains("select c.name as n, c.cty as city from aitls_Customer c"), prompt);
+        assertTrue(prompt.contains("- propertyPath.invalid: Invalid property path for entity aitls_Customer: cty"),
+                prompt);
     }
 
     @Test
@@ -195,6 +226,8 @@ class DefaultJpqlRepairerTest {
         String prompt = stubChatModel.getLastPrompt().getContents();
         assertTrue(prompt.contains("keep the invalid name"), prompt);
         assertTrue(prompt.contains("the requested data is not available"), prompt);
+        assertTrue(prompt.contains("a technical identifier is not a business number or code"), prompt);
+        assertTrue(prompt.contains("its invalid names count as well"), prompt);
     }
 
     @Test

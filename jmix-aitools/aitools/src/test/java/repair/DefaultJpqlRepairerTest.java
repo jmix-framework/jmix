@@ -185,6 +185,19 @@ class DefaultJpqlRepairerTest {
     }
 
     @Test
+    void repair_promptAsksToKeepNameWithoutCounterpartInSchema() {
+        stubChatModel.setContent("""
+                {"jpql": "select c.cty as city from aitls_Customer c", "parameters": [], "explanation": "", "warnings": []}
+                """);
+
+        repairer.repair(repairRequest("select c.cty as city from aitls_Customer c", PROPERTY_PATH_INVALID_CODE));
+
+        String prompt = stubChatModel.getLastPrompt().getContents();
+        assertTrue(prompt.contains("keep the invalid name"), prompt);
+        assertTrue(prompt.contains("the requested data is not available"), prompt);
+    }
+
+    @Test
     void repair_issueNotAboutNames_promptHasNoSchema() {
         stubChatModel.setContent("""
                 {"jpql": "select c.name as name from aitls_Customer c", "parameters": [], "explanation": "", "warnings": []}

@@ -1,0 +1,629 @@
+/*
+ * Copyright 2026 Haulmont.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+.dynmod-ai-builder {
+    --dmagent-surface: var(--vaadin-background-color, var(--lumo-base-color));
+    --dmagent-container: var(--vaadin-background-container, var(--lumo-contrast-5pct));
+    --dmagent-border: var(--vaadin-border-color, var(--lumo-contrast-10pct));
+    --dmagent-text: var(--vaadin-text-color, var(--lumo-body-text-color));
+    --dmagent-secondary-text: var(--vaadin-text-color-secondary, var(--lumo-secondary-text-color));
+    --dmagent-radius: var(--vaadin-radius-m, var(--lumo-border-radius-m));
+    --dmagent-focus: var(--vaadin-focus-ring-color, var(--lumo-primary-color));
+    min-inline-size: 0;
+    min-block-size: 0;
+}
+
+.dmagent-confirmation {
+    gap: .75rem;
+    padding-block-end: .75rem;
+}
+
+.dmagent-conversation {
+    display: flex;
+    flex-direction: column;
+}
+
+.dmagent-conversation-time {
+    color: var(--vaadin-text-color-secondary, var(--lumo-secondary-text-color));
+    font-size: .875rem;
+}
+
+.dynmod-ai-builder > .dmagent-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(21rem, 34%, 28rem);
+    gap: .875rem;
+    min-inline-size: 0;
+    min-block-size: 0;
+    overflow: hidden;
+}
+
+.dynmod-ai-builder .dmagent-workspace > .chat-pane {
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 0;
+    block-size: 100%;
+    box-sizing: border-box;
+    background: var(--dmagent-surface);
+    border: .0625rem solid var(--dmagent-border);
+    border-radius: var(--dmagent-radius);
+}
+
+.dynmod-ai-builder .dmagent-model-workspace {
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 0;
+    block-size: 100%;
+    box-sizing: border-box;
+    padding: .875rem;
+    background: var(--dmagent-container);
+    border: .0625rem solid var(--dmagent-border);
+    border-radius: var(--dmagent-radius);
+    gap: .75rem;
+    overflow: hidden;
+}
+
+.dynmod-ai-builder .dmagent-workspace-header {
+    flex: 0 0 auto;
+    inline-size: 100%;
+    min-inline-size: 0;
+    align-items: center;
+    justify-content: flex-start;
+    gap: .5rem;
+}
+
+.dynmod-ai-builder .dmagent-workspace-title {
+    font-size: .875rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    color: var(--dmagent-secondary-text);
+}
+
+.dynmod-ai-builder .dmagent-workspace-toggle {
+    flex: 0 0 auto;
+    margin-inline-start: auto;
+}
+
+.dynmod-ai-builder .dmagent-chat-toolbar {
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    padding: .25rem .5rem 0;
+}
+
+.dynmod-ai-builder .chat-empty-text > p {
+    margin: 0;
+}
+
+.dynmod-ai-builder jmix-ai-message-input-button[generating]::before {
+    content: var(--jmix-font-icon-ban) / "";
+    font-family: var(--jmix-font-icon-font-family);
+    color: var(--vaadin-button-text-color);
+    background: none;
+    mask: none;
+    -webkit-mask: none;
+}
+
+.dynmod-ai-builder .dmagent-workspace-toggle-icon:dir(rtl) {
+    transform: scaleX(-1);
+}
+
+.dynmod-ai-builder .dmagent-workspace-content {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    min-block-size: 0;
+    inline-size: 100%;
+    gap: .875rem;
+    overflow: hidden;
+}
+
+.dynmod-ai-builder .dmagent-current-step {
+    flex: 0 0 auto;
+    inline-size: 100%;
+    min-inline-size: 0;
+    box-sizing: border-box;
+    padding: .875rem;
+    gap: .5rem;
+    border: .0625rem solid var(--dmagent-border);
+    border-radius: var(--dmagent-radius);
+    background: var(--dmagent-surface);
+    color: var(--dmagent-text);
+}
+
+.dynmod-ai-builder .dmagent-current-step h4 {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.dynmod-ai-builder .dmagent-current-step > span {
+    font-size: .875rem;
+    line-height: 1.5;
+    color: var(--dmagent-secondary-text);
+    overflow-wrap: anywhere;
+}
+
+.dynmod-ai-builder .dmagent-current-actions {
+    flex: 0 0 auto;
+    inline-size: 100%;
+    min-inline-size: 0;
+    gap: .5rem;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+}
+
+.dynmod-ai-builder .dmagent-current-actions .actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    padding: 0;
+    gap: .5rem;
+}
+
+.dynmod-ai-builder .dmagent-current-actions vaadin-button {
+    max-inline-size: 100%;
+    white-space: normal;
+}
+
+.dynmod-ai-builder .dmagent-model-workspace .draft-panel {
+    flex: 1 1 auto;
+    inline-size: 100%;
+    width: 100%;
+    block-size: auto;
+    height: auto;
+    min-block-size: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    overflow: hidden;
+}
+
+.dynmod-ai-builder .dmagent-model-workspace .draft-header {
+    display: none;
+}
+
+.dynmod-ai-builder .dmagent-model-workspace .draft-body {
+    padding: 0;
+    gap: .875rem;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+}
+
+.dynmod-ai-builder .dmagent-model-workspace .draft-body > vaadin-details.card-details {
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    padding: .5rem .875rem;
+    border: .0625rem solid var(--dmagent-border);
+    border-radius: var(--dmagent-radius);
+    background: var(--dmagent-surface);
+}
+
+.dynmod-ai-builder.dmagent-snapshot-review vaadin-details.card-details {
+    border: 0;
+    padding: 0;
+    background: transparent;
+}
+
+.dynmod-ai-builder .dmagent-model-workspace vaadin-details.card-details::part(content),
+.dynmod-ai-builder.dmagent-snapshot-review vaadin-details.card-details::part(content) {
+    padding: 0;
+}
+
+.dynmod-ai-builder.dmagent-snapshot-review vaadin-details.dmagent-preview-details > vaadin-details-summary {
+    display: none;
+}
+
+.dynmod-ai-builder .dmagent-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    box-sizing: border-box;
+    inline-size: 100%;
+    padding: 1.25rem .5rem;
+    font-size: .875rem;
+    line-height: 1.5;
+    text-align: center;
+    color: var(--dmagent-secondary-text);
+}
+
+.dynmod-ai-builder .dmagent-empty > vaadin-icon {
+    font-size: 1.5rem;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+}
+
+.dynmod-ai-builder .dmagent-empty > span {
+    max-inline-size: 28ch;
+    overflow-wrap: anywhere;
+}
+
+.dynmod-ai-builder div.plan-entity:first-child {
+    padding-block-start: 0;
+}
+
+.dynmod-ai-builder div.plan-entity + .plan-entity {
+    margin-block-start: .75rem;
+    padding-block-start: .75rem;
+    border-block-start: .0625rem solid var(--dmagent-border);
+}
+
+.dynmod-ai-builder .plan-entity > .plan-entity-content {
+    padding-inline-start: 0;
+}
+
+.dynmod-ai-builder .plan-entity-content > .plan-section + .plan-section {
+    margin-block-start: .75rem;
+    padding-block-start: 0;
+    border: 0;
+}
+
+.dynmod-ai-builder .plan-section > .plan-step-list,
+.dynmod-ai-builder .dmagent-preview-list {
+    margin: .375rem 0 0;
+    padding: 0;
+    padding-inline-start: 1.125rem;
+    list-style: disc;
+}
+
+.dynmod-ai-builder .plan-step-list > li + li {
+    margin-block-start: .5rem;
+}
+
+.dynmod-ai-builder .plan-step-list .step-row {
+    display: block;
+    padding: 0;
+    border: 0;
+    font-size: .875rem;
+    line-height: 1.5;
+}
+
+.dynmod-ai-builder .plan-step-list .step-row .step-properties {
+    display: block;
+    margin-block-start: .125rem;
+    padding: 0;
+    background: transparent;
+    font: inherit;
+    color: var(--dmagent-secondary-text);
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.dynmod-ai-builder .dmagent-preview-section-header {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    font-size: .8125rem;
+    color: var(--dmagent-secondary-text);
+}
+
+.dynmod-ai-builder .dmagent-counted-title {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+}
+
+.dynmod-ai-builder .dmagent-count-badge {
+    box-sizing: border-box;
+    min-inline-size: 1.75em;
+    block-size: 1.75em;
+    padding: 0 .375em;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.dynmod-ai-builder .draft-panel .dmagent-preview-list .step-row,
+.dynmod-ai-builder.dmagent-snapshot-review .dmagent-preview-list .step-row {
+    display: block;
+    padding-block: .25rem;
+    font-size: .875rem;
+}
+
+.dynmod-ai-builder.dmagent-snapshot-review {
+    inline-size: 100%;
+    width: 100%;
+    block-size: auto;
+    height: auto;
+    min-inline-size: 0;
+    padding: 0;
+    background: transparent;
+}
+
+.dynmod-ai-builder.dmagent-snapshot-review .draft-header,
+.dynmod-ai-builder.dmagent-snapshot-review .draft-body {
+    padding-inline: 0;
+}
+
+.dynmod-ai-builder.dmagent-snapshot-review .draft-header:has(.draft-title[hidden]) {
+    display: none;
+}
+
+.dynmod-ai-builder.dmagent-snapshot-review .dmagent-snapshot-request {
+    white-space: pre-wrap;
+}
+
+.dynmod-ai-builder .dmagent-screen-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.dynmod-ai-builder .dmagent-screen-links vaadin-button {
+    max-inline-size: 100%;
+    white-space: normal;
+}
+
+.dynmod-ai-builder .draft-panel .dmagent-preview-list .step-properties,
+.dynmod-ai-builder.dmagent-snapshot-review .dmagent-preview-list .step-properties {
+    margin: .125rem 0 0;
+    font: inherit;
+    text-align: start;
+    color: var(--dmagent-secondary-text);
+}
+
+.dynmod-ai-builder .dmagent-layout-list {
+    margin: .25rem 0 0;
+    padding: 0;
+    padding-inline-start: 1.125rem;
+    list-style: circle;
+    font-size: .8125rem;
+    line-height: 1.5;
+}
+
+.dynmod-ai-builder .dmagent-layout-list > li + li {
+    margin-block-start: .125rem;
+}
+
+.dynmod-ai-builder .dmagent-layout-row {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .375rem;
+    overflow-wrap: anywhere;
+}
+
+.dynmod-ai-builder .dmagent-layout-kind {
+    color: var(--dmagent-secondary-text);
+}
+
+.dynmod-ai-builder .dmagent-layout-removed > .dmagent-layout-label {
+    text-decoration: line-through;
+}
+
+.dynmod-ai-builder .dmagent-layout-hidden > .dmagent-layout-label,
+.dynmod-ai-builder .dmagent-layout-unchanged,
+.dynmod-ai-builder .dmagent-layout-frozen {
+    color: var(--dmagent-secondary-text);
+}
+
+/* A line under a plan step that changes a screen: the freeze, the read screen left as it is. */
+.dynmod-ai-builder .dmagent-layout-note {
+    padding-inline-start: 1.125rem;
+    font-size: .8125rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+/* The whole Groovy code of a calculated attribute, read before it runs: kept as written, wrapped, never cut. */
+.dynmod-ai-builder .dmagent-code {
+    margin: .25rem 0 0;
+    padding: .375rem .5rem;
+    border: .0625rem solid var(--dmagent-border);
+    border-radius: var(--dmagent-radius);
+    background: var(--dmagent-container);
+    color: var(--dmagent-text);
+    font-family: var(--lumo-font-family-monospace, ui-monospace, monospace);
+    font-size: .8125rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.dynmod-ai-builder .dmagent-code-note {
+    margin-block-start: .125rem;
+    font-size: .8125rem;
+    line-height: 1.5;
+    color: var(--dmagent-secondary-text);
+}
+
+.dynmod-ai-builder .dmagent-layout-mark,
+.dynmod-ai-builder .dmagent-layout-changed,
+.dynmod-ai-builder .dmagent-layout-custom {
+    display: inline-flex;
+    align-items: center;
+    gap: .25em;
+    border: .0625rem solid transparent;
+    white-space: nowrap;
+}
+
+.dynmod-ai-builder .step-row > .dmagent-layout-changed,
+.dynmod-ai-builder .step-row > .dmagent-layout-custom {
+    margin-inline-start: .5rem;
+    vertical-align: middle;
+}
+
+.dynmod-ai-builder .dmagent-layout-mark > .jmix-font-icon,
+.dynmod-ai-builder .dmagent-layout-changed > .jmix-font-icon,
+.dynmod-ai-builder .dmagent-layout-custom > .jmix-font-icon {
+    font-size: .875em;
+}
+
+.dynmod-ai-builder .dmagent-issues {
+    --dmagent-issues-accent: var(--dmagent-finding-warning);
+}
+
+.dynmod-ai-builder .dmagent-issues-blocking {
+    --dmagent-issues-accent: var(--dmagent-finding-error);
+}
+
+.dynmod-ai-builder .dmagent-issues-summary {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+}
+
+.dynmod-ai-builder .dmagent-issues-summary > vaadin-icon {
+    color: var(--dmagent-issues-accent);
+    font-size: 1rem;
+    inline-size: 1rem;
+    block-size: 1rem;
+}
+
+.dynmod-ai-builder .dmagent-issues:focus {
+    outline: .125rem solid var(--dmagent-focus);
+    outline-offset: .125rem;
+}
+
+.dynmod-ai-builder .dmagent-issues .finding-group {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.dynmod-ai-builder .dmagent-issues .finding-group + .finding-group {
+    margin-block-start: .75rem;
+}
+
+.dynmod-ai-builder .dmagent-issues .finding-row {
+    border: 0;
+    background: transparent;
+}
+
+.dynmod-ai-builder .dmagent-finding-detail + .dmagent-finding-detail {
+    margin-block-start: .625rem;
+}
+
+.dynmod-ai-builder .finding-message,
+.dynmod-ai-builder .finding-guidance {
+    display: block;
+}
+
+.dynmod-ai-builder .finding-guidance {
+    margin-block-start: .25rem;
+    color: var(--dmagent-secondary-text);
+}
+
+.dynmod-ai-builder > .dmagent-workspace.dmagent-workspace-collapsed {
+    grid-template-columns: minmax(0, 1fr) 3.25rem;
+}
+
+.dynmod-ai-builder .dmagent-workspace-collapsed .dmagent-model-workspace {
+    padding: .5rem;
+}
+
+.dynmod-ai-builder .dmagent-workspace-collapsed .dmagent-workspace-header {
+    flex-direction: column;
+    block-size: 100%;
+    justify-content: flex-start;
+    gap: 1rem;
+}
+
+.dynmod-ai-builder .dmagent-workspace-collapsed .dmagent-workspace-toggle {
+    order: -1;
+    margin-inline-start: 0;
+}
+
+.dynmod-ai-builder .dmagent-workspace-collapsed .dmagent-workspace-title {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    white-space: nowrap;
+}
+
+@container dynmod-settings-view (max-width: 60rem) {
+    .dynmod-ai-builder .dmagent-workspace-toggle-icon,
+    .dynmod-ai-builder .dmagent-workspace-toggle-icon:dir(rtl) {
+        transform: rotate(-90deg);
+    }
+
+    .dynmod-ai-builder > .dmagent-workspace {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: max-content max-content;
+        overflow-y: auto;
+        align-content: start;
+    }
+
+    .dynmod-ai-builder .dmagent-model-workspace,
+    .dynmod-ai-builder .dmagent-workspace-content:not([hidden]) {
+        flex: none;
+        block-size: auto;
+        overflow: visible;
+    }
+
+    .dynmod-ai-builder .dmagent-workspace > .chat-pane {
+        min-block-size: 20rem;
+        block-size: min(65dvh, 32rem);
+    }
+
+    .dynmod-ai-builder .dmagent-model-workspace .draft-panel {
+        flex: none;
+        overflow: visible;
+    }
+
+    .dynmod-ai-builder .dmagent-model-workspace .draft-body {
+        flex: none;
+        block-size: auto;
+        height: auto;
+        min-block-size: min-content;
+        overflow: visible;
+    }
+
+    .dynmod-ai-builder > .dmagent-workspace.dmagent-workspace-collapsed {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dynmod-ai-builder .dmagent-workspace-collapsed .dmagent-workspace-header {
+        flex-direction: row;
+        block-size: auto;
+        justify-content: flex-start;
+    }
+
+    .dynmod-ai-builder .dmagent-workspace-collapsed .dmagent-workspace-toggle {
+        order: 0;
+        margin-inline-start: auto;
+    }
+
+    .dynmod-ai-builder .dmagent-workspace-collapsed .dmagent-workspace-title {
+        writing-mode: horizontal-tb;
+    }
+}
+
+@media (forced-colors: active) {
+    .dynmod-ai-builder {
+        --dmagent-surface: Canvas;
+        --dmagent-container: Canvas;
+        --dmagent-border: CanvasText;
+        --dmagent-text: CanvasText;
+        --dmagent-secondary-text: CanvasText;
+        --dmagent-focus: Highlight;
+    }
+
+    .dynmod-ai-builder .dmagent-issues {
+        --dmagent-issues-accent: CanvasText;
+    }
+
+    .dynmod-ai-builder .finding-row > vaadin-icon {
+        color: CanvasText;
+    }
+
+    .dynmod-ai-builder .dmagent-layout-mark,
+    .dynmod-ai-builder .dmagent-layout-changed,
+    .dynmod-ai-builder .dmagent-layout-custom {
+        border-color: CanvasText;
+        background: Canvas;
+        color: CanvasText;
+    }
+}

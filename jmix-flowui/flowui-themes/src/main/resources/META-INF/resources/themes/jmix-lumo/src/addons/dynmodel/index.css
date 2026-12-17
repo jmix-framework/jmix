@@ -17,5 +17,8 @@
 @import './dynmod-settings-view.css';
 @import './dynmod-settings-history-view.css';
 @import './dynmod-ai-builder.css';
-@import './dynmod-ai-model-panel.css';
+@import '../../../../shared/src/addons/dynmodel/dynmod-ai-model-panel.css';
 @import './misc.css';
+/* Keep the shared files last: their forced-colors rule for the .finding-row icons overrides dynmod-ai-builder.css. */
+@import '../../../../shared/src/addons/dynmodel/dynmod-ai-workspace.css';
+@import '../../../../shared/src/addons/dynmodel/dynmod-ai-progress.css';

@@ -69,18 +69,6 @@
     border-top: 2px solid var(--vaadin-border-color, var(--lumo-contrast-30pct));
 }
 
-.dynmod-ai-builder .plan-entity-title {
-    display: block;
-    margin-bottom: .75rem;
-    padding: .5rem .75rem;
-    border-inline-start: 3px solid var(--vaadin-text-color-secondary, var(--lumo-secondary-text-color));
-    background: var(--vaadin-background-container, var(--lumo-contrast-5pct));
-    font-size: 1.125rem;
-    font-weight: 700;
-    line-height: 1.4;
-    overflow-wrap: anywhere;
-}
-
 .dynmod-ai-builder .plan-entity-content {
     width: 100%;
     min-width: 0;
@@ -121,12 +109,6 @@
     color: var(--vaadin-text-color, var(--lumo-body-text-color));
 }
 
-.dynmod-ai-builder .finding-intro {
-    display: block;
-    margin-top: .5rem;
-    color: var(--vaadin-text-color, var(--lumo-body-text-color));
-}
-
 .dynmod-ai-builder ul.finding-body {
     padding-inline-start: 1rem;
 }
@@ -140,7 +122,7 @@
     margin-top: .5rem;
 }
 
-.dynmod-ai-builder .draft-panel vaadin-details.card-details:not(.activity-card)::part(content) {
+.dynmod-ai-builder .draft-panel .draft-body vaadin-details.card-details::part(content) {
     padding-bottom: .75rem;
 }
 
@@ -164,21 +146,6 @@
 .dynmod-ai-builder .activity-list .activity-duration {
     margin-inline-start: 0;
     justify-self: end;
-}
-
-.dynmod-ai-builder vaadin-details.activity-card {
-    border: 0;
-    border-radius: 0;
-    padding: 0;
-    background: transparent;
-}
-
-.dynmod-ai-builder vaadin-details.activity-card > vaadin-details-summary {
-    display: none;
-}
-
-.dynmod-ai-builder vaadin-details.activity-card::part(content) {
-    padding: 0;
 }
 
 .dynmod-ai-builder .plan-section + .plan-section {
@@ -208,28 +175,4 @@
     border: 0;
     font-size: .875rem;
     line-height: 1.5;
-}
-
-.dynmod-ai-builder .applied-view-links {
-    margin: .5rem 0 0;
-    padding-left: 1.25rem;
-}
-
-.dynmod-ai-builder .applied-view-links > li + li {
-    margin-top: .4rem;
-}
-
-.dynmod-ai-builder vaadin-button.applied-view-link {
-    background: transparent;
-    border: 0;
-    border-radius: 0;
-    padding: 0;
-    margin: 0;
-    min-width: 0;
-    min-height: 0;
-    height: auto;
-    color: var(--aura-accent-text-color, var(--lumo-primary-text-color));
-    font-weight: 400;
-    text-decoration: underline;
-    cursor: pointer;
 }

@@ -1,0 +1,195 @@
+/*
+ * Copyright 2026 Haulmont.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+.dmagent-progress {
+    display: flex;
+    gap: .25rem;
+    inline-size: 100%;
+    color: var(--vaadin-text-color, var(--lumo-body-text-color));
+}
+
+.dmagent-step-item {
+    position: relative;
+    flex: 1 1 0;
+    min-inline-size: 0;
+}
+
+.dmagent-step-item:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 1.35rem;
+    inset-inline-start: calc(50% + 1rem);
+    inline-size: calc(100% - 2rem);
+    block-size: .06rem;
+    background: var(--vaadin-border-color-secondary, var(--lumo-contrast-20pct));
+    pointer-events: none;
+}
+
+vaadin-button.dmagent-step {
+    --vaadin-button-border-width: 0rem;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: .35rem;
+    block-size: auto;
+    min-block-size: 4.25rem;
+    inline-size: 100%;
+    padding: .5rem .25rem;
+    border: 0;
+    box-shadow: none;
+    color: var(--vaadin-text-color-secondary, var(--lumo-secondary-text-color));
+    font-size: .8rem;
+}
+
+.dynmod-ai-builder vaadin-button.dmagent-step,
+.dynmod-ai-builder vaadin-button.dmagent-status {
+    --vaadin-button-background: transparent;
+    background: transparent;
+}
+
+vaadin-button.dmagent-step::before,
+vaadin-button.dmagent-step::after,
+vaadin-button.dmagent-status::before,
+vaadin-button.dmagent-status::after {
+    display: none;
+}
+
+vaadin-button.dmagent-step:focus-visible,
+vaadin-button.dmagent-step[focus-ring],
+vaadin-button.dmagent-status:focus-visible,
+vaadin-button.dmagent-status[focus-ring] {
+    outline: .125rem solid var(--vaadin-focus-ring-color, var(--lumo-primary-color));
+    outline-offset: .125rem;
+}
+
+vaadin-button.dmagent-step::part(label) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .35rem;
+    padding-block-start: 2rem;
+    white-space: normal;
+    text-align: center;
+    overflow: visible;
+}
+
+vaadin-button.dmagent-step::part(prefix) {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: .5rem;
+    display: flex;
+    justify-content: center;
+    margin: 0;
+}
+
+vaadin-button.dmagent-step[disabled] {
+    color: var(--vaadin-text-color-secondary, var(--lumo-secondary-text-color));
+    opacity: .7;
+}
+
+.dmagent-step-glyph {
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    flex-shrink: 0;
+    overflow: visible;
+}
+
+.dmagent-step-glyph circle {
+    fill: transparent;
+    stroke: currentColor;
+    stroke-width: 1.2;
+}
+
+.dmagent-step-glyph path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.dmagent-step-glyph text {
+    fill: currentColor;
+    font-size: .65rem;
+    font-family: inherit;
+}
+
+vaadin-button.dmagent-step-current {
+    color: var(--vaadin-focus-ring-color, var(--lumo-primary-text-color));
+}
+
+vaadin-button.dmagent-step-completed {
+    color: var(--aura-green, var(--lumo-success-text-color));
+}
+
+vaadin-button.dmagent-step-current {
+    font-weight: 600;
+}
+
+vaadin-button.dmagent-step-current .dmagent-step-glyph circle {
+    stroke-width: 2;
+}
+
+vaadin-button.dmagent-status {
+    --vaadin-button-border-width: 0rem;
+    flex: 0 0 2rem;
+    align-self: center;
+    inline-size: 2rem;
+    min-inline-size: 2rem;
+    block-size: 2rem;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+}
+
+.dmagent-status-icon {
+    display: block;
+    flex: none;
+    font-size: 1.125rem;
+    color: var(--dmagent-status-color);
+    animation: dmagent-status-pulse 2s ease-in-out infinite;
+}
+
+@keyframes dmagent-status-pulse {
+    50% {
+        opacity: .5;
+        transform: scale(.8);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dmagent-status-icon {
+        animation: none;
+    }
+}
+
+.dmagent-status[data-signal="advisory"] {
+    --dmagent-status-color: var(--aura-orange, var(--lumo-warning-text-color));
+}
+
+.dmagent-status[data-signal="attention"] {
+    --dmagent-status-color: var(--aura-red, var(--lumo-error-color));
+}
+
+@media (forced-colors: active) {
+    .dmagent-status-icon {
+        animation: none;
+        color: ButtonText;
+    }
+    vaadin-button.dmagent-step-current {
+        outline: .1rem solid Highlight;
+    }
+}

@@ -189,10 +189,10 @@ class JpqlAccessRowLevelTest {
         support.loginAs(SecOrderReadRole.CODE, SecCustomerReadRole.CODE, SecOrderRowLevelRole.CODE);
 
         JpqlExecutionResult pairs = support.execute(
-                "select o1.number as number from aitls_Order o1, aitls_Order o2 where o1.customer = o2.customer "
+                "select o1.number as number from aitls_Order o1 join aitls_Order o2 on o1.customer = o2.customer "
                         + "order by o1.number", "number");
         JpqlExecutionResult count = support.execute(
-                "select count(o2) as cnt from aitls_Order o1, aitls_Order o2", "cnt");
+                "select count(o2) as cnt from aitls_Order o1 join aitls_Order o2 on 1 = 1", "cnt");
 
         assertEquals(List.of("ORD-HiddenCo", "ORD-VisibleCo"), column(pairs, "number"));
         // Two visible orders on each side, not two times three.
@@ -390,8 +390,8 @@ class JpqlAccessRowLevelTest {
     void execute_referenceComparedWithVariable_doesNotMatchHiddenRecord() {
         support.loginAs(SecOrderReadRole.CODE, SecCustomerReadRole.CODE, SecCustomerRowLevelRole.CODE);
 
-        JpqlExecutionResult result = support.execute("select o.number as number from aitls_Order o, aitls_Customer c "
-                + "where o.customer = c order by o.number", "number");
+        JpqlExecutionResult result = support.execute("select o.number as number from aitls_Order o join aitls_Customer c "
+                + "on o.customer = c order by o.number", "number");
 
         assertEquals(List.of("ORD-OtherCo", "ORD-VisibleCo"), column(result, "number"));
     }

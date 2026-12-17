@@ -142,4 +142,34 @@ class EntityDataLoadGenerationServiceTest {
         assertTrue(userMessage.contains(":dateFrom"));
         assertTrue(userMessage.contains("REQUIRED RESULT COLUMNS"));
     }
+
+    @Test
+    @DisplayName("The system prompt asks to leave out requested data that has no counterpart in the model")
+    void testSystemPromptAsksToLeaveOutDataWithoutCounterpart() {
+        stubChatModel.setContent("""
+                {
+                  "jpql": "select e.number as number from aitls_Order e",
+                  "resultProperties": ["number"],
+                  "parameters": [],
+                  "explanation": "Orders",
+                  "warnings": ["The requested data is not available"]
+                }
+                """);
+
+        systemAuthenticator.begin();
+        try {
+            generationService.generate("list orders with their delivery cities");
+        } finally {
+            systemAuthenticator.end();
+        }
+
+        String systemMessage = stubChatModel.getLastPrompt().getInstructions().stream()
+                .filter(message -> message.getMessageType() == MessageType.SYSTEM)
+                .map(Message::getText)
+                .collect(Collectors.joining("\n"));
+
+        assertTrue(systemMessage.contains("the requested data is not available"), systemMessage);
+        assertTrue(systemMessage.contains("never with the name of data it does not hold"), systemMessage);
+        assertTrue(systemMessage.contains("say in a warning what it is instead"), systemMessage);
+    }
 }

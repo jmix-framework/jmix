@@ -45,6 +45,15 @@ import java.util.regex.Pattern;
  */
 public final class JpqlValidatorSupport {
 
+    /**
+     * Parameters supplied by the application that a query may reference without a declaration, to use the
+     * application's value: the current user's identity and locale. No other application-supplied parameter
+     * ({@code current_user_<property>}, {@code session_*}) may be referenced, since its value is not checked against
+     * the current user's permissions.
+     */
+    public static final Set<String> UNDECLARED_APPLICATION_PARAMETERS =
+            Set.of("current_user_id", "current_user_username", "current_locale");
+
     private static final Pattern STRING_LITERAL_PATTERN = Pattern.compile("'(?:''|[^'])*'");
 
     private static final Pattern AS_ALIAS_PATTERN = Pattern.compile("\\bas\\s+(\\w+)", Pattern.CASE_INSENSITIVE);

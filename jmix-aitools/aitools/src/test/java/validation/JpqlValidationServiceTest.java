@@ -39,7 +39,9 @@ import static io.jmix.aitools.dataload.validation.validator.EntityJoinValidator.
 import static io.jmix.aitools.dataload.validation.validator.JpqlSyntaxValidator.JPQL_SYNTAX_INVALID_CODE;
 import static io.jmix.aitools.dataload.validation.validator.JpqlValidatorSupport.*;
 import static io.jmix.aitools.dataload.validation.validator.ParametersValidator.PARAMETER_MISSING_CODE;
+import static io.jmix.aitools.dataload.validation.validator.ParametersValidator.PARAMETER_NOT_ALLOWED_CODE;
 import static io.jmix.aitools.dataload.validation.validator.ParametersValidator.PARAMETER_RESERVED_CODE;
+import static io.jmix.aitools.dataload.validation.validator.ParametersValidator.PARAMETER_RESERVED_RENAME_GUIDANCE;
 import static io.jmix.aitools.dataload.validation.validator.ParametersValidator.PARAMETER_UNUSED_CODE;
 import static io.jmix.aitools.dataload.validation.validator.ReadOnlyQueryValidator.JPQL_NATIVE_FUNCTION_CODE;
 import static io.jmix.aitools.dataload.validation.validator.ReadOnlyQueryValidator.JPQL_NOT_SELECT_CODE;
@@ -502,17 +504,20 @@ class JpqlValidationServiceTest {
     }
 
     @Test
-    void validate_applicationSuppliedParameterNotDeclared_valid() {
+    void validate_applicationSuppliedParameterOutsideAllowedSetNotDeclared_rejectedAsNotAllowed() {
         GeneratedJpqlResult result = new GeneratedJpqlResult(
                 "select e.number as n from aitls_Order e where e.number = :session_orderNumber",
                 List.of(),
-                "Parameter supplied by the application",
+                "Parameter supplied by the application, not usable in a query",
                 List.of()
         );
 
         JpqlValidationResult validationResult = jpqlValidationService.validate(result);
 
-        assertTrue(validationResult.isValid());
+        assertFalse(validationResult.isValid());
+        assertEquals(List.of(PARAMETER_NOT_ALLOWED_CODE), validationResult.getIssues().stream()
+                .map(JpqlValidationIssue::getCode)
+                .toList());
     }
 
     @Test
@@ -530,6 +535,7 @@ class JpqlValidationServiceTest {
         assertEquals(List.of(PARAMETER_RESERVED_CODE), validationResult.getIssues().stream()
                 .map(JpqlValidationIssue::getCode)
                 .toList());
+        assertEquals(PARAMETER_RESERVED_RENAME_GUIDANCE, validationResult.getIssues().get(0).getGuidance());
     }
 
     @Test

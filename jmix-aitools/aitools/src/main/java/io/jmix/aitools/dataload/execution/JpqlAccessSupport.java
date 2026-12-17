@@ -98,12 +98,14 @@ public class JpqlAccessSupport {
      * @param parameterNames names of the parameters passed with the query
      * @return the text to execute
      * @throws AccessDeniedException         if the current user may not read an entity the query reads
-     * @throws JpqlAccessConstraintException if the query cannot be narrowed as the current user's permissions require
+     * @throws JpqlAccessConstraintException if the query cannot be narrowed as the current user's permissions require,
+     *                                       or passes or references an application-supplied parameter it may not
      */
     public String applyAccessConstraints(String jpql, Collection<String> parameterNames) {
         Preconditions.checkNotNullArgument(jpql, "jpql is null");
         Preconditions.checkNotNullArgument(parameterNames, "parameterNames is null");
         checkParameterNames(parameterNames);
+        checkReferencedParameters(jpql);
 
         QueryParser parser;
         try {
@@ -157,7 +159,28 @@ public class JpqlAccessSupport {
                 throw new JpqlAccessConstraintException(String.format(
                         "Parameter :%1$s is reserved: the application supplies its value. To use the application's "
                                 + "value, do not pass the parameter and keep :%1$s in the query text. To pass a value "
-                                + "of your own, give the parameter another name", name));
+                                + "of your own, give the parameter another name, the same in the query text and in the "
+                                + "parameters", name));
+            }
+        }
+    }
+
+    /**
+     * Refuses a query text that references an application-supplied parameter other than
+     * {@link JpqlValidatorSupport#UNDECLARED_APPLICATION_PARAMETERS}: the application binds such a parameter
+     * whatever the current user may read, e.g. {@code :current_user_password}.
+     *
+     * @param jpql validated query text, before any access condition is woven in
+     * @throws JpqlAccessConstraintException if the text references such a parameter
+     */
+    protected void checkReferencedParameters(String jpql) {
+        for (String name : JpqlValidatorSupport.referencedParameters(jpql)) {
+            if (queryParamValuesManager.supports(name)
+                    && !JpqlValidatorSupport.UNDECLARED_APPLICATION_PARAMETERS.contains(name)) {
+                throw new JpqlAccessConstraintException(String.format(
+                        "Parameter :%s cannot be used in a query: the application supplies its value. Of such "
+                                + "parameters, only :current_user_id, :current_user_username and :current_locale "
+                                + "can be used. To pass a value of your own, use a parameter of another name", name));
             }
         }
     }

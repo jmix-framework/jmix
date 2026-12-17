@@ -34,6 +34,7 @@ import java.util.List;
 import static io.jmix.aitools.dataload.validation.validator.CommonNonJpqlConstructsValidator.CURRENT_FUNCTION_PARENTHESES_CODE;
 import static io.jmix.aitools.dataload.validation.validator.CommonNonJpqlConstructsValidator.SQL_DATE_FUNCTION_CODE;
 import static io.jmix.aitools.dataload.validation.validator.CommonNonJpqlConstructsValidator.SQL_PAGINATION_CODE;
+import static io.jmix.aitools.dataload.validation.validator.EntityJoinValidator.ENTITY_JOIN_COMMA_CODE;
 import static io.jmix.aitools.dataload.validation.validator.EntityJoinValidator.ENTITY_JOIN_NO_CONDITION_CODE;
 import static io.jmix.aitools.dataload.validation.validator.JpqlSyntaxValidator.JPQL_SYNTAX_INVALID_CODE;
 import static io.jmix.aitools.dataload.validation.validator.JpqlValidatorSupport.*;
@@ -223,18 +224,71 @@ class JpqlValidationServiceTest {
 
     @Test
     void validate_entityJoinWithoutOn_rejected() {
-        assertRejectsOnlyEntityJoinWithoutCondition(
+        assertRejectsOnlyJoinIssue(
                 "select c.name as customerName, sum(o.amount) as total from aitls_Customer c join aitls_Order o"
                         + " group by c.id, c.name",
-                "join aitls_Order o");
+                ENTITY_JOIN_NO_CONDITION_CODE, "join aitls_Order o");
     }
 
     @Test
     void validate_entityJoinWithoutOnInSubquery_rejected() {
-        assertRejectsOnlyEntityJoinWithoutCondition(
+        assertRejectsOnlyJoinIssue(
                 "select c.name as customerName from aitls_Customer c where exists (select l.quantity"
                         + " from aitls_OrderLine l join aitls_Order o where l.order = o and o.customer = c)",
-                "join aitls_Order o");
+                ENTITY_JOIN_NO_CONDITION_CODE, "join aitls_Order o");
+    }
+
+    @Test
+    void validate_entityAfterComma_rejected() {
+        assertRejectsOnlyJoinIssue(
+                "select c.name as customerName, count(o.id) as orderCount from aitls_Customer c, aitls_Order o"
+                        + " group by c.id, c.name",
+                ENTITY_JOIN_COMMA_CODE, "aitls_Order o");
+    }
+
+    @Test
+    void validate_entityAfterCommaRelatedInWhere_rejected() {
+        assertRejectsOnlyJoinIssue(
+                "select c.name as customerName, count(o.id) as orderCount from aitls_Customer c, aitls_Order o"
+                        + " where o.customer = c group by c.id, c.name",
+                ENTITY_JOIN_COMMA_CODE, "aitls_Order o");
+    }
+
+    @Test
+    void validate_entityAfterCommaInSubquery_rejected() {
+        assertRejectsOnlyJoinIssue(
+                "select c.name as customerName from aitls_Customer c where exists (select l.quantity"
+                        + " from aitls_OrderLine l, aitls_Order o where l.order = o and o.customer = c)",
+                ENTITY_JOIN_COMMA_CODE, "aitls_Order o");
+    }
+
+    @Test
+    void validate_collectionMemberAfterComma_valid() {
+        GeneratedJpqlResult result = new GeneratedJpqlResult(
+                "select c.name as customerName, o.number as orderNumber from aitls_Customer c, in(c.orders) o",
+                List.of(),
+                "Customers with their orders",
+                List.of()
+        );
+
+        JpqlValidationResult validationResult = jpqlValidationService.validate(result);
+
+        assertTrue(validationResult.isValid(), () -> validationResult.getIssues().toString());
+    }
+
+    @Test
+    void validate_pathAfterCommaInSubquery_valid() {
+        GeneratedJpqlResult result = new GeneratedJpqlResult(
+                "select c.name as customerName from aitls_Customer c where exists (select l.quantity"
+                        + " from aitls_Order o, o.lines l where o.customer = c and l.quantity > 10)",
+                List.of(),
+                "Customers with a large order line",
+                List.of()
+        );
+
+        JpqlValidationResult validationResult = jpqlValidationService.validate(result);
+
+        assertTrue(validationResult.isValid(), () -> validationResult.getIssues().toString());
     }
 
     @Test
@@ -264,6 +318,42 @@ class JpqlValidationServiceTest {
         JpqlValidationResult validationResult = jpqlValidationService.validate(result);
 
         assertTrue(validationResult.isValid(), () -> validationResult.getIssues().toString());
+    }
+
+    @Test
+    void validate_entityJoinWithoutVariable_onlySyntaxIssue() {
+        GeneratedJpqlResult result = new GeneratedJpqlResult(
+                "select c.name as customerName from aitls_Customer c join aitls_Order",
+                List.of(),
+                "Customers",
+                List.of()
+        );
+
+        JpqlValidationResult validationResult = jpqlValidationService.validate(result);
+
+        assertFalse(validationResult.isValid());
+        assertTrue(validationResult.getIssues().stream().anyMatch(issue -> issue.getCode().equals(JPQL_SYNTAX_INVALID_CODE)),
+                () -> validationResult.getIssues().toString());
+        assertTrue(validationResult.getIssues().stream().noneMatch(issue -> issue.getCode().equals(ENTITY_JOIN_NO_CONDITION_CODE)),
+                () -> validationResult.getIssues().toString());
+    }
+
+    @Test
+    void validate_entityAfterCommaWithoutVariable_onlySyntaxIssue() {
+        GeneratedJpqlResult result = new GeneratedJpqlResult(
+                "select c.name as customerName from aitls_Customer c, aitls_Order",
+                List.of(),
+                "Customers",
+                List.of()
+        );
+
+        JpqlValidationResult validationResult = jpqlValidationService.validate(result);
+
+        assertFalse(validationResult.isValid());
+        assertTrue(validationResult.getIssues().stream().anyMatch(issue -> issue.getCode().equals(JPQL_SYNTAX_INVALID_CODE)),
+                () -> validationResult.getIssues().toString());
+        assertTrue(validationResult.getIssues().stream().noneMatch(issue -> issue.getCode().equals(ENTITY_JOIN_COMMA_CODE)),
+                () -> validationResult.getIssues().toString());
     }
 
     @Test
@@ -651,7 +741,7 @@ class JpqlValidationServiceTest {
         assertEquals("Unknown used entity: " + entityName, issue.getMessage());
     }
 
-    private void assertRejectsOnlyEntityJoinWithoutCondition(String jpql, String join) {
+    private void assertRejectsOnlyJoinIssue(String jpql, String code, String declaration) {
         GeneratedJpqlResult result = new GeneratedJpqlResult(jpql, List.of(), "Entity join", List.of());
 
         JpqlValidationResult validationResult = jpqlValidationService.validate(result);
@@ -659,8 +749,8 @@ class JpqlValidationServiceTest {
         assertFalse(validationResult.isValid());
         assertEquals(1, validationResult.getIssues().size(), () -> validationResult.getIssues().toString());
         JpqlValidationIssue issue = validationResult.getIssues().get(0);
-        assertEquals(ENTITY_JOIN_NO_CONDITION_CODE, issue.getCode());
-        assertTrue(issue.getMessage().endsWith(join), issue.getMessage());
+        assertEquals(code, issue.getCode());
+        assertTrue(issue.getMessage().endsWith(declaration), issue.getMessage());
     }
 
     private void assertRejectsUsedEntity(String jpql, String entityName) {

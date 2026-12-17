@@ -38,8 +38,8 @@ import java.util.List;
 public class UsedPropertyPathsValidator implements JpqlResultValidator, Ordered {
 
     public static final String PROPERTY_PATH_INVALID_CODE = "propertyPath.invalid";
-    public static final String PROPERTY_PATH_INVALID_GUIDANCE = "Replace invalid property paths with valid paths from" +
-            " the provided schema only.";
+    public static final String PROPERTY_PATH_INVALID_GUIDANCE = "Replace an invalid property path only with a path"
+            + " of the same meaning from the provided schema.";
 
     @Autowired
     protected JpaDomainModelIntrospector modelIntrospector;

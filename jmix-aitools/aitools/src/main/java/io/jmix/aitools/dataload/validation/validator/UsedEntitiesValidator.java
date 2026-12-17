@@ -44,8 +44,8 @@ import java.util.regex.Pattern;
 public class UsedEntitiesValidator implements JpqlResultValidator, Ordered {
 
     public static final String USED_ENTITY_UNKNOWN_CODE = "usedEntity.unknown";
-    public static final String USED_ENTITY_UNKNOWN_GUIDANCE = "Use only entity names that are present in the provided" +
-            " schema.";
+    public static final String USED_ENTITY_UNKNOWN_GUIDANCE = "Replace an unknown entity name only with an" +
+            " entity name of the same meaning from the provided schema.";
 
     // A word that is not part of a path (`e.name`) or a parameter (`:name`).
     private static final Pattern STANDALONE_WORD_PATTERN = Pattern.compile("(?<![.:\\w$])[A-Za-z_$][\\w$]*");

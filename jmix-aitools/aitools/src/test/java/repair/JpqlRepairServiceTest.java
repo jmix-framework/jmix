@@ -93,8 +93,26 @@ class JpqlRepairServiceTest {
         assertTrue(repairResult.isRepaired());
         assertEquals(2, repairResult.getRepairAttempts());
         assertFalse(repairResult.getValidationResult().isValid());
-        assertEquals("select e.number as n from aitls_Order e where e.customer.fullTitle like :customerName",
+        assertEquals("select e.number as n from aitls_Order e where e.customer.fullTitle2 like :customerName",
                 repairResult.getGeneratedJpqlResult().getJpql());
+    }
+
+    @Test
+    @DisplayName("Stops repairing when repairer returns the query unchanged")
+    void testStopsWhenRepairerKeepsQueryUnchanged() {
+        // The repairer keeps a name that has no counterpart in the schema; a further attempt would replace it.
+        JpqlExecutionRequest executionRequest = executionRequest("keep unchanged");
+        GeneratedJpqlResult invalidResult = invalidResult();
+        JpqlValidationResult validationResult = jpqlValidationService.validate(invalidResult);
+
+        JpqlRepairResult repairResult = jpqlRepairService.repairIfNeeded(executionRequest, invalidResult, validationResult, 2);
+
+        assertTrue(repairResult.isRepaired());
+        assertEquals(1, repairResult.getRepairAttempts());
+        assertFalse(repairResult.getValidationResult().isValid());
+        assertEquals(invalidResult.getJpql(), repairResult.getGeneratedJpqlResult().getJpql());
+        assertEquals(List.of("The requested data is not available"),
+                repairResult.getGeneratedJpqlResult().getWarnings());
     }
 
     @Test
@@ -147,7 +165,12 @@ class JpqlRepairServiceTest {
                     return null;
                 }
                 if (userText.contains("always invalid")) {
-                    return invalidResultStatic();
+                    return invalidResultStatic(request.getAttempt());
+                }
+                if (userText.contains("keep unchanged") && request.getAttempt() == 1) {
+                    GeneratedJpqlResult draft = request.getGeneratedJpqlResult();
+                    return new GeneratedJpqlResult(draft.getJpql(), draft.getParameters(), "Kept the name",
+                            List.of("The requested data is not available"));
                 }
                 return validResultStatic();
             };
@@ -162,9 +185,11 @@ class JpqlRepairServiceTest {
             );
         }
 
-        protected static GeneratedJpqlResult invalidResultStatic() {
+        // Each attempt returns another invalid query, so that the repair keeps changing it.
+        protected static GeneratedJpqlResult invalidResultStatic(int attempt) {
             return new GeneratedJpqlResult(
-                    "select e.number as n from aitls_Order e where e.customer.fullTitle like :customerName",
+                    "select e.number as n from aitls_Order e where e.customer.fullTitle" + attempt
+                            + " like :customerName",
                     List.of(new GeneratedJpqlParameter("customerName", "String", "%Acme%")),
                     "Invalid test result",
                     List.of()

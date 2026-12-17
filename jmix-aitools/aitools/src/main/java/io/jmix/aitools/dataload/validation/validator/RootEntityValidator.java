@@ -36,8 +36,8 @@ import java.util.List;
 public class RootEntityValidator implements JpqlResultValidator, Ordered {
 
     public static final String ROOT_ENTITY_UNKNOWN_CODE = "rootEntity.unknown";
-    public static final String ROOT_ENTITY_UNKNOWN_GUIDANCE = "Use only entity names that are present in the provided" +
-            " schema.";
+    public static final String ROOT_ENTITY_UNKNOWN_GUIDANCE = "Replace an unknown entity name only with an" +
+            " entity name of the same meaning from the provided schema.";
 
     @Autowired
     protected JpaDomainModelIntrospector modelIntrospector;

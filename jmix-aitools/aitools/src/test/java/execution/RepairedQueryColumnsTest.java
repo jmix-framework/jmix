@@ -39,6 +39,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static io.jmix.aitools.dataload.execution.JpqlValidationAndRepairService.RESULT_PROPERTIES_MISMATCH_CODE;
+import static io.jmix.aitools.dataload.validation.validator.UsedPropertyPathsValidator.PROPERTY_PATH_INVALID_CODE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -54,12 +55,14 @@ class RepairedQueryColumnsTest {
             + " from aitls_Order o join o.customer c where o.number = 'ORD-VisibleCo'";
 
     static final AtomicReference<String> REPAIRED_JPQL = new AtomicReference<>();
+    static final AtomicReference<List<String>> REPAIR_WARNINGS = new AtomicReference<>(List.of());
 
     @Autowired
     SecuredDataLoadTestSupport support;
 
     @BeforeEach
     void setUp() {
+        REPAIR_WARNINGS.set(List.of());
         support.createData();
         support.loginAs(SecCustomerReadRole.CODE, SecOrderReadRole.CODE);
     }
@@ -97,12 +100,30 @@ class RepairedQueryColumnsTest {
                 .anyMatch(issue -> issue.getCode().equals(RESULT_PROPERTIES_MISMATCH_CODE)));
     }
 
+    @Test
+    void execute_repairKeepsInvalidName_failsWithNameIssueAndRepairWarning() {
+        // What the repair prompt asks for when the schema has no counterpart of the name: the name stays, with a
+        // warning, instead of another attribute under the requested alias.
+        String jpql = "select c.cty as city from aitls_Customer c";
+        REPAIRED_JPQL.set(jpql);
+        REPAIR_WARNINGS.set(List.of("The requested data is not available"));
+
+        JpqlExecutionResult result = support.execute(jpql, "city");
+
+        assertTrue(result.isRepaired());
+        assertFalse(result.isExecuted());
+        assertTrue(result.getRows().isEmpty());
+        assertTrue(result.getValidationResult().getIssues().stream()
+                .anyMatch(issue -> issue.getCode().equals(PROPERTY_PATH_INVALID_CODE)));
+        assertEquals(List.of("The requested data is not available"), result.getGeneratedJpqlResult().getWarnings());
+    }
+
     @Configuration
     static class StubRepairerConfiguration {
 
         @Bean
         JpqlRepairer stubRepairer() {
-            return request -> new GeneratedJpqlResult(REPAIRED_JPQL.get(), List.of(), "", List.of());
+            return request -> new GeneratedJpqlResult(REPAIRED_JPQL.get(), List.of(), "", REPAIR_WARNINGS.get());
         }
     }
 }

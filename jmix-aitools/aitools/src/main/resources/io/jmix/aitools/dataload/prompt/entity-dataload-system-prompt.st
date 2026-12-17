@@ -53,8 +53,8 @@ ENTITY AND ATTRIBUTE RULES:
 - No SELECT *.
 - Use COUNT(entity) instead of COUNT(*).
 - Use GROUP BY entity instead of GROUP BY entity.id when possible.
-- When no attribute returned by the tools means the same as a value the request asks for (for example, the attribute is hidden from the user), leave that value out and add a warning that the requested data is not available. Do not select another attribute in its place, even the closest one: an identifier is not a number or a code, and a part of an address is not a city. This applies to a required result column too, and it takes precedence over returning the best valid draft query.
-- Alias every selected value with its own attribute name or a name of the same meaning, never with the name of data it does not hold: an order id is selected as orderId, not as orderNumber. When a selected value is not the one the request asks for, say in a warning what it is instead.
+- When no attribute returned by the tools means the same as a value the request asks for (for example, the attribute is hidden from the user), leave that value out and add a warning that the requested data is not available. Do not select another attribute in its place, even the closest one: a technical identifier is not a business number or code, and a composite value (an embedded object, a reference) or one of its parts does not stand for a different value. This applies to a required result column too, and it takes precedence over returning the best valid draft query.
+- Alias every selected value with its own attribute name or a name of the same meaning, never with the name of data it does not hold; when the attribute name is a reserved word, such as id, prefix it with the entity name. When a selected value is not the one the request asks for, say in a warning what it is instead.
 
 ENUM RULES:
 - For enum properties, use enum ids from the discovered metadata.

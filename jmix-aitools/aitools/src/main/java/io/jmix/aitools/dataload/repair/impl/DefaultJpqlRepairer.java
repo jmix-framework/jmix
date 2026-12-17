@@ -42,8 +42,9 @@ import java.util.*;
 
 /**
  * Default {@link JpqlRepairer} that re-prompts the LLM with the previous query, its validation
- * issues and, for issues about entity and attribute names, the schema composed by
- * {@link JpqlRepairSchemaComposer}, then parses the corrected JPQL from the model's JSON reply.
+ * issues, on a later attempt the original query with its issues and, for issues about entity and
+ * attribute names, the schema composed by {@link JpqlRepairSchemaComposer}, then parses the corrected
+ * JPQL from the model's JSON reply.
  */
 public class DefaultJpqlRepairer implements JpqlRepairer, InitializingBean {
 
@@ -97,6 +98,24 @@ public class DefaultJpqlRepairer implements JpqlRepairer, InitializingBean {
         return schema == null ? "" : "Schema:\n" + schema;
     }
 
+    /**
+     * Formats the section with the query as it was before the first repair attempt and its validation issues, so
+     * that a later attempt still sees what an earlier one changed. The section is left out when the current draft is
+     * the original query, as on the first attempt.
+     *
+     * @param request repair request
+     * @return original query section, or an empty string
+     */
+    protected String formatOriginalQuery(JpqlRepairRequest request) {
+        GeneratedJpqlResult original = request.getOriginalGeneratedJpqlResult();
+        if (Objects.equals(original.getJpql(), request.getGeneratedJpqlResult().getJpql())) {
+            return "";
+        }
+        return "Original query, before the first repair attempt:\n" + toJson(original)
+                + "\n\nIts validation errors:\n"
+                + formatValidationIssues(request.getOriginalValidationResult().getIssues()) + "\n\n";
+    }
+
     protected String formatRepairGuidance(java.util.List<JpqlValidationIssue> issues) {
         Set<String> guidance = new LinkedHashSet<>();
         guidance.add("Keep the same JSON contract as the previous result.");
@@ -138,7 +157,8 @@ public class DefaultJpqlRepairer implements JpqlRepairer, InitializingBean {
                 toJson(request.getGeneratedJpqlResult()),
                 formatValidationIssues(request.getValidationResult().getIssues()),
                 formatRepairGuidance(request.getValidationResult().getIssues()),
-                formatSchema(jpqlRepairSchemaComposer.compose(request)));
+                formatSchema(jpqlRepairSchemaComposer.compose(request)),
+                formatOriginalQuery(request));
 
         String content = chatClientFactory.createChatClient(builder ->
                         builder.defaultAdvisors(SimpleLoggerAdvisor.builder().build()))

@@ -169,6 +169,7 @@ class EntityDataLoadGenerationServiceTest {
                 .collect(Collectors.joining("\n"));
 
         assertTrue(systemMessage.contains("the requested data is not available"), systemMessage);
+        assertTrue(systemMessage.contains("a technical identifier is not a business number or code"), systemMessage);
         assertTrue(systemMessage.contains("never with the name of data it does not hold"), systemMessage);
         assertTrue(systemMessage.contains("say in a warning what it is instead"), systemMessage);
     }

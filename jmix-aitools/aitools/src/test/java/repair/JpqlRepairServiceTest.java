@@ -19,6 +19,7 @@ package repair;
 import io.jmix.aitools.dataload.execution.JpqlExecutionRequest;
 import io.jmix.aitools.dataload.execution.GeneratedJpqlParameter;
 import io.jmix.aitools.dataload.execution.GeneratedJpqlResult;
+import io.jmix.aitools.dataload.repair.JpqlRepairRequest;
 import io.jmix.aitools.dataload.repair.JpqlRepairResult;
 import io.jmix.aitools.dataload.repair.JpqlRepairService;
 import io.jmix.aitools.dataload.repair.JpqlRepairer;
@@ -35,6 +36,7 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 import test_support.AiToolsTestConfiguration;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -98,6 +100,23 @@ class JpqlRepairServiceTest {
     }
 
     @Test
+    @DisplayName("Passes the original query and its validation result to a later attempt")
+    void testPassesOriginalQueryToLaterAttempt() {
+        JpqlExecutionRequest executionRequest = executionRequest("record original");
+        GeneratedJpqlResult invalidResult = invalidResult();
+        JpqlValidationResult validationResult = jpqlValidationService.validate(invalidResult);
+
+        jpqlRepairService.repairIfNeeded(executionRequest, invalidResult, validationResult, 2);
+
+        JpqlRepairRequest secondAttempt = TestConfiguration.LAST_REQUEST.get();
+        assertEquals(2, secondAttempt.getAttempt());
+        assertEquals("select e.number as n from aitls_Order e where e.customer.fullTitle1 like :customerName",
+                secondAttempt.getGeneratedJpqlResult().getJpql());
+        assertEquals(invalidResult.getJpql(), secondAttempt.getOriginalGeneratedJpqlResult().getJpql());
+        assertEquals(validationResult.getIssues(), secondAttempt.getOriginalValidationResult().getIssues());
+    }
+
+    @Test
     @DisplayName("Stops repairing when repairer returns the query unchanged")
     void testStopsWhenRepairerKeepsQueryUnchanged() {
         // The repairer keeps a name that has no counterpart in the schema; a further attempt would replace it.
@@ -157,6 +176,8 @@ class JpqlRepairServiceTest {
     @Configuration
     static class TestConfiguration {
 
+        static final AtomicReference<JpqlRepairRequest> LAST_REQUEST = new AtomicReference<>();
+
         @Bean
         JpqlRepairer testTextToJpqlRepairer() {
             return request -> {
@@ -165,6 +186,10 @@ class JpqlRepairServiceTest {
                     return null;
                 }
                 if (userText.contains("always invalid")) {
+                    return invalidResultStatic(request.getAttempt());
+                }
+                if (userText.contains("record original")) {
+                    LAST_REQUEST.set(request);
                     return invalidResultStatic(request.getAttempt());
                 }
                 if (userText.contains("keep unchanged") && request.getAttempt() == 1) {

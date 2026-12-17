@@ -4,7 +4,7 @@ Repair attempt:
 Original user request:
 %s
 
-Previous generated result:
+%7$sPrevious generated result:
 %s
 
 Validation errors:
@@ -18,7 +18,8 @@ Additional repair guidance:
 CONSTRAINTS:
 - Repair the result so that it fixes the listed validation errors.
 - When a schema is provided, take entity and attribute names only from it. A reference attribute (shown as name -> TargetEntity) can be navigated with a dot or joined; an embedded attribute (shown as name embedded EmbeddableEntity) is navigated with a dot.
-- When no entity or attribute in the schema means the same as an invalid name, keep the invalid name and add a warning that the requested data is not available. Never replace it with a name that means something else, even though the query then stays invalid.
+- When no entity or attribute in the schema means the same as an invalid name, keep the invalid name and add a warning that the requested data is not available. Never replace it with a name that means something else, even the closest one, even though the query then stays invalid: a technical identifier is not a business number or code, and a composite value (an embedded object, a reference) or one of its parts does not stand for a different value.
+- When the original query is shown, its invalid names count as well: a name there without a counterpart in the schema is kept, even if the previous result replaced it.
 - Preserve execution options such as maxResults and firstResult when they are relevant.
 - Preserve the original intent as much as possible.
 - Never invent entities, properties, joins, or parameter names.

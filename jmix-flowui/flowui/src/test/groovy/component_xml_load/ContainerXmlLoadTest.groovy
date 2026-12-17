@@ -85,11 +85,15 @@ class ContainerXmlLoadTest extends FlowuiTestSpecification {
         then: "hbox container with #slot aligned items will be loaded"
         def button = (containerView.hboxWithItemsAlignmentId
                 .children.find { it.getId().orElse(null) == "${slot}Button" }) as JmixButton
-        button.element.getAttribute("slot") == slot
+        button.element.getAttribute("slot") == slotAttribute
+        containerView.hboxWithItemsAlignmentId.getAlignSelf(button) == FlexComponent.Alignment.CENTER
 
         where:
+        slot     | slotAttribute
         // in case of "start" slot the attribute will not be set
-        slot << ["middle", "end"]
+        "start"  | null
+        "middle" | "middle"
+        "end"    | "end"
     }
 
     def "Load flexLayout container from XML"() {

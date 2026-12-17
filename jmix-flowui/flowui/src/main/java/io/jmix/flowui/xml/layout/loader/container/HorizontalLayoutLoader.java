@@ -61,6 +61,8 @@ public class HorizontalLayoutLoader extends AbstractLayoutLoader<HorizontalLayou
         componentLoader.initComponent();
 
         pendingLoadComponents.add(componentLoader);
+        postCreateSubComponent(resultComponent, element, componentLoader);
+
         return componentLoader.getResultComponent();
     }
 

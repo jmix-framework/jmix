@@ -79,17 +79,17 @@
         <hbox id="hboxWithItemsAlignmentId">
             <startSlot>
                 <button/>
-                <button id="startButton"/>
+                <button id="startButton" alignSelf="CENTER"/>
                 <button/>
             </startSlot>
             <middleSlot>
                 <button/>
-                <button id="middleButton"/>
+                <button id="middleButton" alignSelf="CENTER"/>
                 <button/>
             </middleSlot>
             <endSlot>
                 <button/>
-                <button id="endButton"/>
+                <button id="endButton" alignSelf="CENTER"/>
                 <button/>
             </endSlot>
         </hbox>

@@ -27,6 +27,10 @@
     padding: var(--lumo-space-m);
 }
 
+.role-assignment-view .content-wrapper > * {
+    flex-grow: 1;
+}
+
 @container role-assignment-view (min-width: 60em) {
     .role-assignment-view .content-wrapper {
         flex-direction: row;

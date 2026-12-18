@@ -16,10 +16,13 @@
 
 package io.jmix.securityflowui.view.resourcerole;
 
+import io.jmix.core.annotation.Internal;
+import io.jmix.flowui.fragment.Fragment;
 import io.jmix.flowui.view.StandardDetailView;
 import io.jmix.security.model.ResourcePolicyModel;
 import io.jmix.securityflowui.view.resourcepolicy.MultipleResourcePolicyModelCreateView;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Interface for supporting additional resource policy types (e.g. that come from add-ons) in the resource role details
@@ -44,11 +47,16 @@ public interface ResourcePolicyTypeProvider {
     Class<? extends StandardDetailView<ResourcePolicyModel>> getEditPolicyViewClass();
 
     /**
-     * Checks if the "effect" column should be visible in the policies grid of the resource role editor.
+     * Has no effect: an implementation does not need to override this method.
      *
-     * @return true if the effect column should be visible, false otherwise
+     * @return {@code false}
+     * @deprecated The resource role editor shows the effect of every policy on its Other tab; this setting is no longer
+     * used.
      */
-    boolean isEffectColumnVisible();
+    @Deprecated(since = "3.2", forRemoval = true)
+    default boolean isEffectColumnVisible() {
+        return false;
+    }
 
     /**
      * Returns the localized name of the policy supported by this provider.
@@ -64,4 +72,27 @@ public interface ResourcePolicyTypeProvider {
      * @return true if the provider supports the given type, false otherwise
      */
     boolean supports(String policyType);
+
+    /**
+     * Returns the class of the fragment that shows the policies of the type on a tab of its own in the resource role
+     * editor. Without such a fragment the policies are listed on the Other tab.
+     *
+     * @return the class of the fragment, or {@code null} to list the policies on the Other tab
+     */
+    @Internal
+    @Nullable
+    default Class<? extends Fragment<?>> getPermissionTabFragmentClass() {
+        return null;
+    }
+
+    /**
+     * Returns the label of the tab that shows the policies of the type in the resource role editor, when
+     * {@link #getPermissionTabFragmentClass()} provides one.
+     *
+     * @return the label of the tab, by default the localized name of the policy
+     */
+    @Internal
+    default String getPermissionTabLabel() {
+        return getLocalizedPolicyName();
+    }
 }

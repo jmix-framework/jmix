@@ -16,12 +16,16 @@
 
 package role_detail;
 
+import com.vaadin.flow.component.checkbox.Checkbox;
+import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.router.RouteParameters;
 import io.jmix.core.UnconstrainedDataManager;
+import io.jmix.flowui.component.textfield.TypedTextField;
 import io.jmix.flowui.component.valuepicker.JmixValuePicker;
 import io.jmix.flowui.testassist.FlowuiTestAssistConfiguration;
 import io.jmix.flowui.testassist.UiTest;
 import io.jmix.flowui.testassist.UiTestUtils;
+import io.jmix.flowui.view.StandardDetailView;
 import io.jmix.flowui.view.navigation.UrlParamSerializer;
 import io.jmix.flowui.view.navigation.ViewNavigationSupport;
 import io.jmix.security.role.ResourceRoleRepository;
@@ -35,13 +39,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import test_support.SecurityFlowuiTestConfiguration;
 import test_support.TestNoRoleDescriptionsUiAuthenticator;
+import test_support.TestPermissionGrids;
 
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The user may not view the localized values of a role, so security hides the fields bound to them, and the view must
- * not show them again for a database role.
+ * The user may not view the description and the localized values of a role, so security hides the fields bound to them,
+ * and may only view its other attributes. The view must not give back what security took away.
  */
 @UiTest(viewBasePackages = {"io.jmix.securityflowui.view", "test_support.view"},
         authenticator = TestNoRoleDescriptionsUiAuthenticator.class)
@@ -80,15 +85,44 @@ public class ResourceRoleModelDetailViewSecurityTest {
 
     @Test
     void localizedValueFields_userWhoMayNotViewThem_areHidden() {
-        viewNavigationSupport.navigate(ResourceRoleModelDetailView.class,
-                new RouteParameters(ResourceRoleModelDetailView.ROUTE_PARAM_NAME,
-                        urlParamSerializer.serialize(TRANSLATED_ROLE_CODE)));
-        ResourceRoleModelDetailView view = UiTestUtils.getCurrentView();
+        ResourceRoleModelDetailView view = openView(TRANSLATED_ROLE_CODE);
         JmixValuePicker<String> localizedNamesField = UiTestUtils.getComponent(view, "localizedNamesField");
         JmixValuePicker<String> localizedDescriptionsField =
                 UiTestUtils.getComponent(view, "localizedDescriptionsField");
 
         assertThat(localizedNamesField.isVisible()).isFalse();
         assertThat(localizedDescriptionsField.isVisible()).isFalse();
+    }
+
+    @Test
+    void descriptionTab_userWhoMayViewNoneOfItsFields_isDisabled() {
+        ResourceRoleModelDetailView view = openView(TRANSLATED_ROLE_CODE);
+
+        assertThat(UiTestUtils.<Tab>getComponent(view, "generalTab").isEnabled()).isTrue();
+        assertThat(UiTestUtils.<Tab>getComponent(view, "descriptionTab").isEnabled()).isFalse();
+    }
+
+    @Test
+    void codeField_newRoleAndUserWhoMayOnlyViewCode_isReadOnly() {
+        ResourceRoleModelDetailView view = openView(StandardDetailView.NEW_ENTITY_ID);
+
+        assertThat(UiTestUtils.<TypedTextField<String>>getComponent(view, "codeField").isReadOnly()).isTrue();
+    }
+
+    @Test
+    void permissionTabs_userWhoMayNotModifyPoliciesOfRole_changeNothing() {
+        ResourceRoleModelDetailView view = openView(TRANSLATED_ROLE_CODE);
+
+        assertThat(view.isReadOnly()).isFalse();
+        assertThat(TestPermissionGrids.<Checkbox>fragmentComponent(view, "viewPermissionsFragment",
+                "allViewsCheckbox").isEnabled()).isFalse();
+        // Other has neither policies to list nor, for this user, policies to create, and is still enabled.
+        assertThat(UiTestUtils.<Tab>getComponent(view, "otherTab").isEnabled()).isTrue();
+    }
+
+    ResourceRoleModelDetailView openView(String roleCode) {
+        viewNavigationSupport.navigate(ResourceRoleModelDetailView.class, new RouteParameters(
+                ResourceRoleModelDetailView.ROUTE_PARAM_NAME, urlParamSerializer.serialize(roleCode)));
+        return UiTestUtils.getCurrentView();
     }
 }

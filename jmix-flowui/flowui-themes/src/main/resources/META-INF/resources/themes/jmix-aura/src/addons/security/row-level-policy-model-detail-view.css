@@ -1,0 +1,70 @@
+/*
+ * Copyright 2026 Haulmont.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/* The row-level policy view. */
+
+/* The helper text of a code editor and the Examples link after it, a word apart. The margin belongs to the text, so a
+   link that moves to the next line starts at its edge. */
+.row-level-policy-model-detail-view .examples-helper > span {
+    margin-inline-end: var(--vaadin-gap-xs);
+}
+
+/* The Examples link at the end of the helper text of a code editor opens a popover. It is a native button, so it takes
+   the keyboard focus, and it shows only its text, styled by the framework's popover renderer class and set on the
+   baseline of the helper text. */
+.row-level-policy-model-detail-view button.examples-link {
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: inherit;
+    letter-spacing: inherit;
+    vertical-align: baseline;
+    overflow: visible;
+    white-space: nowrap;
+}
+
+/* The examples hold lines of code, which need more room than the popover renderer gives its text. */
+.row-level-policy-examples-popover {
+    --jmix-popover-renderer-max-width: 40rem;
+    --jmix-popover-renderer-max-height: 30rem;
+}
+
+/* The examples take the keyboard focus to scroll, and show it. The ring stays within the padding of the popover,
+   which would clip it otherwise. Taking the focus scrolls the examples into view, which keeps that padding above
+   them, so the top of the ring stays visible. */
+.row-level-policy-examples-popover .row-level-policy-examples {
+    scroll-margin-block-start: var(--vaadin-popover-padding, var(--vaadin-padding-s));
+}
+
+.row-level-policy-examples-popover .row-level-policy-examples:focus-visible {
+    outline: var(--vaadin-focus-ring-width) solid var(--vaadin-focus-ring-color);
+    outline-offset: var(--vaadin-focus-ring-width);
+}
+
+/* A code line longer than the popover scrolls within its block, which keeps its own background. */
+.row-level-policy-examples-popover pre {
+    overflow-x: auto;
+}
+
+/* The completion popup of a code editor is fixed by Ace at 300px, which cuts off the long parameter names, such as
+   current_user_passwordChangeRequired, and their titles. Ace appends the popup to the document body, outside the
+   editor, so it is widened while the view is open. */
+body:has(.row-level-policy-model-detail-view) .ace_editor.ace_autocomplete {
+    width: min(40rem, calc(100vw - 2rem));
+}

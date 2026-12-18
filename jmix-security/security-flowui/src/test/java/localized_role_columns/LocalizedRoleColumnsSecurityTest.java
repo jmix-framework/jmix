@@ -16,7 +16,6 @@
 
 package localized_role_columns;
 
-import com.vaadin.flow.component.grid.ColumnPathRenderer;
 import io.jmix.flowui.component.grid.DataGrid;
 import io.jmix.flowui.component.grid.DataGridColumn;
 import io.jmix.flowui.testassist.FlowuiTestAssistConfiguration;
@@ -55,7 +54,8 @@ public class LocalizedRoleColumnsSecurityTest {
                 Objects.requireNonNull(roleModelsTable.getColumnByKey("description"));
 
         assertThat(roleModelsTable.getColumns()).doesNotContain(descriptionColumn);
-        // A renderer of the helper would send the descriptions to the client again.
-        assertThat(descriptionColumn.getRenderer()).isInstanceOf(ColumnPathRenderer.class);
+        // The helper leaves the column, which it would give a comparator: a renderer of the helper would send the
+        // descriptions to the client again.
+        assertThat(descriptionColumn.getComparatorOrNull()).isNull();
     }
 }

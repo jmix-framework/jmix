@@ -29,17 +29,22 @@ public final class TestRoleFilters {
     }
 
     /**
-     * Enters the text into the name field of the role filter of a view.
+     * Returns the role filter of a view.
      */
-    public static void enterName(View<?> view, String text) {
-        RoleFilter roleFilter = UiComponentUtils.getComponents(view).stream()
+    public static RoleFilter getRoleFilter(View<?> view) {
+        return UiComponentUtils.getComponents(view).stream()
                 .filter(RoleFilter.class::isInstance)
                 .map(RoleFilter.class::cast)
                 .findFirst()
                 .orElseThrow();
+    }
 
+    /**
+     * Enters the text into the name field of the role filter of a view.
+     */
+    public static void enterName(View<?> view, String text) {
         // The name field is the first field of the filter.
-        TextField nameField = roleFilter.getChildren()
+        TextField nameField = getRoleFilter(view).getChildren()
                 .map(UiComponentUtils::getComponents)
                 .flatMap(Collection::stream)
                 .filter(TextField.class::isInstance)

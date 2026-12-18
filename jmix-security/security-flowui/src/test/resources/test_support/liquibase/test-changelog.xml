@@ -42,4 +42,17 @@
         </createTable>
     </changeSet>
 
+    <changeSet author="test" id="1.1">
+        <createTable tableName="TEST_BASE_ITEM">
+            <column name="ID" type="${uuid.type}">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="VERSION" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="NAME" type="varchar(255)"/>
+            <column name="DESCRIPTION" type="varchar(255)"/>
+        </createTable>
+    </changeSet>
+
 </databaseChangeLog>

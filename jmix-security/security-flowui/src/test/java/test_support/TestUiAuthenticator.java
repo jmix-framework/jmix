@@ -22,12 +22,14 @@ import io.jmix.flowui.testassist.UiTestAuthenticator;
 import io.jmix.security.role.RoleGrantedAuthorityUtils;
 import org.springframework.context.ApplicationContext;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import test_support.role.TestFullAccessRole;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Stream;
 
 /**
  * Authenticates UI tests as an English user with full access. German is the default locale of the tests, so the
@@ -40,18 +42,30 @@ public class TestUiAuthenticator implements UiTestAuthenticator {
     @Override
     public void setupAuthentication(ApplicationContext context) {
         RoleGrantedAuthorityUtils roleGrantedAuthorityUtils = context.getBean(RoleGrantedAuthorityUtils.class);
-        UserDetails user = User.builder()
-                .username(USERNAME)
-                .password("{noop}")
-                .authorities(getRoleCodes().stream()
-                        .map(roleGrantedAuthorityUtils::createResourceRoleGrantedAuthority)
-                        .toList())
-                .build();
+        List<GrantedAuthority> authorities = Stream.concat(
+                        getRoleCodes().stream()
+                                .map(roleGrantedAuthorityUtils::createResourceRoleGrantedAuthority),
+                        getRowLevelRoleCodes().stream()
+                                .map(roleGrantedAuthorityUtils::createRowLevelRoleGrantedAuthority))
+                .toList();
+        UserDetails user = createUser(context, USERNAME, authorities);
 
         UsernamePasswordAuthenticationToken authentication =
-                new UsernamePasswordAuthenticationToken(user, user.getPassword(), user.getAuthorities());
+                new UsernamePasswordAuthenticationToken(user, user.getPassword(), authorities);
         authentication.setDetails(ClientDetails.builder().locale(Locale.ENGLISH).build());
         SecurityContextHelper.setAuthentication(authentication);
+    }
+
+    /**
+     * Creates the user object of the authentication.
+     */
+    protected UserDetails createUser(ApplicationContext context, String username,
+                                     List<GrantedAuthority> authorities) {
+        return User.builder()
+                .username(username)
+                .password("{noop}")
+                .authorities(authorities)
+                .build();
     }
 
     @Override
@@ -71,5 +85,12 @@ public class TestUiAuthenticator implements UiTestAuthenticator {
      */
     protected List<String> getRoleCodes() {
         return List.of(getRoleCode());
+    }
+
+    /**
+     * Returns the codes of the row-level roles granted to the user.
+     */
+    protected List<String> getRowLevelRoleCodes() {
+        return List.of();
     }
 }

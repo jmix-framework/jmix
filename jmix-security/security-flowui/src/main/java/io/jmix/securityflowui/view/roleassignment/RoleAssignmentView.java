@@ -42,6 +42,7 @@ import io.jmix.security.role.RowLevelRoleRepository;
 import io.jmix.security.role.assignment.RoleAssignmentModel;
 import io.jmix.security.role.assignment.RoleAssignmentPersistence;
 import io.jmix.security.role.assignment.RoleAssignmentRoleType;
+import io.jmix.securityflowui.impl.role.RoleBadgesSupport;
 import io.jmix.securityflowui.view.resourcerole.ResourceRoleModelLookupView;
 import io.jmix.securityflowui.view.rowlevelrole.RowLevelRoleModelLookupView;
 import org.apache.commons.lang3.StringUtils;
@@ -79,6 +80,8 @@ public class RoleAssignmentView extends StandardView {
     private RowLevelRoleRepository rowLevelRoleRepository;
     @Autowired
     private RoleLocalizationSupport roleLocalizationSupport;
+    @Autowired
+    private RoleBadgesSupport roleBadgesSupport;
 
     @Autowired(required = false)
     private RoleAssignmentPersistence roleAssignmentPersistence;
@@ -109,11 +112,9 @@ public class RoleAssignmentView extends StandardView {
 
     @Supply(to = "resourceRoleAssignmentsTable.roleScopes", subject = "renderer")
     protected Renderer<RoleAssignmentModel> resourceRoleAssignmentsTableRoleScopesRenderer() {
-        return new TextRenderer<>(roleAssignmentEntity -> {
+        return roleBadgesSupport.createScopesRenderer(roleAssignmentEntity -> {
             ResourceRole role = resourceRoleRepository.findRoleByCode(roleAssignmentEntity.getRoleCode());
-            return role != null
-                    ? String.join(", ", role.getScopes())
-                    : StringUtils.EMPTY;
+            return role != null ? role.getScopes() : null;
         });
     }
 
@@ -286,11 +287,6 @@ public class RoleAssignmentView extends StandardView {
     public void onSaveActionPerformed(ActionPerformedEvent event) {
         getDataContext().save();
         close(StandardOutcome.SAVE);
-    }
-
-    @Subscribe("closeAction")
-    public void onCloseActionPerformed(ActionPerformedEvent event) {
-        closeWithDefaultAction();
     }
 
     @Override

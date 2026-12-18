@@ -23,6 +23,12 @@ import io.jmix.flowui.view.*;
 import io.jmix.security.model.ResourcePolicyModel;
 import org.springframework.beans.factory.annotation.Autowired;
 
+/**
+ * The resource role editor no longer opens this view; permissions are edited on its tabs.
+ *
+ * @deprecated The resource role editor no longer opens this view; permissions are edited on its tabs.
+ */
+@Deprecated(since = "3.2", forRemoval = true)
 @ViewController("sec_EntityResourcePolicyModel.detail")
 @ViewDescriptor("entity-resource-policy-model-detail-view.xml")
 @EditedEntityContainer("resourcePolicyModelDc")

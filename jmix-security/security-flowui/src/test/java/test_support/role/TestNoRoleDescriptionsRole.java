@@ -28,7 +28,8 @@ import io.jmix.securityflowui.role.annotation.ViewPolicy;
 /**
  * Grants every view, menu item, specific resource and entity operation, but of the attributes only views the code,
  * the name, the source and the scopes of a resource role model, so the resource role list loses its description
- * column. The code has no test prefix, so the role is not among the test roles whose order the tests check.
+ * column, and the code, the name and the source of a row-level role model. The code has no test prefix, so the role is
+ * not among the test roles whose order the tests check.
  */
 @ResourceRole(name = "No role descriptions", code = TestNoRoleDescriptionsRole.CODE)
 public interface TestNoRoleDescriptionsRole {
@@ -37,6 +38,8 @@ public interface TestNoRoleDescriptionsRole {
 
     @EntityPolicy(entityName = "*", actions = EntityPolicyAction.ALL)
     @EntityAttributePolicy(entityName = "sec_ResourceRoleModel", attributes = {"code", "name", "source", "scopes"},
+            action = EntityAttributePolicyAction.VIEW)
+    @EntityAttributePolicy(entityName = "sec_RowLevelRoleModel", attributes = {"code", "name", "source"},
             action = EntityAttributePolicyAction.VIEW)
     @ViewPolicy(viewIds = "*")
     @MenuPolicy(menuIds = "*")

@@ -16,7 +16,11 @@
 
 package test_support;
 
+import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.badge.Badge;
 import com.vaadin.flow.component.grid.GridSortOrder;
+import com.vaadin.flow.component.popover.Popover;
 import com.vaadin.flow.data.provider.SortDirection;
 import com.vaadin.flow.data.renderer.ComponentRenderer;
 import io.jmix.core.entity.EntityValues;
@@ -39,15 +43,70 @@ public final class TestRoleGrids {
     }
 
     /**
-     * Returns the text that a column shows for an item: the text of the component its renderer creates, or else the
-     * value of the property the column is bound to, which a property column shows by default.
+     * Returns the text that a column shows for an item: the text of the component its renderer creates, empty if it
+     * creates none, or else the value of the property the column is bound to, which a property column shows by
+     * default.
      */
     public static <E> String getShownText(DataGrid<E> grid, String columnKey, E item) {
         DataGridColumn<E> column = Objects.requireNonNull(grid.getColumnByKey(columnKey));
         if (column.getRenderer() instanceof ComponentRenderer<?, E> renderer) {
-            return renderer.createComponent(item).getElement().getText();
+            Component component = renderer.createComponent(item);
+            return component == null ? "" : component.getElement().getText();
         }
         return Objects.toString(EntityValues.getValue(item, columnKey));
+    }
+
+    /**
+     * Returns the badges that a column shows for an item: the badge its renderer creates, or the badges in the
+     * component it creates.
+     */
+    public static <E> List<Badge> getShownBadges(DataGrid<E> grid, String columnKey, E item) {
+        DataGridColumn<E> column = Objects.requireNonNull(grid.getColumnByKey(columnKey));
+        @SuppressWarnings("unchecked")
+        ComponentRenderer<?, E> renderer = (ComponentRenderer<?, E>) column.getRenderer();
+        Component component = renderer.createComponent(item);
+        if (component == null) {
+            return List.of();
+        }
+        if (component instanceof Badge badge) {
+            return List.of(badge);
+        }
+        return component.getChildren()
+                .filter(Badge.class::isInstance)
+                .map(Badge.class::cast)
+                .toList();
+    }
+
+    /**
+     * Returns the text of the popover that a column's renderer gives the cell of an item, or {@code null} if the cell
+     * has none. The popover is found once the cell is attached to the UI, as its renderer adds it then.
+     */
+    public static <E> String getShownPopoverText(DataGrid<E> grid, String columnKey, E item) {
+        DataGridColumn<E> column = Objects.requireNonNull(grid.getColumnByKey(columnKey));
+        @SuppressWarnings("unchecked")
+        ComponentRenderer<?, E> renderer = (ComponentRenderer<?, E>) column.getRenderer();
+        Component cell = renderer.createComponent(item);
+        if (cell == null) {
+            return null;
+        }
+
+        UI ui = UI.getCurrent();
+        ui.add(cell);
+        Popover popover = ui.getChildren()
+                .filter(child -> child instanceof Popover candidate && candidate.getTarget() == cell)
+                .map(Popover.class::cast)
+                .findFirst()
+                .orElse(null);
+        try {
+            return popover == null
+                    ? null
+                    : popover.getChildren().findFirst().orElseThrow().getElement().getText();
+        } finally {
+            ui.remove(cell);
+            if (popover != null) {
+                popover.getElement().removeFromParent();
+            }
+        }
     }
 
     public static <E> void sort(DataGrid<E> grid, String columnKey, SortDirection direction) {

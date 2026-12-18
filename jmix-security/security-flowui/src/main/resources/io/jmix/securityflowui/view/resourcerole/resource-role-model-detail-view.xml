@@ -35,84 +35,75 @@
     </actions>
     <layout alignItems="STRETCH"
             padding="false" spacing="false"
-            expand="contentBox">
+            expand="contentBox"
+            classNames="resource-role-model-detail-view">
         <vbox id="contentBox" classNames="overflow-auto" expand="tabSheet">
-            <formLayout id="form" dataContainer="roleModelDc">
-                <textField id="nameField" property="name"/>
-                <textField id="sourceField" property="source" readOnly="true"/>
-                <textField id="codeField" property="code" readOnly="true"/>
-                <textArea id="descriptionField" property="description" height="9.5em"/>
-                <valuePicker id="localizedNamesField" property="localizedNames">
-                    <actions>
-                        <action id="editRoleLocalizedValues" type="sec_editRoleLocalizedValues"/>
-                        <action id="clear" type="value_clear"/>
-                    </actions>
-                </valuePicker>
-                <valuePicker id="localizedDescriptionsField" property="localizedDescriptions">
-                    <actions>
-                        <action id="editRoleLocalizedValues" type="sec_editRoleLocalizedValues">
-                            <properties>
-                                <property name="multiline" value="true"/>
-                            </properties>
-                        </action>
-                        <action id="clear" type="value_clear"/>
-                    </actions>
-                </valuePicker>
-                <checkboxGroup id="scopesField" property="scopes" required="true"
-                               themeNames="horizontal"/>
-            </formLayout>
-
-            <tabSheet id="tabSheet" minHeight="30em" alignSelf="STRETCH">
-                <tab id="resourcePoliciesTab"
-                     label="msg://io.jmix.security.model/ResourceRoleModel.resourcePolicies">
-                    <vbox id="resourcePoliciesWrapper" padding="false" height="100%">
-                        <hbox id="resourcePoliciesButtonsPanel" wrap="true" width="100%">
-                            <dropdownButton id="createDropdownButton" text="msg:///actions.Create" themeNames="primary"
-                                            icon="PLUS">
-                                <items>
-                                    <actionItem id="createMenuPolicy"
-                                                ref="resourcePoliciesTable.createMenuPolicy"/>
-                                    <actionItem id="createViewPolicy"
-                                                ref="resourcePoliciesTable.createViewPolicy"/>
-                                    <actionItem id="createEntityPolicy"
-                                                ref="resourcePoliciesTable.createEntityPolicy"/>
-                                    <actionItem id="createEntityAttributePolicy"
-                                                ref="resourcePoliciesTable.createEntityAttributePolicy"/>
-                                    <actionItem id="createSpecificPolicy"
-                                                ref="resourcePoliciesTable.createSpecificPolicy"/>
-                                </items>
-                            </dropdownButton>
-                            <button action="resourcePoliciesTable.edit"/>
-                            <button action="resourcePoliciesTable.read"/>
-                            <button action="resourcePoliciesTable.remove"/>
-                        </hbox>
-                        <dataGrid id="resourcePoliciesTable"
-                                  dataContainer="resourcePoliciesDc"
-                                  selectionMode="MULTI"
-                                  columnReorderingAllowed="true"
-                                  width="100%">
+            <tabSheet id="fieldsTabSheet" alignSelf="STRETCH">
+                <tab id="generalTab" label="msg://generalTab.label">
+                    <formLayout id="form" dataContainer="roleModelDc">
+                        <responsiveSteps>
+                            <responsiveStep minWidth="0" columns="1"/>
+                            <responsiveStep minWidth="720px" columns="2"/>
+                            <responsiveStep minWidth="960px" columns="3"/>
+                        </responsiveSteps>
+                        <textField id="nameField" property="name" maxLength="255"/>
+                        <textField id="codeField" property="code" maxLength="255"/>
+                        <multiSelectComboBox id="scopesField" property="scopes"
+                                             required="true" autoExpand="HORIZONTAL"/>
+                    </formLayout>
+                </tab>
+                <tab id="descriptionTab" label="msg://descriptionTab.label">
+                    <formLayout id="descriptionForm" dataContainer="roleModelDc">
+                        <responsiveSteps>
+                            <responsiveStep minWidth="0" columns="1"/>
+                            <responsiveStep minWidth="720px" columns="2"/>
+                            <responsiveStep minWidth="1280px" columns="3"/>
+                        </responsiveSteps>
+                        <valuePicker id="localizedNamesField" property="localizedNames">
                             <actions>
-                                <action id="createMenuPolicy" text="msg://actions.menuPolicy.text"/>
-                                <action id="createViewPolicy" text="msg://actions.viewPolicy.text"/>
-                                <action id="createEntityPolicy" text="msg://actions.entityPolicy.text"/>
-                                <action id="createEntityAttributePolicy" text="msg://actions.entityAttributePolicy.text"/>
-                                <action id="createSpecificPolicy" text="msg://actions.specificPolicy.text"/>
-
-                                <action id="edit" type="list_edit"/>
-                                <action id="read" type="list_read"/>
-                                <action id="remove" type="list_remove"/>
+                                <action id="editRoleLocalizedValues" type="sec_editRoleLocalizedValues"/>
+                                <action id="clear" type="value_clear"/>
                             </actions>
-                            <columns resizable="true">
-                                <column property="policyGroup"/>
-                                <column property="type"/>
-                                <column property="resource"/>
-                            </columns>
-                        </dataGrid>
-                    </vbox>
+                        </valuePicker>
+                        <valuePicker id="localizedDescriptionsField" property="localizedDescriptions">
+                            <actions>
+                                <action id="editRoleLocalizedValues" type="sec_editRoleLocalizedValues">
+                                    <properties>
+                                        <property name="multiline" value="true"/>
+                                    </properties>
+                                </action>
+                                <action id="clear" type="value_clear"/>
+                            </actions>
+                        </valuePicker>
+                        <textArea id="descriptionField" property="description" minRows="5" maxRows="5" colspan="3"/>
+                    </formLayout>
+                </tab>
+            </tabSheet>
+
+            <tabSheet id="tabSheet" alignSelf="STRETCH">
+                <tab id="entitiesTab"
+                     label="msg://io.jmix.securityflowui.view.resourcerole.permission/entitiesTab.label">
+                    <fragment id="entityPermissionsFragment"
+                              class="io.jmix.securityflowui.view.resourcerole.permission.EntityPermissionsFragment"/>
+                </tab>
+                <tab id="viewsTab"
+                     label="msg://io.jmix.securityflowui.view.resourcerole.permission/viewsTab.label">
+                    <fragment id="viewPermissionsFragment"
+                              class="io.jmix.securityflowui.view.resourcerole.permission.ViewPermissionsFragment"/>
+                </tab>
+                <tab id="specificTab"
+                     label="msg://io.jmix.securityflowui.view.resourcerole.permission/specificTab.label">
+                    <fragment id="specificPermissionsFragment"
+                              class="io.jmix.securityflowui.view.resourcerole.permission.SpecificPermissionsFragment"/>
+                </tab>
+                <tab id="otherTab"
+                     label="msg://io.jmix.securityflowui.view.resourcerole.permission/otherTab.label">
+                    <fragment id="otherPoliciesFragment"
+                              class="io.jmix.securityflowui.view.resourcerole.permission.OtherPoliciesFragment"/>
                 </tab>
                 <tab id="childRolesTab"
                      label="msg://io.jmix.security.model/ResourceRoleModel.childRoles">
-                    <vbox id="childRolesWrapper" padding="false" height="100%">
+                    <vbox id="childRolesWrapper" padding="false" height="100%" expand="childRolesTable">
                         <hbox id="childRolesButtonsPanel" wrap="true" width="100%">
                             <button action="childRolesTable.add"/>
                             <button action="childRolesTable.remove"/>
@@ -121,14 +112,16 @@
                                   dataContainer="childRolesDc"
                                   selectionMode="MULTI"
                                   columnReorderingAllowed="true"
+                                  height="20em"
+                                  minHeight="20em"
                                   width="100%">
                             <actions>
-                                <action id="add" type="list_add"/>
-                                <action id="remove" type="list_remove">
+                                <action id="add" type="list_add">
                                     <properties>
-                                        <property name="confirmation" value="false"/>
+                                        <property name="viewId" value="sec_ResourceRoleModel.lookup"/>
                                     </properties>
                                 </action>
+                                <action id="remove" type="list_remove"/>
                             </actions>
                             <columns resizable="true">
                                 <column property="name" flexGrow="2"/>

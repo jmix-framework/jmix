@@ -45,6 +45,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * The resource role editor no longer opens this view; permissions are edited on its tabs.
+ *
+ * @deprecated The resource role editor no longer opens this view; permissions are edited on its tabs.
+ */
+@Deprecated(since = "3.2", forRemoval = true)
 @ViewController("sec_EntityAttributeResourcePolicyModel.create")
 @ViewDescriptor("entity-attribute-resource-policy-model-create-view.xml")
 @EditedEntityContainer("resourcePolicyModelDc")

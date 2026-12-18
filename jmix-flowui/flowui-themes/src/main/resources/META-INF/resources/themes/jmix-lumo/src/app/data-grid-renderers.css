@@ -14,11 +14,20 @@
  * limitations under the License.
  */
 
+/* The content part has its own max height, which replaces Vaadin's 100% of the overlay part. A flex column lets it
+   shrink to the overlay part, which the popover fits into the viewport: near a viewport edge, the content would
+   otherwise spill out of the popover and could not be scrolled to its end. */
+.jmix-popover-renderer-popover::part(overlay) {
+    display: flex;
+    flex-direction: column;
+}
+
 .jmix-popover-renderer-popover::part(content) {
     padding: var(--lumo-space-m);
 
     max-width: var(--jmix-popover-renderer-max-width, 30rem);
     max-height: var(--jmix-popover-renderer-max-height, 20rem);
+    min-height: 0;
 }
 
 /* Markdown content gets block margins from Vaadin's base styles, which would add up with the popover padding. */

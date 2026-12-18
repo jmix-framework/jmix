@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!--
+  ~ Copyright 2026 Haulmont.
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~     http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  -->
+
+<fragment xmlns="http://jmix.io/schema/flowui/fragment">
+    <content>
+        <vbox id="entityPermissionsLayout" padding="false" width="100%" height="100%" expand="panelsLayout">
+            <hbox id="filtersPanel" wrap="true" width="100%" alignItems="CENTER">
+                <textField id="searchField" placeholder="msg://searchField.placeholder"
+                           ariaLabel="msg://searchField.placeholder"
+                           clearButtonVisible="true" valueChangeMode="LAZY" minWidth="15em">
+                    <prefix>
+                        <icon icon="SEARCH"/>
+                    </prefix>
+                </textField>
+                <switch id="assignedOnlySwitch" label="msg://assignedOnlySwitch.label"/>
+                <switch id="currentProjectOnlySwitch" label="msg://currentProjectOnlySwitch.label" value="true"/>
+            </hbox>
+            <!-- The attributes panel moves under the entities when the tab is narrower than both bases. -->
+            <flexLayout id="panelsLayout" classNames="permission-panels" flexWrap="WRAP" width="100%">
+                <!-- The panels have no height of their own, so the attributes panel moved under the entities does not
+                     overflow the tab, while a single row stretches both. The rows of the grids are not entities, so
+                     their columns are added in the controller. The grids are 20em high by default and grow to fill a
+                     taller tab. -->
+                <vbox id="entitiesPanel" classNames="entities-panel" padding="false" spacing="false"
+                      expand="entitiesGrid">
+                    <component id="entitiesGrid" class="io.jmix.flowui.component.grid.DataGrid">
+                        <properties>
+                            <property name="height" value="20em"/>
+                            <property name="minHeight" value="20em"/>
+                        </properties>
+                    </component>
+                </vbox>
+                <vbox id="attributesPanel" classNames="attributes-panel" padding="false" expand="attributesGrid">
+                    <component id="attributesGrid" class="io.jmix.flowui.component.grid.DataGrid">
+                        <properties>
+                            <property name="height" value="20em"/>
+                            <property name="minHeight" value="20em"/>
+                            <property name="selectionMode" value="NONE"/>
+                            <property name="emptyStateText" value="msg://attributesGrid.emptyStateText"/>
+                        </properties>
+                    </component>
+                </vbox>
+            </flexLayout>
+        </vbox>
+    </content>
+</fragment>

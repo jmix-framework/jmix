@@ -27,18 +27,78 @@
         <action id="saveAction" type="detail_saveClose"/>
         <action id="closeAction" type="detail_close"/>
     </actions>
-    <layout>
+    <layout classNames="row-level-policy-model-detail-view">
         <formLayout id="form" dataContainer="rowLevelPolicyModelDc">
             <comboBox id="entityNameField" property="entityName"/>
-            <select id="typeField" property="type"/>
-            <select id="actionField" property="action"/>
+            <select id="typeField" property="type"
+                    noVerticalOverlap="true"/>
+            <select id="actionField" property="action"
+                    noVerticalOverlap="true"/>
+            <checkboxGroup id="actionsField" colspan="2" visible="false"
+                           themeNames="horizontal"
+                           itemsEnum="io.jmix.security.model.RowLevelPolicyAction"
+                           label="msg://actionsField.label"
+                           helperText="msg://actionsField.helperText"
+                           required="true"
+                           requiredMessage="msg://actionsField.requiredMessage"/>
 
-            <textArea id="joinClauseField" height="9.5em" property="joinClause" colspan="2"/>
-            <textArea id="whereClauseField" height="19em" property="whereClause" colspan="2"/>
-            <textArea id="scriptField" height="19em" property="script" colspan="2"/>
+            <codeEditor id="joinClauseField" property="joinClause" colspan="2"
+                        height="9.5em" mode="SQL" textWrap="true"
+                        showGutter="false" showPrintMargin="false" highlightActiveLine="false"
+                        suggestOn="[.:]"/>
+            <codeEditor id="whereClauseField" property="whereClause" colspan="2"
+                        height="19em" mode="SQL" textWrap="true"
+                        showGutter="false" showPrintMargin="false" highlightActiveLine="false"
+                        suggestOn="[.:]"/>
+            <codeEditor id="scriptField" property="script" colspan="2"
+                        height="19em" mode="GROOVY" textWrap="true"
+                        showLineNumbers="true" showPrintMargin="false" highlightActiveLine="false"
+                        suggestOn="\."/>
         </formLayout>
 
-        <hbox id="detailActions" width="100%">
+        <!-- The helpers of the code editors: the controller moves each into its field. The focus moves into an opened
+             popover, so Esc closes the popover, not the dialog. -->
+        <div id="joinClauseHelper" classNames="examples-helper">
+            <span text="msg://joinClauseField.helper"/>
+            <nativeButton id="joinClauseExamplesLink" text="msg://examplesLink.text"
+                          ariaLabel="msg://joinClauseExamplesLink.ariaLabel"
+                          classNames="jmix-popover-renderer-button examples-link"/>
+        </div>
+        <popover id="joinClauseExamplesPopover" target="joinClauseExamplesLink"
+                 position="BOTTOM_START" autofocus="true"
+                 ariaLabel="msg://joinClauseExamplesLink.ariaLabel"
+                 classNames="jmix-popover-renderer-popover row-level-policy-examples-popover">
+            <markdown id="joinClauseExamples" content="msg://joinClauseField.examples"
+                      classNames="jmix-popover-renderer-content row-level-policy-examples"/>
+        </popover>
+        <div id="whereClauseHelper" classNames="examples-helper">
+            <span text="msg://whereClauseField.helper"/>
+            <nativeButton id="whereClauseExamplesLink" text="msg://examplesLink.text"
+                          ariaLabel="msg://whereClauseExamplesLink.ariaLabel"
+                          classNames="jmix-popover-renderer-button examples-link"/>
+        </div>
+        <popover id="whereClauseExamplesPopover" target="whereClauseExamplesLink"
+                 position="BOTTOM_START" autofocus="true"
+                 ariaLabel="msg://whereClauseExamplesLink.ariaLabel"
+                 classNames="jmix-popover-renderer-popover row-level-policy-examples-popover">
+            <markdown id="whereClauseExamples" content="msg://whereClauseField.examples"
+                      classNames="jmix-popover-renderer-content row-level-policy-examples"/>
+        </popover>
+        <div id="scriptHelper" classNames="examples-helper">
+            <span text="msg://scriptField.helper"/>
+            <nativeButton id="scriptExamplesLink" text="msg://examplesLink.text"
+                          ariaLabel="msg://scriptExamplesLink.ariaLabel"
+                          classNames="jmix-popover-renderer-button examples-link"/>
+        </div>
+        <popover id="scriptExamplesPopover" target="scriptExamplesLink"
+                 position="BOTTOM_START" autofocus="true"
+                 ariaLabel="msg://scriptExamplesLink.ariaLabel"
+                 classNames="jmix-popover-renderer-popover row-level-policy-examples-popover">
+            <markdown id="scriptExamples" content="msg://scriptField.examples"
+                      classNames="jmix-popover-renderer-content row-level-policy-examples"/>
+        </popover>
+
+        <hbox id="detailActions" width="100%" alignItems="CENTER">
             <startSlot>
                 <button id="saveAndCloseBtn" action="saveAction"/>
                 <button id="closeBtn" action="closeAction"/>
@@ -52,7 +112,6 @@
                         text="msg://docsLink.text"
                         title="msg://docsLink.title"
                         href="msg://docUrl"
-                        alignSelf="CENTER"
                         target="BLANK"/>
             </endSlot>
         </hbox>

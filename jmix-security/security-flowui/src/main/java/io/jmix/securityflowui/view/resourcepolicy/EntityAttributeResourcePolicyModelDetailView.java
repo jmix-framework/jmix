@@ -28,6 +28,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import org.jspecify.annotations.Nullable;
 
+/**
+ * The resource role editor no longer opens this view; permissions are edited on its tabs.
+ *
+ * @deprecated The resource role editor no longer opens this view; permissions are edited on its tabs.
+ */
+@Deprecated(since = "3.2", forRemoval = true)
 @ViewController("sec_EntityAttributeResourcePolicyModel.detail")
 @ViewDescriptor("entity-attribute-resource-policy-model-detail-view.xml")
 @EditedEntityContainer("resourcePolicyModelDc")

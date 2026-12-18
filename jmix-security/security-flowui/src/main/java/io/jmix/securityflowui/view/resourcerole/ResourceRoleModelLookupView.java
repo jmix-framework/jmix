@@ -16,10 +16,10 @@
 
 package io.jmix.securityflowui.view.resourcerole;
 
+import com.vaadin.flow.data.renderer.Renderer;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouteAlias;
 import io.jmix.core.EntityStates;
-import io.jmix.flowui.UiComponents;
 import io.jmix.flowui.component.grid.DataGrid;
 import io.jmix.flowui.model.CollectionContainer;
 import io.jmix.flowui.view.*;
@@ -28,9 +28,9 @@ import io.jmix.security.model.ResourceRole;
 import io.jmix.security.model.ResourceRoleModel;
 import io.jmix.security.model.RoleModelConverter;
 import io.jmix.security.role.ResourceRoleRepository;
-import io.jmix.securityflowui.component.rolefilter.RoleFilter;
 import io.jmix.securityflowui.component.rolefilter.RoleFilterChangeEvent;
 import io.jmix.securityflowui.impl.role.LocalizedRoleColumnsSupport;
+import io.jmix.securityflowui.impl.role.RoleBadgesSupport;
 import io.jmix.securityflowui.util.RoleAssignmentCandidatePredicate;
 import io.jmix.securityflowui.util.RoleHierarchyCandidatePredicate;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -56,11 +56,11 @@ public class ResourceRoleModelLookupView extends StandardListView<ResourceRoleMo
     private CollectionContainer<ResourceRoleModel> roleModelsDc;
 
     @Autowired
-    private UiComponents uiComponents;
-    @Autowired
     private RoleModelConverter roleModelConverter;
     @Autowired
     private LocalizedRoleColumnsSupport localizedRoleColumnsSupport;
+    @Autowired
+    private RoleBadgesSupport roleBadgesSupport;
     @Autowired
     private ResourceRoleRepository roleRepository;
     @Autowired
@@ -81,7 +81,6 @@ public class ResourceRoleModelLookupView extends StandardListView<ResourceRoleMo
 
     @Subscribe
     public void onInit(InitEvent event) {
-        initFilter();
         initLocalizedRoleColumns();
         compositeRoleAssignmentCandidatePredicate = combineRoleAssignmentPredicates(roleAssignmentCandidatePredicates);
         compositeRoleHierarchyCandidatePredicate = combineRoleHierarchyPredicates(roleHierarchyCandidatePredicates);
@@ -93,16 +92,15 @@ public class ResourceRoleModelLookupView extends StandardListView<ResourceRoleMo
         }
     }
 
-    private void initFilter() {
-        RoleFilter filter = uiComponents.create(RoleFilter.class);
-        filter.setSourceFilterVisible(false);
-        filter.addRoleFilterChangeListener(this::onRoleFilterChange);
-
-        getContent().addComponentAsFirst(filter);
+    // Not required, since the descriptor of an application that overrides the view may not have the filter.
+    @Subscribe(id = "roleFilter", required = false)
+    public void onRoleFilterChange(RoleFilterChangeEvent event) {
+        loadRoles(event);
     }
 
-    private void onRoleFilterChange(RoleFilterChangeEvent event) {
-        loadRoles(event);
+    @Supply(to = "roleModelsTable.scopes", subject = "renderer", required = false)
+    private Renderer<ResourceRoleModel> roleModelsTableScopesRenderer() {
+        return roleBadgesSupport.createScopesRenderer();
     }
 
     @Subscribe

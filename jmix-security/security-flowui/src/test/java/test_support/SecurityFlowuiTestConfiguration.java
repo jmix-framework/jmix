@@ -43,6 +43,7 @@ import org.springframework.scripting.groovy.GroovyScriptEvaluator;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import test_addon.TestAddonConfiguration;
 
 @Configuration
 @PropertySource("classpath:/test_support/test-app.properties")
@@ -51,7 +52,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
         SecurityConfiguration.class, SecurityDataConfiguration.class, SecurityFlowuiConfiguration.class,
         CommonCoreTestConfiguration.class, HsqlMemDataSourceTestConfiguration.class,
         JpaMainStoreTestConfiguration.class, LiquibaseTestConfiguration.class, FlowuiServletTestBeans.class,
-        SecurityFlowuiTestConfiguration.TestStandardSecurityConfiguration.class})
+        TestAddonConfiguration.class, SecurityFlowuiTestConfiguration.TestStandardSecurityConfiguration.class})
 @JmixModule
 public class SecurityFlowuiTestConfiguration {
 
@@ -86,6 +87,11 @@ public class SecurityFlowuiTestConfiguration {
     @Bean
     ScriptEvaluator scriptEvaluator() {
         return new GroovyScriptEvaluator();
+    }
+
+    @Bean("test_MenuActions")
+    TestMenuActions testMenuActions() {
+        return new TestMenuActions();
     }
 
     @EnableWebSecurity

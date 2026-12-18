@@ -16,9 +16,11 @@
 
 package role_list;
 
+import com.vaadin.flow.component.badge.Badge;
 import com.vaadin.flow.data.provider.SortDirection;
 import io.jmix.core.UnconstrainedDataManager;
 import io.jmix.flowui.component.grid.DataGrid;
+import io.jmix.flowui.component.grid.renderer.PopoverRenderer;
 import io.jmix.flowui.model.CollectionContainer;
 import io.jmix.flowui.testassist.FlowuiTestAssistConfiguration;
 import io.jmix.flowui.testassist.UiTest;
@@ -28,6 +30,7 @@ import io.jmix.flowui.view.navigation.ViewNavigationSupport;
 import io.jmix.security.model.ResourceRoleModel;
 import io.jmix.security.role.ResourceRoleRepository;
 import io.jmix.securitydata.entity.ResourceRoleEntity;
+import io.jmix.securityflowui.component.rolefilter.RoleFilter;
 import io.jmix.securityflowui.view.resourcerole.ResourceRoleModelListView;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -41,10 +44,15 @@ import test_support.role.TestFullAccessRole;
 import test_support.role.TestManagerRole;
 
 import java.util.Objects;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static test_support.TestRoleFilters.enterName;
+import static test_support.TestRoleFilters.getRoleFilter;
 import static test_support.TestRoleGrids.getRoleModel;
+import static test_support.TestRoleGrids.getShownBadges;
+import static test_support.TestRoleGrids.getShownPopoverText;
 import static test_support.TestRoleGrids.getShownText;
 import static test_support.TestRoleGrids.getTestRoleCodes;
 import static test_support.TestRoleGrids.sort;
@@ -92,6 +100,37 @@ public class ResourceRoleModelListViewTest {
         assertThat(getShownText(roleModelsTable, "description", bookkeeper)).isEqualTo("Keeps the books");
         assertThat(getShownText(roleModelsTable, "name", databaseRole)).isEqualTo("Accounting");
         assertThat(getShownText(roleModelsTable, "description", databaseRole)).isEqualTo("Keeps the accounts");
+        // The description keeps its popover, which shows the translation too.
+        assertThat(roleModelsTable.getColumnByKey("description").getRenderer()).isInstanceOf(PopoverRenderer.class);
+        assertThat(getShownPopoverText(roleModelsTable, "description", bookkeeper)).isEqualTo("Keeps the books");
+        assertThat(getShownPopoverText(roleModelsTable, "description", databaseRole)).isEqualTo("Keeps the accounts");
+    }
+
+    @Test
+    void roleModelsTable_showsSourceAndScopesAsBadges() {
+        ResourceRoleEntity roleEntity = dataManager.create(ResourceRoleEntity.class);
+        roleEntity.setCode("database-scoped");
+        roleEntity.setName("Scoped");
+        roleEntity.setScopes(Set.of("CUSTOM"));
+        dataManager.save(roleEntity);
+
+        ResourceRoleModelListView view = openView();
+        DataGrid<ResourceRoleModel> roleModelsTable = getRoleModelsTable(view);
+        ResourceRoleModel bookkeeper = getRoleModel(getRoleModelsDc(view).getItems(), TestBookkeeperRole.CODE);
+        ResourceRoleModel databaseRole = getRoleModel(getRoleModelsDc(view).getItems(), "database-scoped");
+
+        assertThat(getShownBadges(roleModelsTable, "source", bookkeeper))
+                .extracting(Badge::getText, Badge::getThemeName)
+                .containsExactly(tuple("Annotated class", null));
+        assertThat(getShownBadges(roleModelsTable, "source", databaseRole))
+                .extracting(Badge::getText, Badge::getThemeName)
+                .containsExactly(tuple("Database", "success"));
+        assertThat(getShownBadges(roleModelsTable, "scopes", bookkeeper))
+                .extracting(Badge::getText, Badge::getThemeName)
+                .containsExactlyInAnyOrder(tuple("UI", null), tuple("API", "success"));
+        assertThat(getShownBadges(roleModelsTable, "scopes", databaseRole))
+                .extracting(Badge::getText, Badge::getThemeName)
+                .containsExactly(tuple("CUSTOM", "error"));
     }
 
     @Test
@@ -137,6 +176,17 @@ public class ResourceRoleModelListViewTest {
         enterName(view, "halter");
 
         assertThat(getTestRoleCodes(getRoleModelsDc(view).getItems())).isEmpty();
+    }
+
+    @Test
+    void roleFilter_codeFilterHidden_reportsIt() {
+        RoleFilter roleFilter = getRoleFilter(openView());
+        assertThat(roleFilter.isCodeFilterVisible()).isTrue();
+
+        roleFilter.setCodeFilterVisible(false);
+
+        assertThat(roleFilter.isCodeFilterVisible()).isFalse();
+        assertThat(roleFilter.isNameFilterVisible()).isTrue();
     }
 
     ResourceRoleModelListView openView() {

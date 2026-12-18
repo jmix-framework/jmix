@@ -18,6 +18,14 @@ package io.jmix.securityflowui.view.resourcepolicy;
 
 import io.jmix.core.metamodel.datatype.EnumClass;
 
+/**
+ * Entity operations offered by the entity resource policy views.
+ *
+ * @deprecated Used only by {@link EntityResourcePolicyModelCreateView} and
+ * {@link EntityResourcePolicyModelDetailView}, which are deprecated for removal.
+ * Use {@link io.jmix.security.model.EntityPolicyAction} instead.
+ */
+@Deprecated(since = "3.2", forRemoval = true)
 public enum EntityPolicyAction implements EnumClass<String> {
 
     CREATE(io.jmix.security.model.EntityPolicyAction.CREATE.getId()),

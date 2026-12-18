@@ -1,0 +1,102 @@
+/*
+ * Copyright 2026 Haulmont.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/* The resource role editor. */
+
+/* The tab sheets never shrink below their content, so the view scrolls instead of a tab. A minimum height of
+   min-content would not do here, as Firefox ignores it. */
+.resource-role-model-detail-view .overflow-auto > jmix-tabsheet {
+    flex-shrink: 0;
+}
+
+/* Lumo leaves no gap between the children of a tab, so the counter badge after the label of a permission tab would
+   touch it. Aura's tabs have the gap. */
+.resource-role-model-detail-view vaadin-tab > vaadin-badge {
+    margin-inline-start: var(--lumo-space-s);
+}
+
+/* The summary in the Attributes column of the Entities tab opens a popover. It is a native button, so it takes the
+   keyboard focus, and it shows only its text, styled by the framework's popover renderer class. */
+.resource-role-model-detail-view button.attributes-summary-button {
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: inherit;
+    letter-spacing: inherit;
+    text-align: start;
+    white-space: nowrap;
+}
+
+/* The panels of a permission tab. They stand side by side while the tab is wide enough for the base widths of both and
+   move one under the other when it is narrower. No variable of the theme holds these widths. */
+.resource-role-model-detail-view .permission-panels {
+    gap: var(--lumo-space-m);
+}
+
+.resource-role-model-detail-view .entities-panel {
+    flex: 2 1 36em;
+}
+
+.resource-role-model-detail-view .attributes-panel {
+    flex: 1 1 22em;
+}
+
+/* The title cell of a row of a permission tab, also used in a column header: the title, cut with an ellipsis when it
+   does not fit, and the badges and icons after it. The padding leaves room for what they draw outside their boxes, the
+   border of a badge and the glyph of an icon, which the cell of the grid would cut off. */
+.resource-role-model-detail-view .permission-title-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--lumo-space-s);
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    padding-block: calc(var(--lumo-space-xs) / 2);
+    padding-inline-end: calc(var(--lumo-space-xs) / 2);
+}
+
+.resource-role-model-detail-view .permission-title-text {
+    overflow: hidden;
+    min-width: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The icon that explains a row is as large as the title before it, whose font is smaller in a column header. */
+.resource-role-model-detail-view .permission-info-icon {
+    --vaadin-icon-size: 1em;
+    color: var(--lumo-secondary-text-color);
+}
+
+/* A row of a permission tree that has no permission of its own, such as a section or a menu group, groups the rows
+   below it: its title is set in semibold. The badges in the title keep their own weight. */
+.resource-role-model-detail-view vaadin-grid::part(permission-group-cell) {
+    font-weight: 600;
+}
+
+/* The Markdown tooltips of the editor. Vaadin renders their content as native elements and leaves them the margins of
+   the browser, which add up with the padding of the tooltip. A tooltip takes no class of its own, and Vaadin puts the
+   tooltips of badges and icons under the body, so the rule applies while the editor is on the page. */
+body:has(.resource-role-model-detail-view) vaadin-tooltip[markdown] > [slot='overlay'] > :first-child {
+    margin-block-start: 0;
+}
+
+body:has(.resource-role-model-detail-view) vaadin-tooltip[markdown] > [slot='overlay'] > :last-child {
+    margin-block-end: 0;
+}

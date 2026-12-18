@@ -35,35 +35,53 @@
     </actions>
     <layout alignItems="STRETCH"
             padding="false" spacing="false"
-            expand="contentBox">
+            expand="contentBox"
+            classNames="row-level-role-model-detail-view">
         <vbox id="contentBox" classNames="overflow-auto" expand="tabSheet">
-            <formLayout id="form" dataContainer="roleModelDc">
-                <textField id="nameField" property="name"/>
-                <textField id="codeField" property="code" readOnly="true"/>
-                <textArea id="descriptionField" property="description" height="9.5em"/>
-                <textField id="sourceField" property="source" readOnly="true"/>
-                <valuePicker id="localizedNamesField" property="localizedNames">
-                    <actions>
-                        <action id="editRoleLocalizedValues" type="sec_editRoleLocalizedValues"/>
-                        <action id="clear" type="value_clear"/>
-                    </actions>
-                </valuePicker>
-                <valuePicker id="localizedDescriptionsField" property="localizedDescriptions">
-                    <actions>
-                        <action id="editRoleLocalizedValues" type="sec_editRoleLocalizedValues">
-                            <properties>
-                                <property name="multiline" value="true"/>
-                            </properties>
-                        </action>
-                        <action id="clear" type="value_clear"/>
-                    </actions>
-                </valuePicker>
-            </formLayout>
+            <tabSheet id="fieldsTabSheet" alignSelf="STRETCH">
+                <tab id="generalTab" label="msg://generalTab.label">
+                    <formLayout id="form" dataContainer="roleModelDc">
+                        <responsiveSteps>
+                            <responsiveStep minWidth="0" columns="1"/>
+                            <responsiveStep minWidth="720px" columns="2"/>
+                            <responsiveStep minWidth="960px" columns="3"/>
+                        </responsiveSteps>
+                        <textField id="nameField" property="name" maxLength="255"/>
+                        <textField id="codeField" property="code" maxLength="255"/>
+                    </formLayout>
+                </tab>
+                <tab id="descriptionTab" label="msg://descriptionTab.label">
+                    <formLayout id="descriptionForm" dataContainer="roleModelDc">
+                        <responsiveSteps>
+                            <responsiveStep minWidth="0" columns="1"/>
+                            <responsiveStep minWidth="720px" columns="2"/>
+                            <responsiveStep minWidth="1280px" columns="3"/>
+                        </responsiveSteps>
+                        <valuePicker id="localizedNamesField" property="localizedNames">
+                            <actions>
+                                <action id="editRoleLocalizedValues" type="sec_editRoleLocalizedValues"/>
+                                <action id="clear" type="value_clear"/>
+                            </actions>
+                        </valuePicker>
+                        <valuePicker id="localizedDescriptionsField" property="localizedDescriptions">
+                            <actions>
+                                <action id="editRoleLocalizedValues" type="sec_editRoleLocalizedValues">
+                                    <properties>
+                                        <property name="multiline" value="true"/>
+                                    </properties>
+                                </action>
+                                <action id="clear" type="value_clear"/>
+                            </actions>
+                        </valuePicker>
+                        <textArea id="descriptionField" property="description" minRows="5" maxRows="5" colspan="3"/>
+                    </formLayout>
+                </tab>
+            </tabSheet>
 
-            <tabSheet id="tabSheet" minHeight="30em" alignSelf="STRETCH">
+            <tabSheet id="tabSheet" alignSelf="STRETCH">
                 <tab id="rowLevelPoliciesTab"
                      label="msg://io.jmix.security.model/RowLevelRoleModel.rowLevelPolicies">
-                    <vbox id="rowLevelPoliciesWrapper" padding="false" height="100%">
+                    <vbox id="rowLevelPoliciesWrapper" padding="false" height="100%" expand="rowLevelPoliciesTable">
                         <hbox id="rowLevelPoliciesButtonsPanel" wrap="true" width="100%">
                             <button action="rowLevelPoliciesTable.create"/>
                             <button action="rowLevelPoliciesTable.edit"/>
@@ -74,6 +92,8 @@
                                   dataContainer="rowLevelPoliciesDc"
                                   selectionMode="MULTI"
                                   columnReorderingAllowed="true"
+                                  height="20em"
+                                  minHeight="20em"
                                   width="100%">
                             <actions>
                                 <action id="create" type="list_create">
@@ -97,15 +117,20 @@
                                 <column property="type"/>
                                 <column property="action"/>
                                 <column property="entityName"/>
-                                <column property="whereClause" flexGrow="2"/>
-                                <column property="joinClause" flexGrow="2"/>
+                                <column property="whereClause" flexGrow="2">
+                                    <popoverRenderer/>
+                                </column>
+                                <column property="joinClause" flexGrow="2">
+                                    <popoverRenderer/>
+                                </column>
+                                <column property="script" flexGrow="0" autoWidth="true" sortable="false"/>
                             </columns>
                         </dataGrid>
                     </vbox>
                 </tab>
                 <tab id="childRolesTab"
                      label="msg://io.jmix.security.model/RowLevelRoleModel.childRoles">
-                    <vbox id="childRolesWrapper" padding="false" height="100%">
+                    <vbox id="childRolesWrapper" padding="false" height="100%" expand="childRolesTable">
                         <hbox id="childRolesButtonsPanel" wrap="true" width="100%">
                             <button action="childRolesTable.add"/>
                             <button action="childRolesTable.remove"/>
@@ -114,14 +139,16 @@
                                   dataContainer="childRolesDc"
                                   selectionMode="MULTI"
                                   columnReorderingAllowed="true"
+                                  height="20em"
+                                  minHeight="20em"
                                   width="100%">
                             <actions>
-                                <action id="add" type="list_add"/>
-                                <action id="remove" type="list_remove">
+                                <action id="add" type="list_add">
                                     <properties>
-                                        <property name="confirmation" value="false"/>
+                                        <property name="viewId" value="sec_RowLevelRoleModel.lookup"/>
                                     </properties>
                                 </action>
+                                <action id="remove" type="list_remove"/>
                             </actions>
                             <columns resizable="true">
                                 <column property="name" flexGrow="2"/>

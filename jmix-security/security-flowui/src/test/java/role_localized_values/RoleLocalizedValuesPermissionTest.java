@@ -40,6 +40,7 @@ import test_support.TestRoleEditorUiAuthenticator;
 
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static test_support.TestRoleFieldsTabs.selectTab;
 import static test_support.TestRoleLocalizedValues.editLocalizedValues;
 import static test_support.TestRoleLocalizedValues.getDialogFields;
 
@@ -86,6 +87,7 @@ public class RoleLocalizedValuesPermissionTest {
                 new RouteParameters(ResourceRoleModelDetailView.ROUTE_PARAM_NAME,
                         urlParamSerializer.serialize(TRANSLATED_ROLE_CODE)));
         ResourceRoleModelDetailView view = UiTestUtils.getCurrentView();
+        selectTab(view, "descriptionTab");
         JmixValuePicker<String> localizedNamesField = UiTestUtils.getComponent(view, "localizedNamesField");
 
         RoleLocalizedValuesView dialog = editLocalizedValues(localizedNamesField);

@@ -39,10 +39,7 @@
                 icon="OK"
                 shortcutCombination="${SAVE_SHORTCUT}"
                 actionVariant="PRIMARY"/>
-        <action id="closeAction"
-                text="msg:///actions.Cancel"
-                icon="CANCEL"
-                shortcutCombination="${CLOSE_SHORTCUT}"/>
+        <action id="closeAction" type="view_close"/>
     </actions>
     <layout alignItems="STRETCH"
             padding="false" spacing="false"
@@ -74,7 +71,7 @@
                     <columns resizable="true">
                         <column property="roleCode"/>
                         <column key="roleName" header="msg://column.roleName.header" sortable="false"/>
-                        <column key="roleScopes" header="msg://column.roleScopes.header" flexGrow="0" sortable="false"/>
+                        <column key="roleScopes" header="msg://column.roleScopes.header" flexGrow="0" autoWidth="true" sortable="false"/>
                     </columns>
                 </dataGrid>
             </vbox>

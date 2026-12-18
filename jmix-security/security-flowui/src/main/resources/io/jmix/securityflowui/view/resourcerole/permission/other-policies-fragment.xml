@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!--
+  ~ Copyright 2026 Haulmont.
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~     http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  -->
+
+<fragment xmlns="http://jmix.io/schema/flowui/fragment">
+    <data>
+        <collection id="otherPoliciesDc" class="io.jmix.security.model.ResourcePolicyModel"/>
+    </data>
+    <content>
+        <vbox id="otherPoliciesLayout" padding="false" width="100%" height="100%" expand="otherPoliciesGrid">
+            <hbox id="buttonsPanel" wrap="true" width="100%">
+                <!-- One of the two is shown: the menu when policy type providers offer their policies, otherwise the
+                     button, which creates a generic policy. -->
+                <button id="createButton" text="msg:///actions.Create" icon="PLUS" themeNames="primary"
+                        enabled="false"/>
+                <dropdownButton id="createMenuButton" text="msg:///actions.Create" icon="PLUS" themeNames="primary"
+                                enabled="false"/>
+                <button id="editButton" action="otherPoliciesGrid.edit"/>
+                <button id="removeButton" action="otherPoliciesGrid.remove"/>
+            </hbox>
+            <!-- The grid is 20em high by default and grows to fill a taller tab. -->
+            <dataGrid id="otherPoliciesGrid" dataContainer="otherPoliciesDc" selectionMode="MULTI"
+                      width="100%" height="20em" minHeight="20em">
+                <actions>
+                    <!-- Without the text the action would call itself Read for a user who may not update a policy, though
+                         it opens nothing then. -->
+                    <action id="edit" type="list_edit" text="msg:///actions.Edit"/>
+                    <action id="remove" type="list_remove"/>
+                </actions>
+                <columns resizable="true">
+                    <column property="type"/>
+                    <column property="resource" flexGrow="2"/>
+                    <column property="action"/>
+                    <column property="effect"/>
+                    <column key="description" header="msg://otherPoliciesGrid.descriptionColumn.header"
+                            flexGrow="2" sortable="false"/>
+                </columns>
+            </dataGrid>
+        </vbox>
+    </content>
+</fragment>

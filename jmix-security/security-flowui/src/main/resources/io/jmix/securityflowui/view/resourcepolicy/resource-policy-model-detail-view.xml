@@ -28,10 +28,10 @@
     </actions>
     <layout>
         <formLayout id="form" dataContainer="resourcePolicyModelDc">
-            <textField id="typeField" property="type"/>
-            <textField id="resourceField" property="resource"/>
-            <textField id="actionField" property="action"/>
-            <textField id="effectField" property="effect"/>
+            <textField id="typeField" property="type" maxLength="255"/>
+            <textField id="resourceField" property="resource" maxLength="1000"/>
+            <textField id="actionField" property="action" maxLength="255"/>
+            <comboBox id="effectField" property="effect" required="true"/>
         </formLayout>
 
         <hbox id="detailActions">

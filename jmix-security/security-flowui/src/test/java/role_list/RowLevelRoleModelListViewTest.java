@@ -16,7 +16,9 @@
 
 package role_list;
 
+import com.vaadin.flow.component.badge.Badge;
 import io.jmix.flowui.component.grid.DataGrid;
+import io.jmix.flowui.component.grid.renderer.PopoverRenderer;
 import io.jmix.flowui.model.CollectionContainer;
 import io.jmix.flowui.testassist.FlowuiTestAssistConfiguration;
 import io.jmix.flowui.testassist.UiTest;
@@ -34,7 +36,10 @@ import test_support.role.TestBranchRowLevelRole;
 import test_support.role.TestPartnerRowLevelRole;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static test_support.TestRoleGrids.getRoleModel;
+import static test_support.TestRoleGrids.getShownBadges;
+import static test_support.TestRoleGrids.getShownPopoverText;
 import static test_support.TestRoleGrids.getShownText;
 import static test_support.TestRoleGrids.getTestRoleCodes;
 
@@ -60,6 +65,12 @@ public class RowLevelRoleModelListViewTest {
 
         assertThat(getShownText(roleModelsTable, "name", branch)).isEqualTo("Branch records");
         assertThat(getShownText(roleModelsTable, "description", branch)).isEqualTo("data of one branch");
+        // The description keeps its popover, which shows the translation too.
+        assertThat(roleModelsTable.getColumnByKey("description").getRenderer()).isInstanceOf(PopoverRenderer.class);
+        assertThat(getShownPopoverText(roleModelsTable, "description", branch)).isEqualTo("data of one branch");
+        assertThat(getShownBadges(roleModelsTable, "source", branch))
+                .extracting(Badge::getText, Badge::getThemeName)
+                .containsExactly(tuple("Annotated class", null));
         assertThat(getTestRoleCodes(roleModelsDc.getItems()))
                 .containsExactly(TestArchiveRowLevelRole.CODE, TestPartnerRowLevelRole.CODE,
                         TestBranchRowLevelRole.CODE);

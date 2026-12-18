@@ -25,7 +25,6 @@ import io.jmix.core.LoadContext;
 import io.jmix.core.MetadataTools;
 import io.jmix.core.security.UserRepository;
 import io.jmix.core.usersubstitution.event.UserSubstitutionsChangedEvent;
-import io.jmix.flowui.kit.action.ActionPerformedEvent;
 import io.jmix.flowui.model.CollectionLoader;
 import io.jmix.flowui.view.*;
 import io.jmix.flowui.view.navigation.UrlParamSerializer;
@@ -56,8 +55,6 @@ public class UserSubstitutionView extends StandardView {
     protected MetadataTools metadataTools;
     @Autowired
     protected UserRepository userRepository;
-    @Autowired
-    protected ViewValidation viewValidation;
     @Autowired
     protected UrlParamSerializer urlParamSerializer;
     @Autowired(required = false)
@@ -95,16 +92,6 @@ public class UserSubstitutionView extends StandardView {
                 messageBundle.getMessage("userSubstitutionView.title"),
                 metadataTools.getInstanceName(userRepository.loadUserByUsername(username))
         );
-    }
-
-    @Subscribe("closeAction")
-    protected void onCloseAction(ActionPerformedEvent event) {
-        if (getViewData().getDataContext().hasChanges()) {
-            viewValidation.showUnsavedChangesDialog(this)
-                    .onDiscard(() -> close(StandardOutcome.DISCARD));
-        } else {
-            closeWithDefaultAction();
-        }
     }
 
     @Install(to = "substitutionDataGrid.create", subject = "initializer")

@@ -37,6 +37,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * The resource role editor no longer opens this view; permissions are edited on its tabs.
+ *
+ * @deprecated The resource role editor no longer opens this view; permissions are edited on its tabs.
+ */
+@Deprecated(since = "3.2", forRemoval = true)
 @ViewController("sec_MenuResourcePolicyModel.create")
 @ViewDescriptor("menu-resource-policy-model-create-view.xml")
 @DialogMode(width = "32em")

@@ -16,18 +16,27 @@
 
 package role_detail;
 
+import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.badge.Badge;
+import com.vaadin.flow.component.checkbox.Checkbox;
+import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.textfield.TextFieldBase;
 import com.vaadin.flow.data.provider.SortDirection;
+import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.RouteParameters;
 import io.jmix.core.UnconstrainedDataManager;
 import io.jmix.flowui.component.grid.DataGrid;
+import io.jmix.flowui.component.tabsheet.JmixTabSheet;
 import io.jmix.flowui.component.textarea.JmixTextArea;
 import io.jmix.flowui.component.textfield.TypedTextField;
 import io.jmix.flowui.component.valuepicker.JmixValuePicker;
+import io.jmix.flowui.kit.action.Action;
 import io.jmix.flowui.model.CollectionContainer;
 import io.jmix.flowui.testassist.FlowuiTestAssistConfiguration;
 import io.jmix.flowui.testassist.UiTest;
 import io.jmix.flowui.testassist.UiTestUtils;
+import io.jmix.flowui.util.OperationResult;
+import io.jmix.flowui.view.StandardDetailView;
 import io.jmix.flowui.view.ViewControllerUtils;
 import io.jmix.flowui.view.navigation.UrlParamSerializer;
 import io.jmix.flowui.view.navigation.ViewNavigationSupport;
@@ -37,6 +46,8 @@ import io.jmix.security.model.SecurityScope;
 import io.jmix.security.role.ResourceRoleRepository;
 import io.jmix.securitydata.entity.ResourceRoleEntity;
 import io.jmix.securityflowui.view.resourcerole.ResourceRoleModelDetailView;
+import io.jmix.securityflowui.view.resourcerole.ResourceRoleModelListView;
+import io.jmix.securityflowui.view.resourcerole.ResourceRoleModelLookupView;
 import io.jmix.securityflowui.view.rolelocalization.RoleLocalizedValuesView;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,15 +56,22 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import test_support.SecurityFlowuiTestConfiguration;
+import test_support.TestPermissionGrids;
 import test_support.role.TestAuditorRole;
 import test_support.role.TestBookkeeperRole;
 import test_support.role.TestManagerRole;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
+import static test_support.TestRoleFieldsTabs.getFieldIdsByTab;
+import static test_support.TestRoleFieldsTabs.getSelectedTabId;
+import static test_support.TestRoleFieldsTabs.selectTab;
 import static test_support.TestRoleGrids.getRoleModel;
+import static test_support.TestRoleGrids.getShownBadges;
 import static test_support.TestRoleGrids.getShownText;
 import static test_support.TestRoleGrids.getTestRoleCodes;
 import static test_support.TestRoleGrids.sort;
@@ -115,17 +133,150 @@ public class ResourceRoleModelDetailViewTest {
     }
 
     @Test
+    void fieldsTabSheet_generalHoldsRequiredFields_descriptionHoldsTexts() {
+        ResourceRoleModelDetailView view = openView(TRANSLATED_ROLE_CODE);
+
+        assertThat(getFieldIdsByTab(view)).containsExactly(
+                entry("General", List.of("nameField", "codeField", "scopesField")),
+                entry("Description", List.of("localizedNamesField", "localizedDescriptionsField", "descriptionField")));
+        assertThat(getSelectedTabId(view)).isEqualTo("generalTab");
+    }
+
+    @Test
+    void pageTitle_databaseRole_namesSource() {
+        ResourceRoleModelDetailView view = openView(TRANSLATED_ROLE_CODE);
+
+        assertThat(view.getPageTitle()).isEqualTo("Resource role (Database)");
+        assertThat(UI.getCurrent().getInternals().getTitle()).isEqualTo("Resource role (Database)");
+        assertThat(getNameField(view).getSuffixComponent()).isNull();
+    }
+
+    @Test
+    void pageTitle_newRole_namesDatabase() {
+        ResourceRoleModelDetailView view = openView(StandardDetailView.NEW_ENTITY_ID);
+
+        assertThat(view.getPageTitle()).isEqualTo("Resource role (Database)");
+    }
+
+    @Test
+    void pageTitle_roleNotFound_namesNoSource() {
+        ResourceRoleModelDetailView view = openView("missing-role");
+
+        assertThat(view.getPageTitle()).isEqualTo("Resource role");
+    }
+
+    @Test
+    void codeField_isEditableForNewRoleOnly() {
+        assertThat(getCodeField(openView(StandardDetailView.NEW_ENTITY_ID)).isReadOnly()).isFalse();
+        // The view is left first, since the next role would be opened in the same instance.
+        viewNavigationSupport.navigate(ResourceRoleModelListView.class);
+        assertThat(getCodeField(openView(TRANSLATED_ROLE_CODE)).isReadOnly()).isTrue();
+    }
+
+    @Test
+    void databaseRole_openedInReadOnlyMode_staysReadOnly() {
+        viewNavigationSupport.navigate(ResourceRoleModelDetailView.class,
+                new RouteParameters(ResourceRoleModelDetailView.ROUTE_PARAM_NAME,
+                        urlParamSerializer.serialize(TRANSLATED_ROLE_CODE)),
+                QueryParameters.of(StandardDetailView.MODE_PARAM, StandardDetailView.MODE_READONLY));
+        ResourceRoleModelDetailView view = UiTestUtils.getCurrentView();
+
+        assertThat(view.isReadOnly()).isTrue();
+        assertThat(UiTestUtils.<TypedTextField<String>>getComponent(view, "nameField").isReadOnly()).isTrue();
+        assertThat(TestPermissionGrids.<Checkbox>fragmentComponent(view, "viewPermissionsFragment",
+                "allViewsCheckbox").isEnabled()).isFalse();
+    }
+
+    @Test
+    void save_nameAndCodeLongerThanColumns_failsOnBothFields() {
+        ResourceRoleModelDetailView view = openView(StandardDetailView.NEW_ENTITY_ID);
+        TypedTextField<String> nameField = getNameField(view);
+        TypedTextField<String> codeField = getCodeField(view);
+        nameField.setValue("n".repeat(256));
+        codeField.setValue("c".repeat(256));
+
+        OperationResult result = view.save();
+
+        assertThat(result.getStatus()).isEqualTo(OperationResult.Status.FAIL);
+        assertThat(nameField.isInvalid()).isTrue();
+        assertThat(codeField.isInvalid()).isTrue();
+    }
+
+    @Test
+    void save_blankNameWhileDescriptionTabSelected_selectsGeneralTab() {
+        ResourceRoleModelDetailView view = openView(TRANSLATED_ROLE_CODE);
+        selectTab(view, "descriptionTab");
+        TypedTextField<String> nameField = UiTestUtils.getComponent(view, "nameField");
+        nameField.setValue("");
+
+        OperationResult result = view.save();
+
+        assertThat(result.getStatus()).isEqualTo(OperationResult.Status.FAIL);
+        assertThat(getSelectedTabId(view)).isEqualTo("generalTab");
+    }
+
+    @Test
     void childRolesTable_showsAndSortsByTranslatedName() {
         ResourceRoleModelDetailView view = openView(PARENT_ROLE_CODE);
         DataGrid<ResourceRoleModel> childRolesTable = getChildRolesTable(view);
         ResourceRoleModel bookkeeper = getRoleModel(getChildRolesDc(view).getItems(), TestBookkeeperRole.CODE);
 
         assertThat(getShownText(childRolesTable, "name", bookkeeper)).isEqualTo("Bookkeeper");
-
-        sort(childRolesTable, "name", SortDirection.ASCENDING);
-
         assertThat(getTestRoleCodes(getChildRolesDc(view).getItems()))
                 .containsExactly(TestAuditorRole.CODE, TestBookkeeperRole.CODE, TestManagerRole.CODE);
+
+        sort(childRolesTable, "name", SortDirection.DESCENDING);
+
+        assertThat(getTestRoleCodes(getChildRolesDc(view).getItems()))
+                .containsExactly(TestManagerRole.CODE, TestBookkeeperRole.CODE, TestAuditorRole.CODE);
+        assertThat(view.hasUnsavedChanges()).isFalse();
+    }
+
+    @Test
+    void childRolesTable_showsSourceAsBadge() {
+        ResourceRoleModelDetailView view = openView(PARENT_ROLE_CODE);
+        ResourceRoleModel bookkeeper = getRoleModel(getChildRolesDc(view).getItems(), TestBookkeeperRole.CODE);
+
+        assertThat(getShownBadges(getChildRolesTable(view), "source", bookkeeper))
+                .extracting(Badge::getText)
+                .containsExactly("Annotated class");
+    }
+
+    @Test
+    void childRolesTable_add_lookupExcludesRoleAndItsBaseRoles() {
+        ResourceRoleModelDetailView view = openView(PARENT_ROLE_CODE);
+        showChildRolesTab(view);
+
+        performAction(getChildRolesTable(view), "add");
+
+        ResourceRoleModelLookupView lookupView = UiTestUtils.getLastOpenedViewDialog();
+        CollectionContainer<ResourceRoleModel> roleModelsDc =
+                ViewControllerUtils.getViewData(lookupView).getContainer("roleModelsDc");
+        assertThat(roleModelsDc.getItems())
+                .extracting(ResourceRoleModel::getCode)
+                .contains(TRANSLATED_ROLE_CODE)
+                .doesNotContain(PARENT_ROLE_CODE, TestAuditorRole.CODE, TestBookkeeperRole.CODE,
+                        TestManagerRole.CODE);
+    }
+
+    @Test
+    void childRolesTable_remove_removesBaseRoleOnceConfirmed() {
+        ResourceRoleModelDetailView view = openView(PARENT_ROLE_CODE);
+        DataGrid<ResourceRoleModel> childRolesTable = getChildRolesTable(view);
+        showChildRolesTab(view);
+        childRolesTable.select(getRoleModel(getChildRolesDc(view).getItems(), TestBookkeeperRole.CODE));
+
+        performAction(childRolesTable, "remove");
+
+        assertThat(getChildRolesDc(view).getItems()).hasSize(3);
+
+        UiTestUtils.getLastOpenedDialog().getButtons().get(0).click();
+
+        assertThat(getTestRoleCodes(getChildRolesDc(view).getItems()))
+                .containsExactlyInAnyOrder(TestAuditorRole.CODE, TestManagerRole.CODE);
+        assertThat(view.getEditedEntity().getChildRoles())
+                .containsExactlyInAnyOrder(TestAuditorRole.CODE, TestManagerRole.CODE);
+        assertThat(view.hasUnsavedChanges()).isTrue();
     }
 
     @Test
@@ -159,6 +310,8 @@ public class ResourceRoleModelDetailViewTest {
 
         assertThat(getLocalizedNamesField(view).isVisible()).isFalse();
         assertThat(getLocalizedDescriptionsField(view).isVisible()).isFalse();
+        // The tab still shows the description.
+        assertThat(UiTestUtils.<Tab>getComponent(view, "descriptionTab").isEnabled()).isTrue();
     }
 
     @Test
@@ -177,6 +330,7 @@ public class ResourceRoleModelDetailViewTest {
     @Test
     void editLocalizedNames_save_setsFieldValueAndViewStoresIt() {
         ResourceRoleModelDetailView view = openView(TRANSLATED_ROLE_CODE);
+        selectTab(view, "descriptionTab");
         JmixValuePicker<String> localizedNamesField = getLocalizedNamesField(view);
         Map<String, String> editedEntries = Map.of("de", "Buchhaltungsrolle", "en", "Bookkeeping",
                 "fr", "Comptabilité");
@@ -199,11 +353,14 @@ public class ResourceRoleModelDetailViewTest {
 
         assertThat(RoleLocalizedValuesUtils.read(loadTranslatedRoleEntity().getLocalizedNames()))
                 .isEqualTo(editedEntries);
+        // General is selected only while the view is validated.
+        assertThat(getSelectedTabId(view)).isEqualTo("descriptionTab");
     }
 
     @Test
     void editLocalizedDescriptions_opensMultilineDialog() {
         ResourceRoleModelDetailView view = openView(TRANSLATED_ROLE_CODE);
+        selectTab(view, "descriptionTab");
 
         RoleLocalizedValuesView dialog = editLocalizedValues(getLocalizedDescriptionsField(view));
 
@@ -240,6 +397,10 @@ public class ResourceRoleModelDetailViewTest {
         return UiTestUtils.getComponent(view, "nameField");
     }
 
+    TypedTextField<String> getCodeField(ResourceRoleModelDetailView view) {
+        return UiTestUtils.getComponent(view, "codeField");
+    }
+
     JmixTextArea getDescriptionField(ResourceRoleModelDetailView view) {
         return UiTestUtils.getComponent(view, "descriptionField");
     }
@@ -257,6 +418,22 @@ public class ResourceRoleModelDetailViewTest {
                 .query("e.code = :code")
                 .parameter("code", TRANSLATED_ROLE_CODE)
                 .one();
+    }
+
+    /**
+     * Selects the Base roles tab and attaches its content, as the response to the browser does: its actions open their
+     * dialogs from an attached table.
+     */
+    void showChildRolesTab(ResourceRoleModelDetailView view) {
+        JmixTabSheet tabSheet = UiTestUtils.getComponent(view, "tabSheet");
+        tabSheet.setSelectedTab(UiTestUtils.getComponent(view, "childRolesTab"));
+        UI.getCurrent().getInternals().getStateTree().runExecutionsBeforeClientResponse();
+    }
+
+    void performAction(DataGrid<?> dataGrid, String actionId) {
+        Action action = dataGrid.getAction(actionId);
+        assertThat(action).isNotNull();
+        action.perform(new Action.Context(dataGrid));
     }
 
     DataGrid<ResourceRoleModel> getChildRolesTable(ResourceRoleModelDetailView view) {

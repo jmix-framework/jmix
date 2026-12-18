@@ -34,6 +34,8 @@ import test_support.role.TestBranchRowLevelRole;
 import test_support.role.TestPartnerRowLevelRole;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static test_support.TestRoleFilters.enterName;
+import static test_support.TestRoleFilters.getRoleFilter;
 import static test_support.TestRoleGrids.getRoleModel;
 import static test_support.TestRoleGrids.getShownText;
 import static test_support.TestRoleGrids.getTestRoleCodes;
@@ -62,5 +64,19 @@ public class RowLevelRoleModelLookupViewTest {
         assertThat(getTestRoleCodes(roleModelsDc.getItems()))
                 .containsExactly(TestArchiveRowLevelRole.CODE, TestPartnerRowLevelRole.CODE,
                         TestBranchRowLevelRole.CODE);
+    }
+
+    @Test
+    void roleFilter_hidesSourceAndFiltersByName() {
+        viewNavigationSupport.navigate(RowLevelRoleModelLookupView.class);
+        RowLevelRoleModelLookupView view = UiTestUtils.getCurrentView();
+        CollectionContainer<RowLevelRoleModel> roleModelsDc =
+                ViewControllerUtils.getViewData(view).getContainer("roleModelsDc");
+
+        assertThat(getRoleFilter(view).isSourceFilterVisible()).isFalse();
+
+        enterName(view, "Branch");
+
+        assertThat(getTestRoleCodes(roleModelsDc.getItems())).containsExactly(TestBranchRowLevelRole.CODE);
     }
 }

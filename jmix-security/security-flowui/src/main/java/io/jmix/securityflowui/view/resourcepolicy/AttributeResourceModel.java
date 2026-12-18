@@ -24,8 +24,11 @@ import jakarta.persistence.Id;
 import java.util.UUID;
 
 /**
- * Class is used to display the attributes list in the {@link EntityAttributeResourcePolicyModelCreateView} screen.
+ * An entity attribute row in the {@link EntityAttributeResourcePolicyModelCreateView} view.
+ *
+ * @deprecated Used only by {@link EntityAttributeResourcePolicyModelCreateView}, which is deprecated for removal.
  */
+@Deprecated(since = "3.2", forRemoval = true)
 @JmixEntity(name = "sec_AttributeResourceModel")
 public class AttributeResourceModel {
 

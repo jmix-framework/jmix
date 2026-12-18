@@ -16,6 +16,7 @@
 
 package role_lookup;
 
+import com.vaadin.flow.component.badge.Badge;
 import io.jmix.flowui.component.grid.DataGrid;
 import io.jmix.flowui.model.CollectionContainer;
 import io.jmix.flowui.testassist.FlowuiTestAssistConfiguration;
@@ -35,7 +36,11 @@ import test_support.role.TestFullAccessRole;
 import test_support.role.TestManagerRole;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
+import static test_support.TestRoleFilters.enterName;
+import static test_support.TestRoleFilters.getRoleFilter;
 import static test_support.TestRoleGrids.getRoleModel;
+import static test_support.TestRoleGrids.getShownBadges;
 import static test_support.TestRoleGrids.getShownText;
 import static test_support.TestRoleGrids.getTestRoleCodes;
 
@@ -60,8 +65,25 @@ public class ResourceRoleModelLookupViewTest {
 
         assertThat(getShownText(roleModelsTable, "name", bookkeeper))
                 .isEqualTo("Bookkeeper");
+        assertThat(getShownBadges(roleModelsTable, "scopes", bookkeeper))
+                .extracting(Badge::getText, Badge::getThemeName)
+                .containsExactlyInAnyOrder(tuple("UI", null), tuple("API", "success"));
         assertThat(getTestRoleCodes(roleModelsDc.getItems()))
                 .containsExactly(TestAuditorRole.CODE, TestBookkeeperRole.CODE,
                         TestManagerRole.CODE, TestFullAccessRole.CODE);
+    }
+
+    @Test
+    void roleFilter_hidesSourceAndFiltersByName() {
+        viewNavigationSupport.navigate(ResourceRoleModelLookupView.class);
+        ResourceRoleModelLookupView view = UiTestUtils.getCurrentView();
+        CollectionContainer<ResourceRoleModel> roleModelsDc =
+                ViewControllerUtils.getViewData(view).getContainer("roleModelsDc");
+
+        assertThat(getRoleFilter(view).isSourceFilterVisible()).isFalse();
+
+        enterName(view, "Bookkeep");
+
+        assertThat(getTestRoleCodes(roleModelsDc.getItems())).containsExactly(TestBookkeeperRole.CODE);
     }
 }

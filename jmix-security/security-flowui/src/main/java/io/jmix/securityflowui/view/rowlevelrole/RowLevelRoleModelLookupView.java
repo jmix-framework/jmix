@@ -19,7 +19,6 @@ package io.jmix.securityflowui.view.rowlevelrole;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouteAlias;
 import io.jmix.core.EntityStates;
-import io.jmix.flowui.UiComponents;
 import io.jmix.flowui.component.grid.DataGrid;
 import io.jmix.flowui.model.CollectionContainer;
 import io.jmix.flowui.view.*;
@@ -28,7 +27,6 @@ import io.jmix.security.model.RoleModelConverter;
 import io.jmix.security.model.RowLevelRole;
 import io.jmix.security.model.RowLevelRoleModel;
 import io.jmix.security.role.RowLevelRoleRepository;
-import io.jmix.securityflowui.component.rolefilter.RoleFilter;
 import io.jmix.securityflowui.component.rolefilter.RoleFilterChangeEvent;
 import io.jmix.securityflowui.impl.role.LocalizedRoleColumnsSupport;
 import io.jmix.securityflowui.util.RoleAssignmentCandidatePredicate;
@@ -56,8 +54,6 @@ public class RowLevelRoleModelLookupView extends StandardListView<RowLevelRoleMo
     private CollectionContainer<RowLevelRoleModel> roleModelsDc;
 
     @Autowired
-    private UiComponents uiComponents;
-    @Autowired
     private RoleModelConverter roleModelConverter;
     @Autowired
     private LocalizedRoleColumnsSupport localizedRoleColumnsSupport;
@@ -81,7 +77,6 @@ public class RowLevelRoleModelLookupView extends StandardListView<RowLevelRoleMo
 
     @Subscribe
     public void onInit(InitEvent event) {
-        initFilter();
         initLocalizedRoleColumns();
         compositeRoleAssignmentCandidatePredicate = combineRoleAssignmentPredicates(roleAssignmentCandidatePredicates);
         compositeRoleHierarchyCandidatePredicate = combineRoleHierarchyPredicates(roleHierarchyCandidatePredicates);
@@ -93,15 +88,9 @@ public class RowLevelRoleModelLookupView extends StandardListView<RowLevelRoleMo
         }
     }
 
-    private void initFilter() {
-        RoleFilter filter = uiComponents.create(RoleFilter.class);
-        filter.setSourceFilterVisible(false);
-        filter.addRoleFilterChangeListener(this::onRoleFilterChange);
-
-        getContent().addComponentAsFirst(filter);
-    }
-
-    private void onRoleFilterChange(RoleFilterChangeEvent event) {
+    // Not required, since the descriptor of an application that overrides the view may not have the filter.
+    @Subscribe(id = "roleFilter", required = false)
+    public void onRoleFilterChange(RoleFilterChangeEvent event) {
         loadRoles(event);
     }
 

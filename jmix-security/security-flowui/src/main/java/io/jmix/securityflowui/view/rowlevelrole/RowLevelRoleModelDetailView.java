@@ -16,21 +16,28 @@
 
 package io.jmix.securityflowui.view.rowlevelrole;
 
+import com.vaadin.flow.component.badge.Badge;
+import com.vaadin.flow.component.badge.BadgeVariant;
+import com.vaadin.flow.component.tabs.Tab;
+import com.vaadin.flow.data.renderer.Renderer;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouteAlias;
-import io.jmix.core.Messages;
+import io.jmix.core.MetadataTools;
 import io.jmix.core.SaveContext;
-import io.jmix.flowui.DialogWindows;
 import io.jmix.flowui.Notifications;
+import io.jmix.flowui.UiComponents;
+import io.jmix.flowui.action.list.EditAction;
 import io.jmix.flowui.action.list.ReadAction;
 import io.jmix.flowui.component.grid.DataGrid;
+import io.jmix.flowui.component.tabsheet.JmixTabSheet;
+import io.jmix.flowui.component.textarea.JmixTextArea;
 import io.jmix.flowui.component.textfield.TypedTextField;
 import io.jmix.flowui.component.validation.ValidationErrors;
 import io.jmix.flowui.component.valuepicker.JmixValuePicker;
 import io.jmix.flowui.exception.ValidationException;
 import io.jmix.flowui.kit.action.Action;
-import io.jmix.flowui.kit.action.ActionPerformedEvent;
 import io.jmix.flowui.model.CollectionContainer;
+import io.jmix.flowui.model.CollectionPropertyContainer;
 import io.jmix.flowui.model.DataContext;
 import io.jmix.flowui.model.InstanceContainer;
 import io.jmix.flowui.view.*;
@@ -40,6 +47,10 @@ import io.jmix.security.role.RoleLocalizationSupport;
 import io.jmix.security.role.RolePersistence;
 import io.jmix.security.role.RowLevelRoleRepository;
 import io.jmix.securityflowui.impl.role.LocalizedRoleColumnsSupport;
+import io.jmix.securityflowui.impl.role.RoleBadgesSupport;
+import io.jmix.securityflowui.impl.role.RoleEditorAccessSupport;
+import io.jmix.securityflowui.view.rowlevelpolicy.RowLevelPolicyModelDetailView;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -59,18 +70,32 @@ public class RowLevelRoleModelDetailView extends StandardDetailView<RowLevelRole
     public static final String ROUTE_PARAM_NAME = "code";
 
     @ViewComponent
+    private JmixTabSheet fieldsTabSheet;
+    @ViewComponent
+    private Tab generalTab;
+    @ViewComponent
+    private Tab descriptionTab;
+    @ViewComponent
     private TypedTextField<String> codeField;
     @ViewComponent
     private JmixValuePicker<String> localizedNamesField;
     @ViewComponent
     private JmixValuePicker<String> localizedDescriptionsField;
     @ViewComponent
+    private JmixTextArea descriptionField;
+    @ViewComponent
     private DataGrid<RowLevelRoleModel> childRolesTable;
     @ViewComponent
     private DataGrid<RowLevelPolicyModel> rowLevelPoliciesTable;
+    @ViewComponent
+    private Tab rowLevelPoliciesTab;
+    @ViewComponent
+    private Tab childRolesTab;
 
     @ViewComponent
     private InstanceContainer<RowLevelRoleModel> roleModelDc;
+    @ViewComponent
+    private CollectionPropertyContainer<RowLevelPolicyModel> rowLevelPoliciesDc;
     @ViewComponent
     private CollectionContainer<RowLevelRoleModel> childRolesDc;
 
@@ -81,26 +106,62 @@ public class RowLevelRoleModelDetailView extends StandardDetailView<RowLevelRole
     @Autowired
     private LocalizedRoleColumnsSupport localizedRoleColumnsSupport;
     @Autowired
+    private RoleBadgesSupport roleBadgesSupport;
+    @Autowired
+    private RoleEditorAccessSupport roleEditorAccessSupport;
+    @Autowired
+    private MetadataTools metadataTools;
+    @Autowired
     private RoleLocalizationSupport roleLocalizationSupport;
     @Autowired
     private RowLevelRoleRepository roleRepository;
     @Autowired
     private UrlParamSerializer urlParamSerializer;
     @Autowired
-    private DialogWindows dialogWindows;
-    @Autowired
     private Notifications notifications;
+    @Autowired
+    private UiComponents uiComponents;
     @ViewComponent
     private DataContext dataContext;
     @ViewComponent
     private MessageBundle messageBundle;
 
+    private Badge rowLevelPoliciesBadge;
+    private Badge childRolesBadge;
+
+    @Subscribe
+    public void onInit(InitEvent event) {
+        rowLevelPoliciesBadge = addCounterBadge(rowLevelPoliciesTab);
+        childRolesBadge = addCounterBadge(childRolesTab);
+    }
+
+    // The label stays the text of the tab, and the badge with the counter follows it. The label is never set again, as
+    // that may replace the children of the tab.
+    private Badge addCounterBadge(Tab tab) {
+        Badge badge = uiComponents.create(Badge.class);
+        badge.addThemeVariants(BadgeVariant.SMALL);
+        badge.setNumber(0);
+        tab.add(badge);
+        return badge;
+    }
+
     @Subscribe
     public void onInitNewEntity(InitEntityEvent<RowLevelRoleModel> event) {
-        codeField.setReadOnly(false);
-
         RowLevelRoleModel entity = event.getEntity();
         entity.setSource(RoleSourceType.DATABASE);
+    }
+
+    @Override
+    public String getPageTitle() {
+        String title = super.getPageTitle();
+        // may be 'null' while the view is being opened or if a role not found by a code
+        RowLevelRoleModel roleModel = getEditedEntityOrNull();
+        RoleSourceType source = roleModel == null ? null : roleModel.getSource();
+        if (source == null) {
+            return title;
+        }
+        return messageBundle.formatMessage("rowLevelRoleModelDetailView.titleWithSource",
+                title, metadataTools.format(source));
     }
 
     @Override
@@ -133,6 +194,10 @@ public class RowLevelRoleModelDetailView extends StandardDetailView<RowLevelRole
         childRolesDc.setItems(loadChildRoleModels(rowLevelRoleModel));
         childRolesDc.unmute();
 
+        // Only a new role can get a code. The field is never made editable here, since attribute security may have made
+        // it read-only when it bound it.
+        codeField.setReadOnly(true);
+
         RowLevelRoleModel merged = dataContext.merge(rowLevelRoleModel);
         roleModelDc.setItem(merged);
     }
@@ -154,20 +219,31 @@ public class RowLevelRoleModelDetailView extends StandardDetailView<RowLevelRole
         for (String code : editedRoleModel.getChildRoles()) {
             RowLevelRole child = roleRepository.findRoleByCode(code);
             if (child != null) {
-                childRoleModels.add(roleModelConverter.createRowLevelRoleModel(child));
+                childRoleModels.add(roleModelConverter.createRowLevelRoleModel(child, false));
             } else {
                 log.warn("Role {} was not found while collecting child roles for aggregated role {}",
                         editedRoleModel.getCode(), code);
             }
         }
-        return childRoleModels;
+        return localizedRoleColumnsSupport.sortByName(childRoleModels);
     }
 
     @Subscribe
     public void onBeforeShow(BeforeShowEvent event) {
         // may be 'null' if a role not found by a code
         setupRoleReadOnlyMode(getEditedEntityOrNull() != null && isDatabaseSource());
+        initRowLevelPoliciesActions();
+        initDescriptionTab();
         initChildRolesTable();
+        // The base roles are set while their container is muted, so it reports no change to count them.
+        childRolesBadge.setNumber(childRolesDc.getItems().size());
+    }
+
+    private void initDescriptionTab() {
+        // Attribute security may have hidden every field of the tab.
+        descriptionTab.setEnabled(localizedNamesField.isVisible()
+                || localizedDescriptionsField.isVisible()
+                || descriptionField.isVisible());
     }
 
     private void initChildRolesTable() {
@@ -175,23 +251,31 @@ public class RowLevelRoleModelDetailView extends StandardDetailView<RowLevelRole
     }
 
     private void setupRoleReadOnlyMode(boolean isDatabaseSource) {
-        setReadOnly(!isDatabaseSource);
+        // A database role is not made editable here, since the view may have been opened in the read-only mode.
+        if (!isDatabaseSource || !roleEditorAccessSupport.isUpdatePermitted(getEditedEntity())) {
+            setReadOnly(true);
+        }
 
-        // Only a database role keeps localized values: a design-time role is translated in message bundles. The fields
-        // are never made visible here, since attribute security may have hidden them when it bound them.
         if (!isDatabaseSource) {
+            // Only a database role keeps localized values: a design-time role is translated in message bundles. The
+            // fields are never made visible here, since attribute security may have hidden them when it bound them.
             localizedNamesField.setVisible(false);
             localizedDescriptionsField.setVisible(false);
         }
+    }
 
-        Collection<Action> resourcePoliciesActions = rowLevelPoliciesTable.getActions();
-        for (Action action : resourcePoliciesActions) {
-            action.setVisible(ReadAction.ID.equals(action.getId()) != isDatabaseSource);
-        }
-
-        Collection<Action> childRolesActions = childRolesTable.getActions();
-        for (Action action : childRolesActions) {
-            action.setEnabled(isDatabaseSource);
+    private void initRowLevelPoliciesActions() {
+        // The policy view does not check whether the user may update the policy, so a user who may not gets Read in
+        // place of Edit. The other actions stay shown and are disabled when they are not available.
+        boolean policiesUpdatable = !isReadOnly() && roleEditorAccessSupport.isRowLevelPolicyUpdatePermitted();
+        for (Action action : rowLevelPoliciesTable.getActions()) {
+            if (action instanceof ReadAction) {
+                action.setVisible(!policiesUpdatable);
+            } else if (action instanceof EditAction) {
+                action.setVisible(policiesUpdatable);
+                // A double click runs Edit even when it is hidden.
+                action.setEnabled(policiesUpdatable);
+            }
         }
     }
 
@@ -199,21 +283,23 @@ public class RowLevelRoleModelDetailView extends StandardDetailView<RowLevelRole
     protected ValidationErrors validateView() {
         if (isReadOnly()) {
             return ValidationErrors.none();
-        } else {
-            return super.validateView();
         }
+        // A tab sheet disables the content of the tabs that are not selected, and a disabled field is not validated.
+        // General, which holds every field that can fail, is selected while the view is validated and stays selected
+        // when it fails, so that the first invalid field takes the focus.
+        Tab selectedTab = fieldsTabSheet.getSelectedTab();
+        fieldsTabSheet.setSelectedTab(generalTab);
+        ValidationErrors errors = super.validateView();
+        if (errors.isEmpty()) {
+            fieldsTabSheet.setSelectedTab(selectedTab);
+        }
+        return errors;
     }
 
-    @Subscribe("childRolesTable.add")
-    public void onChildRolesTableAdd(ActionPerformedEvent event) {
+    @Install(to = "childRolesTable.add", subject = "viewConfigurer")
+    public void childRolesTableAddViewConfigurer(RowLevelRoleModelLookupView view) {
         RowLevelRoleModel rowLevelRoleModel = getEditedEntity();
-
-        DialogWindow<RowLevelRoleModelLookupView> lookupDialog = dialogWindows.lookup(childRolesTable)
-                .withViewClass(RowLevelRoleModelLookupView.class)
-                .withViewConfigurer(configurer -> {
-                    configurer.setCurrentRoleModel(rowLevelRoleModel);
-                })
-                .build();
+        view.setCurrentRoleModel(rowLevelRoleModel);
 
         List<String> excludedRolesCodes = childRolesDc.getItems().stream()
                 .map(BaseRoleModel::getCode)
@@ -223,15 +309,67 @@ public class RowLevelRoleModelDetailView extends StandardDetailView<RowLevelRole
             excludedRolesCodes.add(rowLevelRoleModel.getCode());
         }
 
-        lookupDialog.getView().setExcludedRoles(excludedRolesCodes);
+        view.setExcludedRoles(excludedRolesCodes);
+    }
 
-        lookupDialog.open();
+    @Supply(to = "childRolesTable.source", subject = "renderer")
+    public Renderer<RowLevelRoleModel> childRolesTableSourceRenderer() {
+        return roleBadgesSupport.createSourceRenderer();
+    }
+
+    @Supply(to = "rowLevelPoliciesTable.action", subject = "renderer")
+    public Renderer<RowLevelPolicyModel> rowLevelPoliciesTableActionRenderer() {
+        return roleBadgesSupport.createActionRenderer();
+    }
+
+    @Supply(to = "rowLevelPoliciesTable.script", subject = "renderer")
+    public Renderer<RowLevelPolicyModel> rowLevelPoliciesTableScriptRenderer() {
+        // The role is not loaded yet, so whether it is defined in code is found out when a cell is rendered.
+        return new RowLevelPolicyScriptRenderer(
+                messageBundle.getMessage("rowLevelPoliciesTable.scriptColumn.text"), this::getNoScriptText);
+    }
+
+    @Nullable
+    private String getNoScriptText() {
+        // may be 'null' if a role not found by a code
+        return getEditedEntityOrNull() == null || isDatabaseSource()
+                ? null
+                : messageBundle.getMessage("rowLevelPoliciesTable.scriptColumn.noScriptText");
     }
 
     @Install(to = "rowLevelPoliciesTable.create", subject = "initializer")
     private void rowLevelPoliciesTableCreateInitializer(RowLevelPolicyModel rowLevelPolicyModel) {
         rowLevelPolicyModel.setType(RowLevelPolicyType.JPQL);
         rowLevelPolicyModel.setAction(RowLevelPolicyAction.READ);
+    }
+
+    @Install(to = "rowLevelPoliciesTable.create", subject = "viewConfigurer")
+    private void rowLevelPoliciesTableCreateViewConfigurer(RowLevelPolicyModelDetailView view) {
+        view.setMultipleActionsAllowed(true);
+        // The dialog subscribed to the view first: the saved policy is in the container when this listener runs.
+        ViewControllerUtils.addAfterCloseListener(view, event -> {
+            if (event.closedWith(StandardOutcome.SAVE)) {
+                addPoliciesForOtherActions(view);
+            }
+        });
+    }
+
+    // A policy holds one action, so each other action selected for a new policy gets a copy of it.
+    private void addPoliciesForOtherActions(RowLevelPolicyModelDetailView view) {
+        RowLevelPolicyModel savedPolicy = view.getEditedEntity();
+        for (RowLevelPolicyAction action : view.getSelectedActions()) {
+            if (action == savedPolicy.getAction()) {
+                continue;
+            }
+            RowLevelPolicyModel policy = dataContext.create(RowLevelPolicyModel.class);
+            policy.setType(savedPolicy.getType());
+            policy.setEntityName(savedPolicy.getEntityName());
+            policy.setWhereClause(savedPolicy.getWhereClause());
+            policy.setJoinClause(savedPolicy.getJoinClause());
+            policy.setScript(savedPolicy.getScript());
+            policy.setAction(action);
+            rowLevelPoliciesDc.getMutableItems().add(policy);
+        }
     }
 
     @Install(to = "codeField", subject = "validator")
@@ -253,8 +391,7 @@ public class RowLevelRoleModelDetailView extends StandardDetailView<RowLevelRole
 
     @Install(target = Target.DATA_CONTEXT)
     private Set<Object> saveDelegate(final SaveContext saveContext) {
-        // may be 'null' if a role not found by a code
-        if (getEditedEntityOrNull() != null && isDatabaseSource()) {
+        if (!isReadOnly()) {
             getRolePersistence().save(getEditedEntity());
             return Set.of(getEditedEntity());
         } else {
@@ -262,14 +399,26 @@ public class RowLevelRoleModelDetailView extends StandardDetailView<RowLevelRole
         }
     }
 
+    @Subscribe(id = "rowLevelPoliciesDc", target = Target.DATA_CONTAINER)
+    public void onRowLevelPoliciesDcCollectionChange(
+            final CollectionContainer.CollectionChangeEvent<RowLevelPolicyModel> event) {
+        rowLevelPoliciesBadge.setNumber(rowLevelPoliciesDc.getItems().size());
+    }
+
     @Subscribe(id = "childRolesDc", target = Target.DATA_CONTAINER)
     public void onChildRolesDcCollectionChange(
-            final CollectionContainer.CollectionChangeEvent<ResourceRoleModel> event) {
+            final CollectionContainer.CollectionChangeEvent<RowLevelRoleModel> event) {
         Set<String> childRoles = childRolesDc.getItems().stream()
                 .map(BaseRoleModel::getCode)
                 .collect(Collectors.toSet());
 
+        // Sorting the table refreshes its container too, and must not change the role.
+        if (childRoles.equals(getEditedEntity().getChildRoles())) {
+            return;
+        }
+
         getEditedEntity().setChildRoles(childRoles);
+        childRolesBadge.setNumber(childRolesDc.getItems().size());
     }
 
     private boolean isDatabaseSource() {

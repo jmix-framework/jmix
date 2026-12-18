@@ -109,7 +109,7 @@ public class SubstituteUserView extends StandardView {
         dataProvider.setFilter(userDetails -> {
             String filterString = userFilter.getTypedValue();
             return Strings.isNullOrEmpty(filterString)
-                    || StringUtils.containsIgnoreCase(metadataTools.getInstanceName(userDetails), filterString);
+                    || StringUtils.containsIgnoreCase(generateUserName(userDetails), filterString);
         });
         return dataProvider;
     }
@@ -139,7 +139,7 @@ public class SubstituteUserView extends StandardView {
         dialogs.createOptionDialog()
                 .withHeader(messages.getMessage("dialogs.substitutionConfirmation.header"))
                 .withText(messages.formatMessage("", "dialogs.substitutionConfirmation.text",
-                        metadataTools.getInstanceName(newUser)))
+                        generateUserName(newUser)))
                 .withActions(
                         ((SubstituteUserAction) actions.create(SubstituteUserAction.ID))
                                 .withUsers(currentUserSubstitution.getEffectiveUser(), newUser)

@@ -73,12 +73,14 @@ public class RoleFilter extends Composite<Details> implements InitializingBean {
     protected void initNameFilter() {
         nameFilter = uiComponents.create(TextField.class);
         nameFilter.setLabel(messages.getMessage(BaseRoleModel.class, "BaseRoleModel.name"));
+        nameFilter.setClearButtonVisible(true);
         nameFilter.addValueChangeListener(this::onFilterFieldValueChange);
     }
 
     protected void initCodeFilter() {
         codeFilter = uiComponents.create(TextField.class);
         codeFilter.setLabel(messages.getMessage(BaseRoleModel.class, "BaseRoleModel.code"));
+        codeFilter.setClearButtonVisible(true);
         codeFilter.addValueChangeListener(this::onFilterFieldValueChange);
     }
 
@@ -86,6 +88,7 @@ public class RoleFilter extends Composite<Details> implements InitializingBean {
     protected void initSourceFilter() {
         sourceFilter = uiComponents.create(JmixSelect.class);
         sourceFilter.setLabel(messages.getMessage(BaseRoleModel.class, "BaseRoleModel.source"));
+        sourceFilter.setNoVerticalOverlap(true);
         sourceFilter.setEmptySelectionAllowed(true);
         sourceFilter.setItems(new EnumDataProvider<>(RoleSourceType.class));
         sourceFilter.addValueChangeListener(this::onFilterFieldValueChange);
@@ -118,7 +121,7 @@ public class RoleFilter extends Composite<Details> implements InitializingBean {
     }
 
     public boolean isCodeFilterVisible() {
-        return nameFilter.isVisible();
+        return codeFilter.isVisible();
     }
 
     public void setCodeFilterVisible(boolean visible) {

@@ -17,27 +17,29 @@
 package io.jmix.securityflowui.view.resourcerole;
 
 import com.google.common.collect.Sets;
-import com.vaadin.flow.component.Component;
-import com.vaadin.flow.function.ValueProvider;
+import com.vaadin.flow.component.badge.Badge;
+import com.vaadin.flow.component.badge.BadgeVariant;
+import com.vaadin.flow.component.tabs.Tab;
+import com.vaadin.flow.data.renderer.Renderer;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouteAlias;
-import io.jmix.core.MessageTools;
+import io.jmix.core.ExtendedEntities;
+import io.jmix.core.Metadata;
+import io.jmix.core.MetadataTools;
 import io.jmix.core.SaveContext;
-import io.jmix.flowui.DialogWindows;
+import io.jmix.flowui.Fragments;
 import io.jmix.flowui.Notifications;
-import io.jmix.flowui.action.list.ReadAction;
-import io.jmix.flowui.component.checkboxgroup.JmixCheckboxGroup;
+import io.jmix.flowui.UiComponents;
 import io.jmix.flowui.component.grid.DataGrid;
+import io.jmix.flowui.component.multiselectcombobox.JmixMultiSelectComboBox;
+import io.jmix.flowui.component.tabsheet.JmixTabSheet;
+import io.jmix.flowui.component.textarea.JmixTextArea;
 import io.jmix.flowui.component.textfield.TypedTextField;
 import io.jmix.flowui.component.validation.ValidationErrors;
 import io.jmix.flowui.component.valuepicker.JmixValuePicker;
 import io.jmix.flowui.exception.ValidationException;
-import io.jmix.flowui.kit.action.Action;
-import io.jmix.flowui.kit.action.ActionPerformedEvent;
-import io.jmix.flowui.kit.action.BaseAction;
-import io.jmix.flowui.kit.component.dropdownbutton.DropdownButton;
+import io.jmix.flowui.fragment.Fragment;
 import io.jmix.flowui.model.*;
-import io.jmix.flowui.observation.UiObservationSupport;
 import io.jmix.flowui.view.*;
 import io.jmix.flowui.view.navigation.UrlParamSerializer;
 import io.jmix.security.model.*;
@@ -45,7 +47,23 @@ import io.jmix.security.role.ResourceRoleRepository;
 import io.jmix.security.role.RoleLocalizationSupport;
 import io.jmix.security.role.RolePersistence;
 import io.jmix.securityflowui.impl.role.LocalizedRoleColumnsSupport;
-import io.jmix.securityflowui.view.resourcepolicy.*;
+import io.jmix.securityflowui.impl.role.RoleBadgesSupport;
+import io.jmix.securityflowui.impl.role.RoleEditorAccessSupport;
+import io.jmix.securityflowui.model.DefaultResourcePolicyGroupResolver;
+import io.jmix.securityflowui.view.resourcerole.permission.EntityPermissionsFragment;
+import io.jmix.securityflowui.view.resourcerole.permission.OtherPoliciesFragment;
+import io.jmix.securityflowui.view.resourcerole.permission.PermissionContext;
+import io.jmix.securityflowui.view.resourcerole.permission.PermissionFragment;
+import io.jmix.securityflowui.view.resourcerole.permission.PermissionStates;
+import io.jmix.securityflowui.view.resourcerole.permission.PermissionTargetsSupport;
+import io.jmix.securityflowui.view.resourcerole.permission.PolicyAccess;
+import io.jmix.securityflowui.view.resourcerole.permission.PolicyTypePermissionFragment;
+import io.jmix.securityflowui.view.resourcerole.permission.PolicyTypeTab;
+import io.jmix.securityflowui.view.resourcerole.permission.RoleInheritanceSupport;
+import io.jmix.securityflowui.view.resourcerole.permission.RolePoliciesEditor;
+import io.jmix.securityflowui.view.resourcerole.permission.SpecificPermissionsFragment;
+import io.jmix.securityflowui.view.resourcerole.permission.ViewPermissionsFragment;
+import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -66,19 +84,45 @@ public class ResourceRoleModelDetailView extends StandardDetailView<ResourceRole
     public static final String ROUTE_PARAM_NAME = "code";
 
     @ViewComponent
+    private JmixTabSheet fieldsTabSheet;
+    @ViewComponent
+    private Tab generalTab;
+    @ViewComponent
+    private Tab descriptionTab;
+    @ViewComponent
     private TypedTextField<String> codeField;
     @ViewComponent
     private JmixValuePicker<String> localizedNamesField;
     @ViewComponent
     private JmixValuePicker<String> localizedDescriptionsField;
     @ViewComponent
-    private JmixCheckboxGroup<String> scopesField;
+    private JmixTextArea descriptionField;
     @ViewComponent
-    private DataGrid<ResourcePolicyModel> resourcePoliciesTable;
+    private JmixMultiSelectComboBox<String> scopesField;
     @ViewComponent
     private DataGrid<ResourceRoleModel> childRolesTable;
     @ViewComponent
-    private DropdownButton createDropdownButton;
+    private JmixTabSheet tabSheet;
+    @ViewComponent
+    private Tab entitiesTab;
+    @ViewComponent
+    private EntityPermissionsFragment entityPermissionsFragment;
+    @ViewComponent
+    private Tab viewsTab;
+    @ViewComponent
+    private ViewPermissionsFragment viewPermissionsFragment;
+    @ViewComponent
+    private Tab specificTab;
+    @ViewComponent
+    private SpecificPermissionsFragment specificPermissionsFragment;
+    @ViewComponent
+    private Tab childRolesTab;
+    @ViewComponent
+    private Tab otherTab;
+    @ViewComponent
+    private OtherPoliciesFragment otherPoliciesFragment;
+    @ViewComponent
+    private MessageBundle messageBundle;
 
     @ViewComponent
     private DataContext dataContext;
@@ -90,41 +134,73 @@ public class ResourceRoleModelDetailView extends StandardDetailView<ResourceRole
     private CollectionPropertyContainer<ResourcePolicyModel> resourcePoliciesDc;
 
     @Autowired
-    private MessageTools messageTools;
-    @Autowired
     private Notifications notifications;
+    @Autowired
+    private UiComponents uiComponents;
     @Autowired(required = false)
     private RolePersistence rolePersistence;
-    @Autowired
-    private DialogWindows dialogWindows;
     @Autowired
     private RoleModelConverter roleModelConverter;
     @Autowired
     private LocalizedRoleColumnsSupport localizedRoleColumnsSupport;
+    @Autowired
+    private RoleBadgesSupport roleBadgesSupport;
+    @Autowired
+    private RoleEditorAccessSupport roleEditorAccessSupport;
+    @Autowired
+    private MetadataTools metadataTools;
     @Autowired
     private RoleLocalizationSupport roleLocalizationSupport;
     @Autowired
     private ResourceRoleRepository roleRepository;
     @Autowired
     private UrlParamSerializer urlParamSerializer;
+    @Autowired
+    private Metadata metadata;
+    @Autowired
+    private ExtendedEntities extendedEntities;
+    @Autowired
+    private DefaultResourcePolicyGroupResolver resourcePolicyGroupResolver;
+    @Autowired
+    private RoleInheritanceSupport roleInheritanceSupport;
+    @Autowired
+    private PermissionTargetsSupport permissionTargetsSupport;
+    @Autowired
+    private Fragments fragments;
     @Autowired(required = false)
     private List<ResourcePolicyTypeProvider> resourcePolicyTypeProviders;
-    @ViewComponent
-    private MessageBundle messageBundle;
+
+    private final List<PermissionTab> permissionTabs = new ArrayList<>();
+    private final List<PolicyTypeTab> policyTypeTabs = new ArrayList<>();
+    @Nullable
+    private PermissionContext permissionContext;
+    private Badge childRolesBadge;
 
     @Subscribe
     public void onInit(InitEvent event) {
         initScopesField();
-        initResourcePoliciesTable();
+        initPermissionTabs();
+        childRolesBadge = addCounterBadge(childRolesTab);
     }
 
     @Subscribe
     public void onInitNewEntity(InitEntityEvent<ResourceRoleModel> event) {
-        codeField.setReadOnly(false);
-
         ResourceRoleModel entity = event.getEntity();
         entity.setSource(RoleSourceType.DATABASE);
         entity.setScopes(Sets.newHashSet(SecurityScope.UI));
+    }
+
+    @Override
+    public String getPageTitle() {
+        String title = super.getPageTitle();
+        // may be 'null' while the view is being opened or if a role not found by a code
+        ResourceRoleModel roleModel = getEditedEntityOrNull();
+        RoleSourceType source = roleModel == null ? null : roleModel.getSource();
+        if (source == null) {
+            return title;
+        }
+        return messageBundle.formatMessage("resourceRoleModelDetailView.titleWithSource",
+                title, metadataTools.format(source));
     }
 
     @Override
@@ -143,8 +219,7 @@ public class ResourceRoleModelDetailView extends StandardDetailView<ResourceRole
         ResourceRole roleByCode = roleRepository.findRoleByCode(code);
 
         if (roleByCode == null) {
-            notifications.create(messageBundle.getMessage("error.roleNotFound.message")
-                            .formatted(code))
+            notifications.create(messageBundle.formatMessage("error.roleNotFound.message", code))
                     .withType(Notifications.Type.ERROR)
                     .show();
             return;
@@ -156,6 +231,10 @@ public class ResourceRoleModelDetailView extends StandardDetailView<ResourceRole
         childRolesDc.mute();
         childRolesDc.setItems(loadChildRoleModels(resourceRoleModel));
         childRolesDc.unmute();
+
+        // Only a new role can get a code. The field is never made editable here, since attribute security may have made
+        // it read-only when it bound it.
+        codeField.setReadOnly(true);
 
         ResourceRoleModel merged = dataContext.merge(resourceRoleModel);
         roleModelDc.setItem(merged);
@@ -178,61 +257,132 @@ public class ResourceRoleModelDetailView extends StandardDetailView<ResourceRole
         for (String code : editedRoleModel.getChildRoles()) {
             ResourceRole child = roleRepository.findRoleByCode(code);
             if (child != null) {
-                childRoleModels.add(roleModelConverter.createResourceRoleModel(child));
+                childRoleModels.add(roleModelConverter.createResourceRoleModel(child, false));
             } else {
                 log.warn("Role {} was not found while collecting child roles for aggregated role {}",
                         editedRoleModel.getCode(), code);
             }
         }
-        return childRoleModels;
+        return localizedRoleColumnsSupport.sortByName(childRoleModels);
     }
 
     @Subscribe
     public void onBeforeShow(BeforeShowEvent event) {
         // may be 'null' if a role not found by a code
         setupRoleReadOnlyMode(getEditedEntityOrNull() != null && isDatabaseSource());
-        initAdditionalResourcePolicyTypes();
+        initDescriptionTab();
         initChildRolesTable();
+        // The base roles are set while their container is muted, so it reports no change to count them.
+        childRolesBadge.setNumber(childRolesDc.getItems().size());
+        initPermissionContext();
+    }
+
+    private void initDescriptionTab() {
+        // Attribute security may have hidden every field of the tab.
+        descriptionTab.setEnabled(localizedNamesField.isVisible()
+                || localizedDescriptionsField.isVisible()
+                || descriptionField.isVisible());
     }
 
     private void initChildRolesTable() {
         localizedRoleColumnsSupport.install(childRolesTable);
     }
 
-    private void initAdditionalResourcePolicyTypes() {
-        if (resourcePolicyTypeProviders != null) {
-            for (ResourcePolicyTypeProvider resourcePolicyTypeProvider : resourcePolicyTypeProviders) {
-                BaseAction<?> action = getCreatePolicyAction(resourcePolicyTypeProvider);
-                createDropdownButton.addItem(action.getId(), action);
+    private void initPermissionTabs() {
+        addPermissionTab(entitiesTab, entityPermissionsFragment);
+        addPermissionTab(viewsTab, viewPermissionsFragment);
+        addPermissionTab(specificTab, specificPermissionsFragment);
+        // The contributed tabs come before Other, so that their fragments have the policies when Other asks them
+        // which ones they cannot show.
+        initPolicyTypeTabs();
+        addPermissionTab(otherTab, otherPoliciesFragment);
+    }
+
+    private void initPolicyTypeTabs() {
+        if (resourcePolicyTypeProviders == null) {
+            return;
+        }
+        for (ResourcePolicyTypeProvider provider : resourcePolicyTypeProviders) {
+            Class<? extends Fragment<?>> fragmentClass = provider.getPermissionTabFragmentClass();
+            if (fragmentClass != null) {
+                addPolicyTypeTab(provider, fragmentClass);
             }
         }
     }
 
-    private BaseAction<?> getCreatePolicyAction(ResourcePolicyTypeProvider resourcePolicyTypeProvider) {
-        String actionId = "createPolicy_" + resourcePolicyTypeProvider.getCreatePolicyViewClass().getSimpleName();
-        BaseAction<?> action = new BaseAction(actionId) {
-            @Override
-            public void actionPerform(Component component) {
+    private void addPolicyTypeTab(ResourcePolicyTypeProvider provider, Class<? extends Fragment<?>> fragmentClass) {
+        String fragmentId = StringUtils.uncapitalize(fragmentClass.getSimpleName());
+        Fragment<?> fragment = fragments.create(this, fragmentClass, fragmentId);
+        if (!(fragment instanceof PolicyTypePermissionFragment permissionFragment)) {
+            throw new IllegalStateException("%s of %s does not implement %s".formatted(fragmentClass.getName(),
+                    provider.getClass().getName(), PolicyTypePermissionFragment.class.getSimpleName()));
+        }
 
-                getApplicationContext().getBean(UiObservationSupport.class)
-                        .createActionExecutionObservation(this, component)
-                        .observe(() ->
-                                dialogWindows.view(ResourceRoleModelDetailView.this, resourcePolicyTypeProvider.getCreatePolicyViewClass())
-                                        .withAfterCloseListener(ResourceRoleModelDetailView.this::addPoliciesFromMultiplePoliciesView)
-                                        .open());
-            }
+        Tab tab = uiComponents.create(Tab.class);
+        tab.setId(fragmentId + "Tab");
+        tab.setLabel(provider.getPermissionTabLabel());
+        tabSheet.add(tab, fragment, tabSheet.getIndexOf(otherTab));
 
-            @Nullable
-            @Override
-            public String getText() {
-                return resourcePolicyTypeProvider.getLocalizedPolicyName();
-            }
-        };
-        return action;
+        addPermissionTab(tab, permissionFragment);
+        policyTypeTabs.add(new PolicyTypeTab(provider, permissionFragment));
+    }
+
+    private void addPermissionTab(Tab tab, PermissionFragment fragment) {
+        permissionTabs.add(new PermissionTab(tab, addCounterBadge(tab), fragment));
+    }
+
+    // The label stays the text of the tab, and the badge with the counter follows it. The label is never set again, as
+    // that may replace the children of the tab.
+    private Badge addCounterBadge(Tab tab) {
+        Badge badge = uiComponents.create(Badge.class);
+        badge.addThemeVariants(BadgeVariant.SMALL);
+        badge.setNumber(0);
+        tab.add(badge);
+        return badge;
+    }
+
+    private void initPermissionContext() {
+        ResourceRoleModel roleModel = getEditedEntityOrNull();
+        // may be 'null' if a role not found by a code
+        if (roleModel == null) {
+            return;
+        }
+
+        RolePoliciesEditor editor = new RolePoliciesEditor(resourcePoliciesDc, dataContext, metadata,
+                resourcePolicyGroupResolver, extendedEntities);
+        Set<String> baseRoleCodes = roleModel.getChildRoles() != null ? roleModel.getChildRoles() : Set.of();
+        PermissionStates states = new PermissionStates(editor,
+                roleInheritanceSupport.collect(roleModel.getCode(), baseRoleCodes), permissionTargetsSupport);
+        PolicyAccess policyAccess = isReadOnly()
+                ? PolicyAccess.NONE
+                : roleEditorAccessSupport.getResourcePolicyAccess();
+        permissionContext = new PermissionContext(editor, states, permissionTargetsSupport, policyAccess,
+                this::refreshPermissionTabs, List.copyOf(policyTypeTabs));
+
+        for (PermissionTab permissionTab : permissionTabs) {
+            permissionTab.fragment().setPermissionContext(permissionContext);
+        }
+        updatePermissionTabCounters();
+    }
+
+    private void refreshPermissionTabs() {
+        for (PermissionTab permissionTab : permissionTabs) {
+            permissionTab.fragment().refresh();
+        }
+        updatePermissionTabCounters();
+    }
+
+    private void updatePermissionTabCounters() {
+        for (PermissionTab permissionTab : permissionTabs) {
+            permissionTab.badge().setNumber(permissionTab.fragment().getOwnTargetCount());
+        }
     }
 
     private void setupRoleReadOnlyMode(boolean isDatabaseSource) {
-        setReadOnly(!isDatabaseSource);
+        // A database role is not made editable here, since the view may have been opened in the read-only mode.
+        if (!isDatabaseSource || !roleEditorAccessSupport.isUpdatePermitted(getEditedEntity())) {
+            setReadOnly(true);
+        }
 
         // Only a database role keeps localized values: a design-time role is translated in message bundles. The fields
         // are never made visible here, since attribute security may have hidden them when it bound them.
@@ -240,39 +390,29 @@ public class ResourceRoleModelDetailView extends StandardDetailView<ResourceRole
             localizedNamesField.setVisible(false);
             localizedDescriptionsField.setVisible(false);
         }
-
-        createDropdownButton.setVisible(isDatabaseSource);
-
-        Collection<Action> resourcePoliciesActions = resourcePoliciesTable.getActions();
-        for (Action action : resourcePoliciesActions) {
-            action.setVisible(ReadAction.ID.equals(action.getId()) != isDatabaseSource);
-        }
-
-        Collection<Action> childRolesActions = childRolesTable.getActions();
-        for (Action action : childRolesActions) {
-            action.setEnabled(isDatabaseSource);
-        }
     }
 
     @Override
     protected ValidationErrors validateView() {
         if (isReadOnly()) {
             return ValidationErrors.none();
-        } else {
-            return super.validateView();
         }
+        // A tab sheet disables the content of the tabs that are not selected, and a disabled field is not validated.
+        // General, which holds every field that can fail, is selected while the view is validated and stays selected
+        // when it fails, so that the first invalid field takes the focus.
+        Tab selectedTab = fieldsTabSheet.getSelectedTab();
+        fieldsTabSheet.setSelectedTab(generalTab);
+        ValidationErrors errors = super.validateView();
+        if (errors.isEmpty()) {
+            fieldsTabSheet.setSelectedTab(selectedTab);
+        }
+        return errors;
     }
 
-    @Subscribe("childRolesTable.add")
-    public void onChildRolesTableAdd(ActionPerformedEvent event) {
+    @Install(to = "childRolesTable.add", subject = "viewConfigurer")
+    public void childRolesTableAddViewConfigurer(ResourceRoleModelLookupView view) {
         ResourceRoleModel resourceRoleModel = getEditedEntity();
-
-        DialogWindow<ResourceRoleModelLookupView> lookupDialog = dialogWindows.lookup(childRolesTable)
-                .withViewClass(ResourceRoleModelLookupView.class)
-                .withViewConfigurer(configurer -> {
-                    configurer.setCurrentRoleModel(resourceRoleModel);
-                })
-                .build();
+        view.setCurrentRoleModel(resourceRoleModel);
 
         List<String> excludedRolesCodes = childRolesDc.getItems().stream()
                 .map(BaseRoleModel::getCode)
@@ -282,32 +422,12 @@ public class ResourceRoleModelDetailView extends StandardDetailView<ResourceRole
             excludedRolesCodes.add(resourceRoleModel.getCode());
         }
 
-        lookupDialog.getView().setExcludedRoles(excludedRolesCodes);
-
-        lookupDialog.open();
+        view.setExcludedRoles(excludedRolesCodes);
     }
 
-    private void initResourcePoliciesTable() {
-        resourcePoliciesTable.addColumn((ValueProvider<ResourcePolicyModel, String>) resourcePolicyModel ->
-                        messageBundle.getMessage("roleAction." + resourcePolicyModel.getAction()))
-                .setKey("action")
-                .setHeader(messageTools.getPropertyCaption(resourcePoliciesDc.getEntityMetaClass(), "action"))
-                .setSortable(true);
-        if (isEffectColumnVisible()) {
-            resourcePoliciesTable.addColumn((ValueProvider<ResourcePolicyModel, String>) resourcePolicyModel ->
-                            messageBundle.getMessage("roleEffect." + resourcePolicyModel.getEffect()))
-                    .setKey("effect")
-                    .setHeader(messageTools.getPropertyCaption(resourcePoliciesDc.getEntityMetaClass(), "effect"))
-                    .setSortable(true);
-        }
-    }
-
-    private boolean isEffectColumnVisible() {
-        if (resourcePolicyTypeProviders != null) {
-            return resourcePolicyTypeProviders.stream()
-                    .anyMatch(ResourcePolicyTypeProvider::isEffectColumnVisible);
-        }
-        return false;
+    @Supply(to = "childRolesTable.source", subject = "renderer")
+    public Renderer<ResourceRoleModel> childRolesTableSourceRenderer() {
+        return roleBadgesSupport.createSourceRenderer();
     }
 
     private void initScopesField() {
@@ -331,140 +451,14 @@ public class ResourceRoleModelDetailView extends StandardDetailView<ResourceRole
         }
     }
 
-    @Subscribe("resourcePoliciesTable.createMenuPolicy")
-    private void onResourcePoliciesTableCreateMenuPolicy(ActionPerformedEvent event) {
-        dialogWindows.view(this, MenuResourcePolicyModelCreateView.class)
-                .withAfterCloseListener(this::addPoliciesFromMultiplePoliciesView)
-                .open();
-    }
-
-    @Subscribe("resourcePoliciesTable.createViewPolicy")
-    private void onResourcePoliciesTableCreateViewPolicy(ActionPerformedEvent event) {
-        dialogWindows.view(this, ViewResourcePolicyModelCreateView.class)
-                .withAfterCloseListener(this::addPoliciesFromMultiplePoliciesView)
-                .open();
-    }
-
-    @Subscribe("resourcePoliciesTable.createEntityPolicy")
-    private void onResourcePoliciesTableCreateEntityPolicy(ActionPerformedEvent event) {
-        dialogWindows.view(this, EntityResourcePolicyModelCreateView.class)
-                .withAfterCloseListener(this::addPoliciesFromMultiplePoliciesView)
-                .open();
-    }
-
-    @Subscribe("resourcePoliciesTable.createEntityAttributePolicy")
-    private void onResourcePoliciesTableCreateEntityAttributePolicy(ActionPerformedEvent event) {
-        dialogWindows.view(this, EntityAttributeResourcePolicyModelCreateView.class)
-                .withAfterCloseListener(this::addPoliciesFromMultiplePoliciesView)
-                .open();
-    }
-
-    private void addPoliciesFromMultiplePoliciesView(
-            DialogWindow.AfterCloseEvent<? extends MultipleResourcePolicyModelCreateView> closeEvent) {
-        if (closeEvent.closedWith(StandardOutcome.SAVE)) {
-            MultipleResourcePolicyModelCreateView view = closeEvent.getSource().getView();
-            for (ResourcePolicyModel resourcePolicyModel : view.getResourcePolicies()) {
-                boolean policyExists = resourcePoliciesDc.getItems().stream()
-                        .anyMatch(rpm ->
-                                resourcePolicyModel.getType().equals(rpm.getType())
-                                        && resourcePolicyModel.getAction().equals(rpm.getAction())
-                                        && resourcePolicyModel.getResource().equals(rpm.getResource())
-                        );
-
-                if (!policyExists) {
-                    ResourcePolicyModel mergedResourcePolicyModel = dataContext.merge(resourcePolicyModel);
-                    resourcePoliciesDc.getMutableItems().add(mergedResourcePolicyModel);
-                }
-            }
-        }
-    }
-
-    @Subscribe("resourcePoliciesTable.createSpecificPolicy")
-    private void onResourcePoliciesTableCreateSpecificPolicy(ActionPerformedEvent event) {
-        DialogWindow<SpecificResourcePolicyModelDetailView> dialog = dialogWindows.detail(resourcePoliciesTable)
-                .withViewClass(SpecificResourcePolicyModelDetailView.class)
-                .newEntity()
-                .withInitializer(resourcePolicyModel -> {
-                    resourcePolicyModel.setType(ResourcePolicyType.SPECIFIC);
-                    resourcePolicyModel.setAction(ResourcePolicy.DEFAULT_ACTION);
-                    resourcePolicyModel.setEffect(ResourcePolicyEffect.ALLOW);
-                })
-                .open();
-
-        dialog.getView().setShowSaveNotification(false);
-        dialog.open();
-    }
-
-    @Subscribe("resourcePoliciesTable.edit")
-    private void onResourcePoliciesTableEdit(ActionPerformedEvent event) {
-        ResourcePolicyModel editedResourcePolicyModel = resourcePoliciesTable.getSingleSelectedItem();
-        if (editedResourcePolicyModel == null) {
-            return;
-        }
-
-        DialogWindow<?> dialog = buildResourcePolicyDetailView(editedResourcePolicyModel);
-        dialog.open();
-    }
-
-    @Subscribe("resourcePoliciesTable.read")
-    private void onResourcePoliciesTableRead(ActionPerformedEvent event) {
-        ResourcePolicyModel editedResourcePolicyModel = resourcePoliciesTable.getSingleSelectedItem();
-        if (editedResourcePolicyModel == null) {
-            return;
-        }
-
-        DialogWindow<?> dialog = buildResourcePolicyDetailView(editedResourcePolicyModel);
-
-        View<?> view = dialog.getView();
-        if (view instanceof ReadOnlyAwareView) {
-            ((ReadOnlyAwareView) view).setReadOnly(true);
-        } else {
-            throw new IllegalStateException(String.format("%s '%s' does not implement %s: %s",
-                    View.class.getSimpleName(), view.getId(),
-                    ReadOnlyAwareView.class.getSimpleName(), view.getClass()));
-        }
-
-        dialog.open();
-    }
-
-    private DialogWindow<?> buildResourcePolicyDetailView(ResourcePolicyModel editedResourcePolicyModel) {
-        return dialogWindows.detail(resourcePoliciesTable)
-                .withViewClass(getResourcePolicyDetailViewClass(editedResourcePolicyModel))
-                .withParentDataContext(getViewData().getDataContext())
-                .build();
-    }
-
-    private Class<? extends StandardDetailView<ResourcePolicyModel>> getResourcePolicyDetailViewClass(
-            ResourcePolicyModel resourcePolicyModel) {
-        switch (resourcePolicyModel.getType()) {
-            case ResourcePolicyType.MENU:
-                return MenuResourcePolicyModelDetailView.class;
-            case ResourcePolicyType.SCREEN:
-                return ViewResourcePolicyModelDetailView.class;
-            case ResourcePolicyType.ENTITY:
-                return EntityResourcePolicyModelDetailView.class;
-            case ResourcePolicyType.ENTITY_ATTRIBUTE:
-                return EntityAttributeResourcePolicyModelDetailView.class;
-            case ResourcePolicyType.SPECIFIC:
-                return SpecificResourcePolicyModelDetailView.class;
-        }
-
-        if (resourcePolicyTypeProviders != null) {
-            for (ResourcePolicyTypeProvider resourcePolicyTypeProvider : resourcePolicyTypeProviders) {
-                if (resourcePolicyTypeProvider.supports(resourcePolicyModel.getType())) {
-                    return resourcePolicyTypeProvider.getEditPolicyViewClass();
-                }
-            }
-        }
-
-        return ResourcePolicyModelDetailView.class;
-
-    }
-
     @Subscribe(id = "resourcePoliciesDc", target = Target.DATA_CONTAINER)
-    private void onResourcePoliciesDcCollectionChange(CollectionContainer.CollectionChangeEvent<ResourcePolicyModel> event) {
+    public void onResourcePoliciesDcCollectionChange(
+            CollectionContainer.CollectionChangeEvent<ResourcePolicyModel> event) {
         if (event.getChangeType() == CollectionChangeType.ADD_ITEMS) {
             removeDuplicateResourcePolicy(event.getChanges());
+        }
+        if (permissionContext != null) {
+            refreshPermissionTabs();
         }
     }
 
@@ -476,7 +470,10 @@ public class ResourceRoleModelDetailView extends StandardDetailView<ResourceRole
                 if (Objects.equals(allItem.getType(), addedItem.getType())
                         && Objects.equals(allItem.getAction(), addedItem.getAction())
                         && Objects.equals(allItem.getResource(), addedItem.getResource())
-                        && !Objects.equals(allItem.getId(), addedItem.getId())) {
+                        && Objects.equals(allItem.getEffect(), addedItem.getEffect())
+                        && !Objects.equals(allItem.getId(), addedItem.getId())
+                        // One of the equal policies added together is kept.
+                        && !forRemove.contains(allItem)) {
                     forRemove.add(addedItem);
                 }
             }
@@ -487,8 +484,8 @@ public class ResourceRoleModelDetailView extends StandardDetailView<ResourceRole
 
     @Install(target = Target.DATA_CONTEXT)
     private Set<Object> saveDelegate(final SaveContext saveContext) {
-        // may be 'null' if a role not found by a code
-        if (getEditedEntityOrNull() != null && isDatabaseSource()) {
+        // The role of a read-only view may still differ from the stored one: the Scopes field drops a custom scope.
+        if (!isReadOnly()) {
             getRolePersistence().save(getEditedEntity());
             return Set.of(getEditedEntity());
         } else {
@@ -503,7 +500,20 @@ public class ResourceRoleModelDetailView extends StandardDetailView<ResourceRole
                 .map(BaseRoleModel::getCode)
                 .collect(Collectors.toSet());
 
+        // Sorting the table refreshes its container too, and must not change the role.
+        if (childRoles.equals(getEditedEntity().getChildRoles())) {
+            return;
+        }
+
         getEditedEntity().setChildRoles(childRoles);
+        childRolesBadge.setNumber(childRolesDc.getItems().size());
+
+        // 'null' while the view is being initialized or if a role not found by a code
+        if (permissionContext != null) {
+            permissionContext.states().setInherited(
+                    roleInheritanceSupport.collect(getEditedEntity().getCode(), childRoles));
+            refreshPermissionTabs();
+        }
     }
 
     private boolean isDatabaseSource() {
@@ -515,5 +525,13 @@ public class ResourceRoleModelDetailView extends StandardDetailView<ResourceRole
             throw new IllegalStateException("RolePersistence is not available");
         }
         return rolePersistence;
+    }
+
+    /**
+     * A tab that shows the permissions of the role to one kind of target.
+     *
+     * @param badge the badge after the label of the tab that shows its counter
+     */
+    private record PermissionTab(Tab tab, Badge badge, PermissionFragment fragment) {
     }
 }

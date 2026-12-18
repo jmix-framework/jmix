@@ -18,9 +18,11 @@ package io.jmix.securityflowui.impl.role;
 
 import com.vaadin.flow.component.ItemLabelGenerator;
 import com.vaadin.flow.component.grid.ColumnPathRenderer;
+import com.vaadin.flow.data.renderer.Renderer;
 import com.vaadin.flow.data.renderer.TextRenderer;
 import io.jmix.flowui.component.grid.DataGrid;
 import io.jmix.flowui.component.grid.DataGridColumn;
+import io.jmix.flowui.component.grid.renderer.PopoverRenderer;
 import io.jmix.flowui.data.ContainerDataUnit;
 import io.jmix.flowui.model.CollectionChangeType;
 import io.jmix.flowui.model.CollectionContainer;
@@ -58,9 +60,9 @@ public class LocalizedRoleColumnsSupport {
 
     /**
      * Gives the {@code name} and the {@code description} columns of the grid, those it shows, a renderer of the text
-     * in the user's locale and a comparator by that text. It fills in only what the view has not configured: a column
-     * keeps a renderer other than the default one of its property, a comparator set explicitly and whether it is
-     * sortable.
+     * in the user's locale and a comparator by that text. The default renderer of the property becomes a text
+     * renderer, and a {@link PopoverRenderer} of exactly that class becomes a popover renderer of that text with the
+     * default settings. A column keeps any other renderer, a comparator set explicitly and whether it is sortable.
      *
      * @param grid the grid of role models
      * @param <M>  the type of the role models
@@ -120,8 +122,13 @@ public class LocalizedRoleColumnsSupport {
                 return;
             }
 
-            if (column.getRenderer() instanceof ColumnPathRenderer) {
+            Renderer<M> renderer = column.getRenderer();
+            if (renderer instanceof ColumnPathRenderer) {
                 column.setRenderer(new TextRenderer<>(textProvider));
+            } else if (renderer.getClass() == PopoverRenderer.class) {
+                // A popover renderer declared for the column shows the value of the property. Its settings cannot be
+                // read, so the one put in its place has the default settings. A subclass of it is the view's own.
+                column.setRenderer(new PopoverRenderer<>(textProvider));
             }
 
             if (column.getComparatorOrNull() == null) {

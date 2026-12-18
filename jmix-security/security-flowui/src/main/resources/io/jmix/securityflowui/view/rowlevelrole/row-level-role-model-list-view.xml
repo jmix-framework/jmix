@@ -31,6 +31,7 @@
         <action id="discardAction" type="lookup_discard"/>
     </actions>
     <layout expand="roleModelsTable">
+        <component id="roleFilter" class="io.jmix.securityflowui.component.rolefilter.RoleFilter"/>
         <hbox id="buttonsPanel" wrap="true" width="100%">
             <button id="createBtn" action="roleModelsTable.create"/>
             <button id="editBtn" action="roleModelsTable.edit"/>
@@ -61,10 +62,12 @@
                 <action id="exportZIP" text="msg://actions.exportZIP"/>
             </actions>
             <columns resizable="true">
-                <column property="name" resizable="true"/>
-                <column property="code" resizable="true"/>
-                <column property="source" resizable="true"/>
-                <column property="description" resizable="true"/>
+                <column property="name"/>
+                <column property="code"/>
+                <column property="source"/>
+                <column property="description" flexGrow="2">
+                    <popoverRenderer/>
+                </column>
             </columns>
         </dataGrid>
         <hbox id="lookupActions" visible="false">

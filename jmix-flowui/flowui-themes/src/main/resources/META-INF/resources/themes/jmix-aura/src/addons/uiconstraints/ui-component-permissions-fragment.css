@@ -1,0 +1,358 @@
+/*
+ * Copyright 2026 Haulmont.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/* The UI components tab of the resource role editor. */
+
+/* The views take their base width and the components the rest of the tab, or the components move under the views when
+   the tab is narrower than both base widths. No variable of the theme holds these widths. */
+.ui-component-permissions-fragment .views-panel {
+    flex: 1 1 20em;
+}
+
+.ui-component-permissions-fragment .components-panel {
+    flex: 999 1 40em;
+}
+
+/* A cell of two lines: a title or an id over a less prominent line. Each line is cut with an ellipsis when it does not
+   fit. */
+.ui-component-permissions-fragment .two-line-cell {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.ui-component-permissions-fragment .cell-line {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ui-component-permissions-fragment .cell-line.secondary {
+    color: var(--vaadin-text-color-secondary);
+    font-size: var(--aura-font-size-s);
+}
+
+/* The first line of a component in the flat list: the ids of the components that hold it, then its own id. The holders
+   are cut first when the line does not fit, so the id and the separator before it stay in sight. */
+.ui-component-permissions-fragment .component-location {
+    display: flex;
+    min-width: 0;
+}
+
+.ui-component-permissions-fragment :is(.location-holders, .location-separator) {
+    color: var(--vaadin-text-color-secondary);
+}
+
+.ui-component-permissions-fragment .location-separator {
+    flex-shrink: 0;
+    /* Keeps the spaces around the separator, which a box of its own would drop */
+    white-space: pre;
+}
+
+.ui-component-permissions-fragment .location-id {
+    flex-shrink: 0;
+    max-width: 100%;
+}
+
+/* A rule group, the Visibility or Editing of a component: a radio button group that reads as one segmented control,
+   since only one of its items can be chosen. It is drawn as Aura draws its tabs in the filled variant, from the same
+   tokens: the items sit in a track, the radio of each item is hidden and its label is the segment.
+   The item's native input stretches over the whole segment, so a click anywhere on it chooses the item,
+   and the keyboard works as it does for the group's radio buttons.
+   The value colors of the chosen segment follow in their own block. */
+
+.ui-component-permissions-fragment .rule-group {
+    --_rule-group-border-width: var(--vaadin-input-field-border-width, 1px);
+    --_rule-segment-border-width: var(--vaadin-tab-border-width, 1px);
+    padding: 0;
+}
+
+/* Segments of equal width, each as wide as the widest of them; the column takes the width of the group */
+.ui-component-permissions-fragment .rule-group::part(group-field) {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    gap: var(--vaadin-tabs-gap);
+    padding: var(--vaadin-tabs-padding);
+    border-radius: var(--vaadin-tabs-border-radius);
+    background: var(--vaadin-background-container);
+}
+
+.ui-component-permissions-fragment .rule-group > vaadin-radio-button {
+    /* The input stretches over the gap between the radio and the label; without the radio there is none */
+    --vaadin-radio-button-gap: 0;
+    /* An unchosen label is muted, as an unselected tab's is */
+    --vaadin-radio-button-label-color: var(--vaadin-text-color-secondary);
+    /* The hover and press overlay is derived from the text color, as a button's is */
+    color: var(--vaadin-text-color);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: var(--vaadin-padding-xs) var(--vaadin-padding-m);
+    border: var(--_rule-segment-border-width) solid transparent;
+    border-radius: var(--vaadin-tab-border-radius);
+}
+
+.ui-component-permissions-fragment .rule-group > vaadin-radio-button::part(radio) {
+    display: none;
+}
+
+/* The item's baseline guide, which would push the label off center, becomes the overlay that Aura draws over a
+   button: out of the flow, over the whole segment and its border, invisible until hovered or pressed */
+.ui-component-permissions-fragment .rule-group > vaadin-radio-button::before {
+    content: "";
+    position: absolute;
+    inset: calc(var(--_rule-segment-border-width) * -1);
+    align-self: stretch;
+    border-radius: inherit;
+    background-color: currentColor;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.1s, background-color 0.1s;
+}
+
+@supports (color: hsl(0 0 0)) {
+    .ui-component-permissions-fragment .rule-group > vaadin-radio-button::before {
+        background-color: oklch(from currentColor calc(l + 0.4 - c) c h / calc(1 - l / 2));
+    }
+}
+
+.ui-component-permissions-fragment .rule-group > vaadin-radio-button > input {
+    position: absolute;
+    inset: 0;
+}
+
+/* A read-only group disables its unchosen items: the label colors mark the states instead.
+   The label holds the icon of the segment, which takes the label color, and the text that names the segment */
+.ui-component-permissions-fragment .rule-group > vaadin-radio-button > label {
+    display: flex;
+    opacity: 1;
+}
+
+/* The content of the label adds no box of its own */
+.ui-component-permissions-fragment .rule-group > vaadin-radio-button > label > span {
+    display: contents;
+}
+
+/* The text that names the segment is out of sight, while assistive technologies still read it */
+.ui-component-permissions-fragment .rule-group .rule-segment-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* The compact variant: smaller icons and less room around them. The track is as wide around the segments as between
+   them, and the corners of both stay concentric */
+.ui-component-permissions-fragment .rule-group.compact::part(group-field) {
+    padding: var(--vaadin-tabs-gap);
+    border-radius: var(--vaadin-tab-border-radius);
+}
+
+.ui-component-permissions-fragment .rule-group.compact > vaadin-radio-button {
+    /* 24px, the smallest target that is easy to hit */
+    min-height: 1.5rem;
+    padding: 0 var(--vaadin-padding-s);
+    border-radius: calc(var(--vaadin-tab-border-radius) - var(--vaadin-tabs-gap));
+}
+
+.ui-component-permissions-fragment .rule-group.compact vaadin-icon {
+    --vaadin-icon-size: var(--aura-font-size-l);
+}
+
+/* The ring lies right outside the fill of the chosen segment, so that it ends with the narrower track */
+.ui-component-permissions-fragment .rule-group.compact > vaadin-radio-button[focus-ring][checked] {
+    outline-offset: 0;
+}
+
+@media (any-hover: hover) {
+    .ui-component-permissions-fragment .rule-group:not([readonly], [disabled]) > vaadin-radio-button:not([checked], [disabled]):hover {
+        --vaadin-radio-button-label-color: var(--vaadin-text-color);
+    }
+
+    /* The label of the marked segment of the inherited rule keeps its color */
+    .ui-component-permissions-fragment .rule-group:not([readonly], [disabled]) > vaadin-radio-button.rule-inherited:not([checked], [disabled]):hover {
+        --vaadin-radio-button-label-color: var(--_rule-text-color);
+    }
+
+    .ui-component-permissions-fragment .rule-group:not([readonly], [disabled]) > vaadin-radio-button:not([disabled], [active]):hover::before {
+        opacity: 0.03;
+    }
+
+    .ui-component-permissions-fragment .rule-group:not([readonly], [disabled]) > vaadin-radio-button[checked]:not([disabled], [active]):hover::before {
+        opacity: 0.12;
+    }
+
+    /* The overlay takes the text color of a chosen Not set, which darkens its raised surface far more than the light
+       overlay of a colored fill lightens it, so Not set takes a fainter one */
+    .ui-component-permissions-fragment .rule-group:not([readonly], [disabled]) > vaadin-radio-button.rule-not-set[checked]:not([disabled], [active]):hover::before {
+        opacity: 0.05;
+    }
+}
+
+.ui-component-permissions-fragment .rule-group:not([readonly], [disabled]) > vaadin-radio-button[active]:not([disabled])::before {
+    background: oklch(from currentColor calc(min(c, 1 - l + c)) calc(c * 0.9) h);
+    opacity: 0.08;
+    transition-duration: 0s;
+}
+
+.ui-component-permissions-fragment .rule-group:not([readonly], [disabled]) > vaadin-radio-button[checked][active]:not([disabled])::before {
+    opacity: 0.16;
+}
+
+.ui-component-permissions-fragment .rule-group:not([readonly], [disabled]) > vaadin-radio-button.rule-not-set[checked][active]:not([disabled])::before {
+    opacity: 0.08;
+}
+
+/* The radio carried the focus ring: an unchosen segment draws it inside its edge, the chosen one outside its fill */
+.ui-component-permissions-fragment .rule-group > vaadin-radio-button[focus-ring] {
+    outline: var(--vaadin-focus-ring-width) solid var(--vaadin-focus-ring-color);
+    outline-offset: calc(var(--vaadin-focus-ring-width) * -1);
+}
+
+.ui-component-permissions-fragment .rule-group > vaadin-radio-button[focus-ring][checked] {
+    outline-offset: 1px;
+}
+
+/* Read-only as Aura shows a read-only field: a dashed border along the track's inner edge, and no fill */
+.ui-component-permissions-fragment .rule-group[readonly]::part(group-field) {
+    outline: var(--_rule-group-border-width) dashed var(--vaadin-border-color);
+    outline-offset: calc(var(--_rule-group-border-width) * -1);
+    background: transparent;
+}
+
+.ui-component-permissions-fragment .rule-group[readonly] > vaadin-radio-button[focus-ring] {
+    outline-style: dashed;
+}
+
+/* The value colors. The chosen segment is filled with the color of its value, Not set with a raised neutral surface,
+   as the selected one of Aura's tabs; the label takes black or white, whichever reads on the fill, as Aura derives
+   its accent contrast color */
+
+.ui-component-permissions-fragment .rule-group > vaadin-radio-button.rule-not-set {
+    --_rule-color: var(--vaadin-text-color);
+    --_rule-text-color: var(--vaadin-text-color);
+}
+
+.ui-component-permissions-fragment .rule-group > vaadin-radio-button.rule-hidden {
+    --_rule-color: var(--aura-red);
+    --_rule-text-color: var(--aura-red-text);
+}
+
+.ui-component-permissions-fragment .rule-group > vaadin-radio-button:is(.rule-visible, .rule-editable) {
+    /* Aura's green is too light for the white label it takes (3.4:1), so the fill is darkened to keep 4.5:1 */
+    --_rule-color: oklch(from var(--aura-green) min(l, 0.52) c h);
+    --_rule-text-color: var(--aura-green-text);
+}
+
+.ui-component-permissions-fragment .rule-group > vaadin-radio-button.rule-read-only {
+    --_rule-color: var(--aura-yellow);
+    --_rule-text-color: var(--aura-yellow-text);
+}
+
+.ui-component-permissions-fragment .rule-group > vaadin-radio-button[checked] {
+    border-color: light-dark(transparent, oklch(1 0 0 / 0.03));
+    box-shadow: 0 0 0 1px light-dark(oklch(0 0 0 / 0.02), transparent), var(--aura-shadow-s);
+}
+
+.ui-component-permissions-fragment .rule-group > vaadin-radio-button.rule-not-set[checked] {
+    --vaadin-radio-button-label-color: var(--vaadin-text-color);
+    background: light-dark(var(--vaadin-background-color), var(--vaadin-background-container-strong)) border-box;
+}
+
+.ui-component-permissions-fragment .rule-group > vaadin-radio-button:not(.rule-not-set)[checked] {
+    --_rule-contrast-color: oklch(from var(--_rule-color) clamp(0, (0.62 - l) * 1000, 1) 0 0 / clamp(0.8, (0.62 - l) * 1000, 1));
+    --vaadin-radio-button-label-color: var(--_rule-contrast-color);
+    color: var(--_rule-contrast-color);
+    background: var(--_rule-color) border-box;
+}
+
+/* The segment of the rule of the base roles, while the role sets none: a dashed border and a label in its color.
+   Unlike a read-only group, whose track is dashed, it is a segment inside a solid track */
+.ui-component-permissions-fragment .rule-group > vaadin-radio-button.rule-inherited:not([checked]) {
+    --vaadin-radio-button-label-color: var(--_rule-text-color);
+    border-style: dashed;
+    border-color: var(--_rule-text-color);
+}
+
+/* A read-only group: the chosen segment is told apart by more than the hue of its label, with a tint of its color,
+   an outline in the label's color and a heavier label */
+.ui-component-permissions-fragment .rule-group[readonly] > vaadin-radio-button[checked] {
+    --vaadin-radio-button-label-color: var(--_rule-text-color);
+    --vaadin-radio-button-label-font-weight: var(--aura-font-weight-semibold);
+    color: var(--vaadin-text-color);
+    background: color-mix(in srgb, var(--_rule-color) 15%, transparent);
+    border-color: transparent;
+    box-shadow: inset 0 0 0 var(--_rule-group-border-width) var(--_rule-text-color);
+}
+
+/* Forced colors (a high contrast mode) replace the theme's colors with the system's, so the states are drawn in
+   system colors: the track gets an outline, the chosen segment takes the selected-item colors */
+@media (forced-colors: active) {
+    .ui-component-permissions-fragment .rule-group::part(group-field) {
+        outline: var(--_rule-group-border-width) solid ButtonText;
+        outline-offset: calc(var(--_rule-group-border-width) * -1);
+        background: ButtonFace;
+    }
+
+    .ui-component-permissions-fragment .rule-group > vaadin-radio-button {
+        --vaadin-radio-button-label-color: ButtonText;
+        color: ButtonText;
+    }
+
+    /* As specific as the rules of the value colors, which it replaces */
+    .ui-component-permissions-fragment .rule-group > vaadin-radio-button.rule-not-set[checked],
+    .ui-component-permissions-fragment .rule-group > vaadin-radio-button:not(.rule-not-set)[checked] {
+        forced-color-adjust: none;
+        --vaadin-radio-button-label-color: SelectedItemText;
+        color: SelectedItemText;
+        background: SelectedItem;
+    }
+
+    .ui-component-permissions-fragment .rule-group > vaadin-radio-button.rule-inherited:not([checked]) {
+        border-color: ButtonText;
+    }
+
+    .ui-component-permissions-fragment .rule-group > vaadin-radio-button[focus-ring] {
+        outline-color: Highlight;
+    }
+
+    .ui-component-permissions-fragment .rule-group[readonly]::part(group-field) {
+        outline-style: dashed;
+        background: transparent;
+    }
+
+    /* The dashed track tells a read-only group; its chosen segment takes the selected-item colors too */
+    .ui-component-permissions-fragment .rule-group[readonly] > vaadin-radio-button[checked] {
+        --vaadin-radio-button-label-color: SelectedItemText;
+        color: SelectedItemText;
+        background: SelectedItem;
+        box-shadow: none;
+    }
+}
+
+/* The icon before the explanations of the rules of a component. Aura sets the small badge in a smaller font than
+   the line, so the badge, set on the baseline, would start between pixels and its glyph would be drawn off its centre.
+   In the font of the line it starts on a whole pixel. The zero margin before it takes the place of the negative one of
+   a badge, which would put its border outside the line. */
+.ui-component-permissions-fragment vaadin-badge.rule-explanation-icon {
+    margin-inline: 0 var(--vaadin-gap-xs);
+    font-size: inherit;
+}

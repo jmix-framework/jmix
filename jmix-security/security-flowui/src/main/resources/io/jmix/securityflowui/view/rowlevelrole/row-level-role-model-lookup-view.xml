@@ -31,6 +31,11 @@
         <action id="discardAction" type="lookup_discard"/>
     </actions>
     <layout expand="roleModelsTable">
+        <component id="roleFilter" class="io.jmix.securityflowui.component.rolefilter.RoleFilter">
+            <properties>
+                <property name="sourceFilterVisible" value="false"/>
+            </properties>
+        </component>
         <dataGrid id="roleModelsTable"
                   dataContainer="roleModelsDc"
                   selectionMode="MULTI"
@@ -38,8 +43,8 @@
                   minHeight="20em"
                   width="100%">
             <columns resizable="true">
-                <column property="name" resizable="true"/>
-                <column property="code" resizable="true"/>
+                <column property="name"/>
+                <column property="code"/>
             </columns>
         </dataGrid>
         <hbox id="lookupActions" visible="false">

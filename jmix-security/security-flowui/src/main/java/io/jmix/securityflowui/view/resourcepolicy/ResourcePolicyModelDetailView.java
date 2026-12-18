@@ -16,7 +16,11 @@
 
 package io.jmix.securityflowui.view.resourcepolicy;
 
+import com.google.common.collect.ImmutableMap;
+import io.jmix.flowui.component.combobox.JmixComboBox;
+import io.jmix.flowui.kit.component.ComponentUtils;
 import io.jmix.flowui.view.*;
+import io.jmix.security.model.ResourcePolicyEffect;
 import io.jmix.security.model.ResourcePolicyModel;
 
 @ViewController("sec_ResourcePolicyModel.detail")
@@ -25,9 +29,20 @@ import io.jmix.security.model.ResourcePolicyModel;
 @DialogMode(width = "32em")
 public class ResourcePolicyModelDetailView extends StandardDetailView<ResourcePolicyModel> {
 
+    @ViewComponent
+    private JmixComboBox<String> effectField;
+    @ViewComponent
+    private MessageBundle messageBundle;
+
     @Subscribe
     public void onInit(InitEvent event) {
         setReloadEdited(false);
-    }
 
+        // A stored effect other than these is shown as it is.
+        ComponentUtils.setItemsMap(effectField, ImmutableMap.of(
+                ResourcePolicyEffect.ALLOW,
+                messageBundle.getMessage("resourcePolicyModelDetailView.effectField.allow"),
+                ResourcePolicyEffect.DENY,
+                messageBundle.getMessage("resourcePolicyModelDetailView.effectField.deny")));
+    }
 }

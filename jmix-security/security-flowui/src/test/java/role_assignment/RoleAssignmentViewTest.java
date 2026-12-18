@@ -16,9 +16,11 @@
 
 package role_assignment;
 
+import com.vaadin.flow.component.badge.Badge;
 import com.vaadin.flow.router.RouteParameters;
 import io.jmix.core.UnconstrainedDataManager;
 import io.jmix.flowui.component.grid.DataGrid;
+import io.jmix.flowui.kit.action.Action;
 import io.jmix.flowui.model.CollectionContainer;
 import io.jmix.flowui.testassist.FlowuiTestAssistConfiguration;
 import io.jmix.flowui.testassist.UiTest;
@@ -42,6 +44,8 @@ import test_support.role.TestBookkeeperRole;
 import test_support.role.TestBranchRowLevelRole;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
+import static test_support.TestRoleGrids.getShownBadges;
 import static test_support.TestRoleGrids.getShownText;
 
 /**
@@ -93,6 +97,32 @@ public class RoleAssignmentViewTest {
         assertThat(getShownText(rowLevelRoleAssignmentsTable, "roleName",
                 getRoleAssignment(view, "rowLevelRoleAssignmentsDc", TestBranchRowLevelRole.CODE)))
                 .isEqualTo("Branch records");
+    }
+
+    @Test
+    void resourceRoleAssignmentsTable_showsScopesAsBadges() {
+        RoleAssignmentView view = openView();
+
+        DataGrid<RoleAssignmentModel> resourceRoleAssignmentsTable =
+                UiTestUtils.getComponent(view, "resourceRoleAssignmentsTable");
+        assertThat(getShownBadges(resourceRoleAssignmentsTable, "roleScopes",
+                getRoleAssignment(view, "resourceRoleAssignmentsDc", TestBookkeeperRole.CODE)))
+                .extracting(Badge::getText, Badge::getThemeName)
+                .containsExactlyInAnyOrder(tuple("UI", null), tuple("API", "success"));
+    }
+
+    @Test
+    void closeAction_unsavedChanges_asksBeforeClosing() {
+        RoleAssignmentView view = openView();
+        RoleAssignmentModel assignment = getRoleAssignment(view, "resourceRoleAssignmentsDc", TestBookkeeperRole.CODE);
+        ViewControllerUtils.getViewData(view).getDataContext().remove(assignment);
+
+        Action closeAction = ViewControllerUtils.getViewActions(view).getAction("closeAction");
+        assertThat(closeAction).isNotNull();
+        closeAction.perform(new Action.Context(view));
+
+        assertThat(UiTestUtils.getOpenedDialogs()).hasSize(1);
+        assertThat(view.isAttached()).isTrue();
     }
 
     void saveRoleAssignment(String roleCode, String roleType) {

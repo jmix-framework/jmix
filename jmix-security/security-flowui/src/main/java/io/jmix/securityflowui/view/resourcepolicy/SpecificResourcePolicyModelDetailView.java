@@ -27,6 +27,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * The resource role editor no longer opens this view; permissions are edited on its tabs.
+ *
+ * @deprecated The resource role editor no longer opens this view; permissions are edited on its tabs.
+ */
+@Deprecated(since = "3.2", forRemoval = true)
 @ViewController("sec_SpecificResourcePolicyModel.detail")
 @ViewDescriptor("specific-resource-policy-model-detail-view.xml")
 @EditedEntityContainer("resourcePolicyModelDc")

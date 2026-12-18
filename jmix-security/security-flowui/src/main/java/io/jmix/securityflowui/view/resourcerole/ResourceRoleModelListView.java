@@ -17,12 +17,12 @@
 package io.jmix.securityflowui.view.resourcerole;
 
 import com.google.common.io.Files;
+import com.vaadin.flow.data.renderer.Renderer;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouteAlias;
 import com.vaadin.flow.router.RouteParameters;
 import io.jmix.core.Messages;
 import io.jmix.flowui.Notifications;
-import io.jmix.flowui.UiComponents;
 import io.jmix.flowui.component.grid.DataGrid;
 import io.jmix.flowui.component.upload.FileUploadField;
 import io.jmix.flowui.download.DownloadFormat;
@@ -38,16 +38,19 @@ import io.jmix.security.model.ResourceRoleModel;
 import io.jmix.security.model.RoleModelConverter;
 import io.jmix.security.role.ResourceRoleRepository;
 import io.jmix.security.role.RolePersistence;
-import io.jmix.securityflowui.component.rolefilter.RoleFilter;
 import io.jmix.securityflowui.component.rolefilter.RoleFilterChangeEvent;
 import io.jmix.securityflowui.impl.role.LocalizedRoleColumnsSupport;
+import io.jmix.securityflowui.impl.role.RoleBadgesSupport;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.jspecify.annotations.Nullable;
 import org.springframework.util.Assert;
 
-import java.util.*;
+import java.util.Collection;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import static io.jmix.flowui.download.DownloadFormat.JSON;
@@ -75,8 +78,6 @@ public class ResourceRoleModelListView extends StandardListView<ResourceRoleMode
     @Autowired
     private Messages messages;
     @Autowired
-    private UiComponents uiComponents;
-    @Autowired
     private Notifications notifications;
     @Autowired
     private RoleModelConverter roleModelConverter;
@@ -90,10 +91,11 @@ public class ResourceRoleModelListView extends StandardListView<ResourceRoleMode
     private Downloader downloader;
     @Autowired(required = false)
     private RolePersistence rolePersistence;
+    @Autowired
+    private RoleBadgesSupport roleBadgesSupport;
 
     @Subscribe
     public void onInit(InitEvent event) {
-        initFilter();
         initActions();
         initLocalizedRoleColumns();
     }
@@ -104,14 +106,9 @@ public class ResourceRoleModelListView extends StandardListView<ResourceRoleMode
         }
     }
 
-    private void initFilter() {
-        RoleFilter filter = uiComponents.create(RoleFilter.class);
-        filter.addRoleFilterChangeListener(this::onRoleFilterChange);
-
-        getContent().addComponentAsFirst(filter);
-    }
-
-    private void onRoleFilterChange(RoleFilterChangeEvent event) {
+    // Not required, since the descriptor of an application that overrides the view may not have the filter.
+    @Subscribe(id = "roleFilter", required = false)
+    public void onRoleFilterChange(RoleFilterChangeEvent event) {
         loadRoles(event);
     }
 
@@ -254,5 +251,15 @@ public class ResourceRoleModelListView extends StandardListView<ResourceRoleMode
             throw new IllegalStateException("RolePersistence is not available");
         }
         return rolePersistence;
+    }
+
+    @Supply(to = "roleModelsTable.scopes", subject = "renderer", required = false)
+    private Renderer<ResourceRoleModel> roleModelsTableScopesRenderer() {
+        return roleBadgesSupport.createScopesRenderer();
+    }
+
+    @Supply(to = "roleModelsTable.source", subject = "renderer", required = false)
+    private Renderer<ResourceRoleModel> roleModelsTableSourceRenderer() {
+        return roleBadgesSupport.createSourceRenderer();
     }
 }

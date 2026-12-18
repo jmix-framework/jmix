@@ -1,0 +1,53 @@
+/*
+ * Copyright 2026 Haulmont.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/* The row-level role editor. */
+
+/* The tab sheets never shrink below their content, so the view scrolls instead of a tab. A minimum height of
+   min-content would not do here, as Firefox ignores it. */
+.row-level-role-model-detail-view .overflow-auto > jmix-tabsheet {
+    flex-shrink: 0;
+}
+
+/* Lumo leaves no gap between the children of a tab, so the counter badge after the label of a tab would touch it.
+   Aura's tabs have the gap. */
+.row-level-role-model-detail-view vaadin-tab > vaadin-badge {
+    margin-inline-start: var(--lumo-space-s);
+}
+
+/* The Script column of the row-level policies opens a script in a popover of the framework's popover renderer. A script is
+   code, so the popover is as large as the Examples popovers of the row-level policy view. The popover is attached
+   outside the view, so it is styled by its own classes. */
+.jmix-popover-renderer-popover.row-level-policy-script {
+    --jmix-popover-renderer-max-width: 40rem;
+    --jmix-popover-renderer-max-height: 30rem;
+}
+
+/* The script is the only content of the popover. Vaadin's Markdown inverts a code block in the light theme, so the
+   block takes the background and the text color of the popover instead, and no padding of its own inside the
+   popover's. A code line longer than the popover scrolls within the block. */
+.jmix-popover-renderer-popover.row-level-policy-script pre {
+    overflow-x: auto;
+    padding: 0;
+    border-radius: 0;
+    background-color: transparent;
+    color: inherit;
+}
+
+/* A predicate policy of a role defined in code has no script: its cell holds a plain hint, which opens nothing. */
+.row-level-role-model-detail-view .row-level-policy-script-hint {
+    color: var(--lumo-secondary-text-color);
+}

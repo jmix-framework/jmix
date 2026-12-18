@@ -26,6 +26,7 @@ import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouteAlias;
+import com.vaadin.flow.router.RouteParameters;
 import io.jmix.core.*;
 import io.jmix.core.entity.EntitySystemAccess;
 import io.jmix.core.entity.EntityValues;
@@ -45,6 +46,7 @@ import io.jmix.flowui.UiComponents;
 import io.jmix.flowui.accesscontext.UiEntityAttributeContext;
 import io.jmix.flowui.accesscontext.UiEntityContext;
 import io.jmix.flowui.action.list.*;
+import io.jmix.flowui.action.view.DetailSaveAction;
 import io.jmix.flowui.component.grid.DataGrid;
 import io.jmix.flowui.kit.action.Action;
 import io.jmix.flowui.kit.component.button.JmixButton;
@@ -110,6 +112,8 @@ public class EntityInspectorDetailView extends StandardDetailView<Object> {
 
     @ViewComponent
     protected MessageBundle messageBundle;
+    @ViewComponent
+    protected DetailSaveAction<Object> saveWithoutClosingAction;
 
     protected Tabs tabs;
     @Nullable
@@ -210,6 +214,11 @@ public class EntityInspectorDetailView extends StandardDetailView<Object> {
     @Subscribe
     public void onBeforeShow(BeforeShowEvent event) {
         createContent();
+
+        // A nested editor, opened from a tab of another inspector view, passes its changes to the opener: a composition
+        // item to the parent data context, a new associated item to the opener's container. So "Save" would neither
+        // write to the data store nor close the dialog.
+        saveWithoutClosingAction.setVisible(parentDataContext == null);
     }
 
     @Override
@@ -366,6 +375,14 @@ public class EntityInspectorDetailView extends StandardDetailView<Object> {
     @Override
     protected String getRouteParamName() {
         return ROUTE_PARAM_ID;
+    }
+
+    @Override
+    protected RouteParameters getSavedEntityRouteParameters(Object entityId) {
+        return new RouteParameters(Map.of(
+                ROUTE_PARAM_NAME, urlParamSerializer.serialize(metaClass.getName()),
+                ROUTE_PARAM_ID, urlParamSerializer.serialize(entityId)
+        ));
     }
 
     @Override

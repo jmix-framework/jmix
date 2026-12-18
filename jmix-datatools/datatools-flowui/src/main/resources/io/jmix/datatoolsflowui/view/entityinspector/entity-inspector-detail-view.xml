@@ -17,11 +17,13 @@
 <view xmlns="http://jmix.io/schema/flowui/view">
     <actions>
         <action id="saveAction" type="detail_saveClose"/>
+        <action id="saveWithoutClosingAction" type="detail_save"/>
         <action id="closeAction" type="detail_close"/>
     </actions>
     <layout>
         <hbox id="detailActions">
             <button action="saveAction"/>
+            <button action="saveWithoutClosingAction"/>
             <button action="closeAction"/>
         </hbox>
     </layout>

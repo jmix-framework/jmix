@@ -339,9 +339,22 @@ public class StandardDetailView<T> extends StandardView implements DetailView<T>
         getUI().ifPresent(ui -> {
             RouteSupport routeSupport = getRouteSupport();
             Object id = requireNonNull(EntityValues.getId(getEditedEntity()));
-            RouteParameters routeParameters = routeSupport.createRouteParameters(getRouteParamName(), id);
+            RouteParameters routeParameters = getSavedEntityRouteParameters(id);
             routeSupport.replaceUrl(ui, this.getClass(), routeParameters);
         });
+    }
+
+    /**
+     * Returns the route parameters of the URL that replaces the current one after {@link #save()} in a view opened
+     * by navigation. By default, contains only the saved entity id in the {@link #getRouteParamName()} parameter.
+     * <p>
+     * Override this method if the route of the view has other parameters.
+     *
+     * @param entityId the id of the saved entity
+     * @return route parameters of the URL
+     */
+    protected RouteParameters getSavedEntityRouteParameters(Object entityId) {
+        return getRouteSupport().createRouteParameters(getRouteParamName(), entityId);
     }
 
     @Override

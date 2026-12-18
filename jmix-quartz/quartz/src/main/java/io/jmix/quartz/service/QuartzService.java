@@ -34,6 +34,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
@@ -71,6 +74,9 @@ public class QuartzService {
 
     @Autowired
     protected QuartzJobClassFinder quartzJobClassFinder;
+
+    @Autowired
+    protected PlatformTransactionManager transactionManager;
 
     /**
      * Returns information about all configured quartz jobs with related triggers
@@ -202,7 +208,16 @@ public class QuartzService {
     }
 
     /**
-     * Delegates to the Quartz engine resuming given job. This operation makes sense only for job with paused triggers.
+     * Resumes the given job: its paused triggers and its triggers in the error state return to the normal state and
+     * are fired at their next fire time. A trigger whose next fire time has already passed is handled according to
+     * its misfire instruction.
+     * <p>
+     * A trigger in the error state that has no next fire time, for example a one-time trigger whose only run has
+     * failed, is not resumed and stays in the error state.
+     * <p>
+     * The triggers in the error state are processed in a transaction that joins the current one, if any. If Quartz
+     * fails to process them, the failure is only logged here, and the current transaction is marked as rollback-only:
+     * its commit throws {@link org.springframework.transaction.UnexpectedRollbackException}.
      *
      * @param jobName  name of the job
      * @param jobGroup group of the job
@@ -210,7 +225,9 @@ public class QuartzService {
     public void resumeJob(String jobName, String jobGroup) {
         log.debug("resuming job with name {} and group {}", jobName, jobGroup);
         try {
-            scheduler.resumeJob(JobKey.jobKey(jobName, jobGroup));
+            JobKey jobKey = JobKey.jobKey(jobName, jobGroup);
+            processTriggersInErrorState(jobKey);
+            scheduler.resumeJob(jobKey);
         } catch (SchedulerException e) {
             log.warn("Unable to resume job with name {} and group {}", jobName, jobGroup, e);
         }
@@ -647,6 +664,60 @@ public class QuartzService {
     protected void copyPreviousFireTime(Trigger existingTrigger, Trigger newTrigger) {
         if (newTrigger instanceof OperableTrigger operableTrigger) {
             operableTrigger.setPreviousFireTime(existingTrigger.getPreviousFireTime());
+        }
+    }
+
+    /**
+     * Prepares the triggers of the job that are in the error state for resuming the job. Quartz puts a trigger into
+     * this state when it cannot run the job, and {@link Scheduler#resumeJob(JobKey)} does not reset it.
+     * <p>
+     * A trigger that has a next fire time is paused, so that it is resumed together with the paused triggers of the
+     * job. A trigger without it is left as is.
+     * <p>
+     * With a JDBC job store either all the triggers are processed or none of them. Resuming the job is not part of
+     * this processing: if it fails afterwards, the processed triggers stay paused until the job is resumed again.
+     */
+    protected void processTriggersInErrorState(JobKey jobKey) throws SchedulerException {
+        TransactionStatus transactionStatus = transactionManager.getTransaction(TransactionDefinition.withDefaults());
+        try {
+            for (Trigger trigger : scheduler.getTriggersOfJob(jobKey)) {
+                if (scheduler.getTriggerState(trigger.getKey()) == Trigger.TriggerState.ERROR) {
+                    processTriggerInErrorState(trigger);
+                }
+            }
+        } catch (SchedulerException | RuntimeException | Error e) {
+            transactionManager.rollback(transactionStatus);
+            throw e;
+        }
+        transactionManager.commit(transactionStatus);
+    }
+
+    /**
+     * Prepares a single trigger that is in the error state for resuming its job:
+     * <ul>
+     *     <li>a trigger that has a next fire time is moved to the paused state. This state is intermediate: the trigger
+     *     returns to its schedule only after the subsequent {@link Scheduler#resumeJob(JobKey)} call;</li>
+     *     <li>a trigger without a next fire time stays in the error state, and a warning is logged.</li>
+     * </ul>
+     *
+     * @param trigger trigger in the error state
+     */
+    protected void processTriggerInErrorState(Trigger trigger) throws SchedulerException {
+        TriggerKey triggerKey = trigger.getKey();
+        /*
+        A trigger that has failed on its last run must not be reset. Quartz does not expect it in the normal
+        state: the misfire handling may make a finite trigger repeat forever or fail on every misfire check.
+        */
+        if (trigger.mayFireAgain()) {
+            scheduler.resetTriggerFromErrorState(triggerKey);
+            /*
+            The reset ignores a running execution of the job, while resuming a paused trigger blocks it until
+            the execution ends if the job disallows concurrent execution.
+            */
+            scheduler.pauseTrigger(triggerKey);
+        } else {
+            log.warn("Trigger {} of job {} is in the error state and has no next fire time, it is not resumed",
+                    triggerKey, trigger.getJobKey());
         }
     }
 

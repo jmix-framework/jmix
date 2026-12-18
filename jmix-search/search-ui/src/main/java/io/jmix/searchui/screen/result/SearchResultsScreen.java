@@ -390,8 +390,9 @@ public class SearchResultsScreen extends Screen {
 
     protected Label<String> createHitLabel(String caption) {
         Label<String> hitLabel = uiComponents.create(Label.of(String.class));
-        hitLabel.setValue(caption);
+        // HTML mode must be enabled before setting the value: the value is sanitized only in HTML mode
         hitLabel.setHtmlEnabled(true);
+        hitLabel.setValue(caption);
         hitLabel.addStyleName("jmix-fts-hit");
         hitLabel.setAlignment(MIDDLE_LEFT);
         return hitLabel;

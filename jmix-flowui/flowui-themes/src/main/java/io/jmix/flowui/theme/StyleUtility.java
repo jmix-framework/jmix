@@ -46,4 +46,31 @@ public final class StyleUtility {
         private Container() {
         }
     }
+
+    /**
+     * Classes that draw a {@code radioButtonGroup} as a segmented control.
+     */
+    public static final class RadioButtonGroup {
+
+        /**
+         * Draws the group as a segmented control: the items sit side by side in a track, and the chosen one is a
+         * raised segment with its label in the theme's accent text color. Set it on the group.
+         */
+        public static final String SEGMENT_GROUP = "segment-group";
+
+        /**
+         * Fills the chosen segment with the theme's accent color. Set it on the group for every segment, or on a
+         * single item for that segment only. Acts only together with {@link #SEGMENT_GROUP} on the group.
+         */
+        public static final String SEGMENT_GROUP_FILLED = "segment-group-filled";
+
+        /**
+         * Makes the segments smaller, with less padding and smaller icons. Set it on the group. Acts only together
+         * with {@link #SEGMENT_GROUP}.
+         */
+        public static final String SEGMENT_GROUP_COMPACT = "segment-group-compact";
+
+        private RadioButtonGroup() {
+        }
+    }
 }

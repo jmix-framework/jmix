@@ -1,0 +1,229 @@
+/*
+ * Copyright 2026 Haulmont.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/* The segment group: a radio button group that reads as one segmented control, since only one of its items can be
+   chosen. The items sit in a track, the radio of each item is hidden and its label is the segment. Lumo draws its tabs
+   with an underline and no track, so the group takes from them only the colors: the chosen segment is a raised base
+   color with the label in the primary text color, or a fill of the primary color with segment-group-filled, which may
+   sit on the group or on a single item.
+   The item's native input stretches over the whole segment, so a click anywhere on it chooses the item, and the
+   keyboard works as it does for the group's radio buttons.
+   The colors of the chosen segment come from Lumo's primary color variables only, so a view recolors a group or a
+   segment by setting them. */
+
+vaadin-radio-group.segment-group {
+    /* Lumo has no variable for the width of a border */
+    --_segment-group-border-width: 1px;
+    --_segment-group-item-border-width: 1px;
+    --_segment-group-focus-ring-color: var(--vaadin-focus-ring-color, var(--lumo-primary-color-50pct));
+    --_segment-group-focus-ring-width: var(--vaadin-focus-ring-width, 2px);
+    padding: 0;
+}
+
+/* The segments sit in one row whatever the orientation of the group, as the vertical variant would stack them.
+   Each segment is as wide as its content, and the extra width of a stretched group is shared equally among them. */
+vaadin-radio-group.segment-group::part(group-field) {
+    display: flex;
+    flex-flow: row nowrap;
+    align-items: stretch;
+    gap: calc(var(--lumo-space-xs) / 2);
+    padding: calc(var(--lumo-space-xs) / 2);
+    border: none;
+    border-radius: var(--lumo-border-radius-m);
+    background: var(--lumo-contrast-5pct);
+}
+
+/* Lumo's inner container of the item is a positioned grid that holds the input and the label, so it fills the item,
+   which has no padding of its own: the padding of the segment is the label's */
+vaadin-radio-group.segment-group > vaadin-radio-button {
+    /* An unchosen label is muted, as an unselected tab's is */
+    --vaadin-radio-button-label-color: var(--lumo-secondary-text-color);
+    --vaadin-radio-button-label-font-size: var(--lumo-font-size-s);
+    --vaadin-radio-button-label-padding: var(--lumo-space-xs) var(--lumo-space-m);
+    /* The label inherits its color from the item, as Lumo colors a disabled item itself */
+    color: var(--vaadin-radio-button-label-color);
+    font-weight: 500;
+    flex: 1 0 auto;
+    display: grid;
+    box-sizing: border-box;
+    padding: 0;
+    /* Transparent, so that a view can mark a segment by its border style and color alone */
+    border: var(--_segment-group-item-border-width) solid transparent;
+    border-radius: var(--lumo-border-radius-s);
+    cursor: var(--lumo-clickable-cursor);
+}
+
+vaadin-radio-group.segment-group > vaadin-radio-button::part(radio) {
+    display: none;
+}
+
+/* The input spans the columns of the container, as the radio is hidden, and covers the segment's border too, as the
+   fill of the chosen segment does */
+vaadin-radio-group.segment-group > vaadin-radio-button > input {
+    position: absolute;
+    grid-column: 1 / -1;
+    inset: calc(var(--_segment-group-item-border-width) * -1);
+    cursor: inherit;
+}
+
+/* The label fills the segment and centers its content, adding nothing else. It spans the columns of the container, as
+   the radio is hidden, so that the extra width of a stretched segment is its own. Its padding is set here too, as Lumo
+   pads the label of a right-to-left item with fixed values. A read-only group disables its unchosen items: the label
+   colors mark the states instead */
+vaadin-radio-group.segment-group > vaadin-radio-button > label {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+    justify-content: center;
+    color: inherit;
+    padding: var(--vaadin-radio-button-label-padding);
+}
+
+/* The compact variant: smaller icons and less room around them */
+vaadin-radio-group.segment-group.segment-group-compact > vaadin-radio-button {
+    --vaadin-radio-button-label-padding: 0 var(--lumo-space-s);
+    /* 24px, the smallest target that is easy to hit */
+    min-height: 1.5rem;
+}
+
+vaadin-radio-group.segment-group.segment-group-compact > vaadin-radio-button vaadin-icon {
+    --vaadin-icon-size: var(--lumo-font-size-m);
+}
+
+/* As on tabs, only the label of an unchosen segment reacts to the pointer, darkening on hover */
+@media (any-hover: hover) {
+    vaadin-radio-group.segment-group:not([readonly], [disabled]) > vaadin-radio-button:not([checked], [disabled]):hover {
+        --vaadin-radio-button-label-color: var(--lumo-body-text-color);
+    }
+}
+
+/* The radio carried the focus ring. It is drawn inside the edge of a segment, and outside a chosen segment that is
+   filled, or outlined in a read-only group, so that it does not merge with its edge */
+vaadin-radio-group.segment-group > vaadin-radio-button[focus-ring] {
+    outline: var(--_segment-group-focus-ring-width) solid var(--_segment-group-focus-ring-color);
+    outline-offset: calc(var(--_segment-group-focus-ring-width) * -1);
+}
+
+vaadin-radio-group.segment-group > vaadin-radio-button[focus-ring][checked]:where(.segment-group-filled, vaadin-radio-group.segment-group-filled > *),
+vaadin-radio-group.segment-group[readonly] > vaadin-radio-button[focus-ring][checked] {
+    outline-offset: 1px;
+}
+
+/* Read-only as Lumo shows a read-only field: a dashed border along the track's inner edge, and no fill */
+vaadin-radio-group.segment-group[readonly]::part(group-field) {
+    outline: var(--_segment-group-border-width) dashed var(--lumo-contrast-30pct);
+    outline-offset: calc(var(--_segment-group-border-width) * -1);
+    background: transparent;
+}
+
+vaadin-radio-group.segment-group[readonly] > vaadin-radio-button {
+    cursor: default;
+}
+
+/* Lumo stops the pointer at a disabled radio button, so the tooltips of the unchosen segments of a read-only group
+   would not open. The disabled native input still keeps a click from choosing the segment. A disabled item of an
+   enabled group keeps Lumo's behavior */
+vaadin-radio-group.segment-group[readonly] > vaadin-radio-button[disabled] {
+    pointer-events: auto;
+    cursor: default;
+}
+
+/* The chosen segment: the raised base color with the label in the primary text color. The rules of the chosen segment
+   come in the order of the states, so that each later state wins: filled, then read-only and disabled, then forced
+   colors */
+vaadin-radio-group.segment-group > vaadin-radio-button[checked] {
+    --vaadin-radio-button-label-color: var(--lumo-primary-text-color);
+    background: var(--lumo-base-color);
+    box-shadow: var(--lumo-box-shadow-xs);
+}
+
+/* The filled variant: on the group it fills every chosen segment, on an item only that one. Its specificity is that of
+   the rule above */
+vaadin-radio-group.segment-group > vaadin-radio-button[checked]:where(.segment-group-filled, vaadin-radio-group.segment-group-filled > *) {
+    --vaadin-radio-button-label-color: var(--lumo-primary-contrast-color);
+    background: var(--lumo-primary-color);
+}
+
+/* A read-only group: the chosen segment, filled or not, is told apart by more than the hue of its label, with a tint
+   of its color, an outline in the label's color and a heavier label */
+vaadin-radio-group.segment-group[readonly] > vaadin-radio-button[checked] {
+    --vaadin-radio-button-label-color: var(--lumo-primary-text-color);
+    font-weight: 600;
+    background: var(--lumo-primary-color-10pct);
+    box-shadow: inset 0 0 0 var(--_segment-group-border-width) var(--lumo-primary-text-color);
+}
+
+/* A disabled group, and a disabled item of an enabled one, show their labels in the disabled text color. The unchosen
+   items of a read-only group are disabled too, but keep their colors */
+vaadin-radio-group.segment-group[disabled] > vaadin-radio-button,
+vaadin-radio-group.segment-group:not([readonly], [disabled]) > vaadin-radio-button[disabled] {
+    --vaadin-radio-button-label-color: var(--lumo-disabled-text-color);
+}
+
+/* A disabled chosen segment keeps the raised base color, also where it would be filled, as no color marks a choice
+   that cannot be changed */
+vaadin-radio-group.segment-group[disabled] > vaadin-radio-button[checked],
+vaadin-radio-group.segment-group > vaadin-radio-button[checked][disabled] {
+    --vaadin-radio-button-label-color: var(--lumo-disabled-text-color);
+    background: var(--lumo-base-color);
+    box-shadow: var(--lumo-box-shadow-xs);
+}
+
+/* Forced colors (a high contrast mode) replace the theme's colors with the system's, so the states are drawn in
+   system colors: the track gets an outline, the chosen segment takes the selected-item colors */
+@media (forced-colors: active) {
+    vaadin-radio-group.segment-group::part(group-field) {
+        outline: var(--_segment-group-border-width) solid ButtonText;
+        outline-offset: calc(var(--_segment-group-border-width) * -1);
+        background: ButtonFace;
+    }
+
+    vaadin-radio-group.segment-group > vaadin-radio-button {
+        --vaadin-radio-button-label-color: ButtonText;
+    }
+
+    vaadin-radio-group.segment-group > vaadin-radio-button[focus-ring] {
+        outline-color: Highlight;
+    }
+
+    vaadin-radio-group.segment-group[readonly]::part(group-field) {
+        outline-style: dashed;
+        background: transparent;
+    }
+
+    vaadin-radio-group.segment-group[disabled] > vaadin-radio-button,
+    vaadin-radio-group.segment-group:not([readonly], [disabled]) > vaadin-radio-button[disabled] {
+        --vaadin-radio-button-label-color: GrayText;
+    }
+
+    /* As specific as the rules of each state of the chosen segment, which it replaces, filled or not */
+    vaadin-radio-group.segment-group > vaadin-radio-button[checked],
+    vaadin-radio-group.segment-group[readonly] > vaadin-radio-button[checked],
+    vaadin-radio-group.segment-group[disabled] > vaadin-radio-button[checked],
+    vaadin-radio-group.segment-group > vaadin-radio-button[checked][disabled] {
+        forced-color-adjust: none;
+        --vaadin-radio-button-label-color: SelectedItemText;
+        background: SelectedItem;
+        box-shadow: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    vaadin-radio-group.segment-group > vaadin-radio-button {
+        transition: none;
+    }
+}

@@ -1,0 +1,225 @@
+/*
+ * Copyright 2026 Haulmont.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/* The segment group: a radio button group that reads as one segmented control, since only one of its items can be
+   chosen. It is drawn as Aura draws its tabs, from the same tokens: the items sit in a track, the radio of each item is
+   hidden and its label is the segment. The chosen segment is a raised surface, or a fill of the accent color with
+   segment-group-filled, which may sit on the group or on a single item.
+   The item's native input stretches over the whole segment, so a click anywhere on it chooses the item, and the
+   keyboard works as it does for the group's radio buttons.
+   The colors of the chosen segment come from Aura's accent variables only, so a view recolors a group or a segment as
+   it recolors any component: with an accent class, or by setting the accent variables. */
+
+vaadin-radio-group.segment-group {
+    --_segment-group-border-width: var(--vaadin-input-field-border-width, 1px);
+    --_segment-group-item-border-width: var(--vaadin-tab-border-width, 1px);
+    padding: 0;
+}
+
+/* The segments sit in one row whatever the orientation of the group: Vaadin's base styles stack the items in a column
+   unless the group is horizontal, and give a horizontal group a block padding and border that the track replaces.
+   Each segment is as wide as its content, and the extra width of a stretched group is shared equally among them. */
+vaadin-radio-group.segment-group::part(group-field) {
+    display: flex;
+    flex-flow: row nowrap;
+    align-items: stretch;
+    gap: var(--vaadin-tabs-gap);
+    padding: var(--vaadin-tabs-padding);
+    border: none;
+    border-radius: var(--vaadin-tabs-border-radius);
+    background: var(--vaadin-background-container);
+}
+
+vaadin-radio-group.segment-group > vaadin-radio-button {
+    /* The input stretches over the gap between the radio and the label; without the radio there is none */
+    --vaadin-radio-button-gap: 0;
+    /* An unchosen label is muted, as an unselected tab's is */
+    --vaadin-radio-button-label-color: var(--vaadin-text-color-secondary);
+    --vaadin-radio-button-label-font-weight: var(--vaadin-tab-font-weight);
+    /* Aura's inner container adds no box, so the stretched input covers the whole item */
+    position: relative;
+    flex: 1 0 auto;
+    /* Vaadin fits the height of a radio button to its content, which would keep a segment from stretching to the
+       height of the track */
+    height: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: var(--vaadin-padding-block-container) var(--vaadin-padding-inline-container);
+    /* Transparent, so that a view can mark a segment by its border style and color alone */
+    border: var(--_segment-group-item-border-width) solid transparent;
+    border-radius: var(--vaadin-tab-border-radius);
+}
+
+vaadin-radio-group.segment-group > vaadin-radio-button::part(radio) {
+    display: none;
+}
+
+/* The item's baseline guide would push the label off center, and a segment needs none */
+vaadin-radio-group.segment-group > vaadin-radio-button::before {
+    content: none;
+}
+
+/* The input covers the segment's border too, as the fill of the chosen segment does */
+vaadin-radio-group.segment-group > vaadin-radio-button > input {
+    position: absolute;
+    inset: calc(var(--_segment-group-item-border-width) * -1);
+}
+
+/* The label centers the content of the segment and adds nothing else. A read-only group disables its unchosen items,
+   which Vaadin fades: the label colors mark the states instead */
+vaadin-radio-group.segment-group > vaadin-radio-button > label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 1;
+}
+
+/* The compact variant: smaller icons and less room around them. The track is as wide around the segments as between
+   them, and the corners of both stay concentric */
+vaadin-radio-group.segment-group.segment-group-compact::part(group-field) {
+    padding: var(--vaadin-tabs-gap);
+    border-radius: var(--vaadin-tab-border-radius);
+}
+
+vaadin-radio-group.segment-group.segment-group-compact > vaadin-radio-button {
+    /* 24px, the smallest target that is easy to hit */
+    min-height: 1.5rem;
+    padding: 0 var(--vaadin-padding-s);
+    border-radius: calc(var(--vaadin-tab-border-radius) - var(--vaadin-tabs-gap));
+}
+
+vaadin-radio-group.segment-group.segment-group-compact > vaadin-radio-button vaadin-icon {
+    --vaadin-icon-size: var(--aura-font-size-l);
+}
+
+/* As on Aura's tabs, only the label of an unchosen segment reacts to the pointer, darkening on hover. A press changes
+   nothing that the choice itself does not show */
+@media (any-hover: hover) {
+    vaadin-radio-group.segment-group:not([readonly], [disabled]) > vaadin-radio-button:not([checked], [disabled]):hover {
+        --vaadin-radio-button-label-color: var(--vaadin-text-color);
+    }
+}
+
+/* The radio carried the focus ring. As on Aura's tabs and buttons, it is drawn inside the edge of a segment, and
+   outside a chosen segment that is filled, or outlined in a read-only group, so that it does not merge with its edge */
+vaadin-radio-group.segment-group > vaadin-radio-button[focus-ring] {
+    outline: var(--vaadin-focus-ring-width) solid var(--vaadin-focus-ring-color);
+    outline-offset: calc(var(--vaadin-focus-ring-width) * -1);
+}
+
+vaadin-radio-group.segment-group > vaadin-radio-button[focus-ring][checked]:where(.segment-group-filled, vaadin-radio-group.segment-group-filled > *),
+vaadin-radio-group.segment-group[readonly] > vaadin-radio-button[focus-ring][checked] {
+    outline-offset: 1px;
+}
+
+/* Read-only as Aura shows a read-only field: a dashed border along the track's inner edge, and no fill */
+vaadin-radio-group.segment-group[readonly]::part(group-field) {
+    outline: var(--_segment-group-border-width) dashed var(--vaadin-border-color);
+    outline-offset: calc(var(--_segment-group-border-width) * -1);
+    background: transparent;
+}
+
+vaadin-radio-group.segment-group[readonly] > vaadin-radio-button[focus-ring] {
+    outline-style: dashed;
+}
+
+/* The chosen segment, as the selected one of Aura's tabs: a raised surface with the label in the accent text color.
+   Aura derives its surface variables only on the elements it lists, which a radio button is not, so the surface is
+   drawn from the background colors. The rules of the chosen segment come in the order of the states, so that each
+   later state wins: filled, then read-only and disabled, then forced colors */
+vaadin-radio-group.segment-group > vaadin-radio-button[checked] {
+    --vaadin-radio-button-label-color: var(--aura-accent-text-color);
+    background: light-dark(var(--vaadin-background-color), var(--vaadin-background-container-strong)) border-box;
+    border-color: light-dark(transparent, oklch(1 0 0 / 0.03));
+    box-shadow: 0 0 0 1px light-dark(oklch(0 0 0 / 0.02), transparent), var(--aura-shadow-s);
+}
+
+/* The filled variant, as in Aura's filled tabs: on the group it fills every chosen segment, on an item only that one.
+   Its specificity is that of the rule above */
+vaadin-radio-group.segment-group > vaadin-radio-button[checked]:where(.segment-group-filled, vaadin-radio-group.segment-group-filled > *) {
+    --vaadin-radio-button-label-color: var(--aura-accent-contrast-color);
+    background: var(--aura-accent-color) border-box;
+}
+
+/* A read-only group: the chosen segment, filled or not, is told apart by more than the hue of its label, with a tint
+   of its color, an outline in the label's color and a heavier label */
+vaadin-radio-group.segment-group[readonly] > vaadin-radio-button[checked] {
+    --vaadin-radio-button-label-color: var(--aura-accent-text-color);
+    --vaadin-radio-button-label-font-weight: var(--aura-font-weight-semibold);
+    background: color-mix(in srgb, var(--aura-accent-color) 15%, transparent);
+    border-color: transparent;
+    box-shadow: inset 0 0 0 var(--_segment-group-border-width) var(--aura-accent-text-color);
+}
+
+/* A disabled group, and a disabled item of an enabled one, show their labels in the disabled text color. The unchosen
+   items of a read-only group are disabled too, but keep their colors */
+vaadin-radio-group.segment-group[disabled] > vaadin-radio-button,
+vaadin-radio-group.segment-group:not([readonly], [disabled]) > vaadin-radio-button[disabled] {
+    --vaadin-radio-button-label-color: var(--vaadin-text-color-disabled);
+}
+
+/* A disabled chosen segment keeps the raised surface, also where it would be filled, as no accent marks a choice that
+   cannot be changed */
+vaadin-radio-group.segment-group[disabled] > vaadin-radio-button[checked],
+vaadin-radio-group.segment-group > vaadin-radio-button[checked][disabled] {
+    --vaadin-radio-button-label-color: var(--vaadin-text-color-disabled);
+    background: light-dark(var(--vaadin-background-color), var(--vaadin-background-container-strong)) border-box;
+    border-color: light-dark(transparent, oklch(1 0 0 / 0.03));
+    box-shadow: 0 0 0 1px light-dark(oklch(0 0 0 / 0.02), transparent), var(--aura-shadow-s);
+}
+
+/* Forced colors (a high contrast mode) replace the theme's colors with the system's, so the states are drawn in
+   system colors: the track gets an outline, the chosen segment takes the selected-item colors */
+@media (forced-colors: active) {
+    vaadin-radio-group.segment-group::part(group-field) {
+        outline: var(--_segment-group-border-width) solid ButtonText;
+        outline-offset: calc(var(--_segment-group-border-width) * -1);
+        background: ButtonFace;
+    }
+
+    vaadin-radio-group.segment-group > vaadin-radio-button {
+        --vaadin-radio-button-label-color: ButtonText;
+        color: ButtonText;
+    }
+
+    vaadin-radio-group.segment-group > vaadin-radio-button[focus-ring] {
+        outline-color: Highlight;
+    }
+
+    vaadin-radio-group.segment-group[readonly]::part(group-field) {
+        outline-style: dashed;
+        background: transparent;
+    }
+
+    vaadin-radio-group.segment-group[disabled] > vaadin-radio-button,
+    vaadin-radio-group.segment-group:not([readonly], [disabled]) > vaadin-radio-button[disabled] {
+        --vaadin-radio-button-label-color: GrayText;
+    }
+
+    /* As specific as the rules of each state of the chosen segment, which it replaces, filled or not */
+    vaadin-radio-group.segment-group > vaadin-radio-button[checked],
+    vaadin-radio-group.segment-group[readonly] > vaadin-radio-button[checked],
+    vaadin-radio-group.segment-group[disabled] > vaadin-radio-button[checked],
+    vaadin-radio-group.segment-group > vaadin-radio-button[checked][disabled] {
+        forced-color-adjust: none;
+        --vaadin-radio-button-label-color: SelectedItemText;
+        color: SelectedItemText;
+        background: SelectedItem;
+        box-shadow: none;
+    }
+}

@@ -72,7 +72,7 @@
 }
 
 /* The editor mode switch starts the row, and the buttons go to the end. */
-.dynmod-settings-view .header-box .tab-list {
+.dynmod-settings-view .header-box .editor-mode-field {
     margin-inline-end: auto;
 }
 
@@ -100,7 +100,7 @@
         align-items: start;
     }
 
-    .dynmod-settings-view .header-box .tab-list {
+    .dynmod-settings-view .header-box .editor-mode-field {
         align-self: stretch;
         margin-inline-end: 0;
     }

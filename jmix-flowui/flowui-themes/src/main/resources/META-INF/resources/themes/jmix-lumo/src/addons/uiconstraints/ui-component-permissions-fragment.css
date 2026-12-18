@@ -67,73 +67,17 @@
     max-width: 100%;
 }
 
-/* A rule group, the Visibility or Editing of a component: a radio button group that reads as one segmented control,
-   since only one of its items can be chosen. The items sit in a track, the radio of each item is hidden and its label
-   is the segment. The item's native input stretches over the whole segment, so a click anywhere on it chooses the
-   item, and the keyboard works as it does for the group's radio buttons.
-   The value colors of the chosen segment follow in their own block. */
-
-.ui-component-permissions-fragment .rule-group {
-    /* Lumo has no variable for the width of a border */
-    --_rule-border-width: 1px;
-    --_rule-focus-ring-color: var(--vaadin-focus-ring-color, var(--lumo-primary-color-50pct));
-    --_rule-focus-ring-width: var(--vaadin-focus-ring-width, 2px);
-    padding: 0;
-}
-
-/* Segments of equal width, each as wide as the widest of them; the column takes the width of the group */
-.ui-component-permissions-fragment .rule-group::part(group-field) {
-    display: grid;
-    grid-auto-columns: 1fr;
-    grid-auto-flow: column;
-    gap: calc(var(--lumo-space-xs) / 2);
-    padding: calc(var(--lumo-space-xs) / 2);
-    border-radius: var(--lumo-border-radius-m);
-    background: var(--lumo-contrast-5pct);
-}
-
-.ui-component-permissions-fragment .rule-group > vaadin-radio-button {
-    --vaadin-radio-button-label-color: var(--lumo-secondary-text-color);
-    --vaadin-radio-button-label-font-size: var(--lumo-font-size-s);
-    --vaadin-radio-button-label-padding: 0;
-    color: var(--vaadin-radio-button-label-color);
-    font-weight: 500;
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    padding: var(--lumo-space-xs) var(--lumo-space-m);
-    border: var(--_rule-border-width) solid transparent;
-    border-radius: var(--lumo-border-radius-s);
-    cursor: var(--lumo-clickable-cursor);
-}
-
-.ui-component-permissions-fragment .rule-group > vaadin-radio-button::part(radio) {
-    display: none;
-}
-
-.ui-component-permissions-fragment .rule-group > vaadin-radio-button > input {
-    position: absolute;
-    inset: 0;
-    cursor: inherit;
-}
-
-/* A read-only group disables its unchosen items: the label colors mark the states instead.
-   The label holds the icon of the segment, which takes the label color, and the text that names the segment */
-.ui-component-permissions-fragment .rule-group > vaadin-radio-button > label {
-    display: flex;
-    color: inherit;
-    padding: 0;
-}
+/* A rule group, the Visibility or Editing of a component, is a compact segment group of icons. Its segments are colored
+   by their value through Lumo's primary color variables: the chosen segment of an effect is filled with the color of
+   its value, while Not set carries no fill and stays the raised base color. */
 
 /* The content of the label adds no box of its own */
-.ui-component-permissions-fragment .rule-group > vaadin-radio-button > label > span {
+.ui-component-permissions-fragment vaadin-radio-group.segment-group > vaadin-radio-button > label > span {
     display: contents;
 }
 
 /* The text that names the segment is out of sight, while assistive technologies still read it */
-.ui-component-permissions-fragment .rule-group .rule-segment-label {
+.ui-component-permissions-fragment vaadin-radio-group.segment-group .rule-segment-label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -142,112 +86,41 @@
     white-space: nowrap;
 }
 
-/* The compact variant: smaller icons and less room around them */
-.ui-component-permissions-fragment .rule-group.compact > vaadin-radio-button {
-    /* 24px, the smallest target that is easy to hit */
-    min-height: 1.5rem;
-    padding: 0 var(--lumo-space-s);
+.ui-component-permissions-fragment vaadin-radio-group.segment-group > vaadin-radio-button.rule-not-set {
+    --lumo-primary-color: var(--lumo-base-color);
+    --lumo-primary-contrast-color: var(--lumo-body-text-color);
+    --lumo-primary-text-color: var(--lumo-body-text-color);
+    --lumo-primary-color-10pct: var(--lumo-contrast-10pct);
 }
 
-.ui-component-permissions-fragment .rule-group.compact vaadin-icon {
-    --vaadin-icon-size: var(--lumo-font-size-m);
+.ui-component-permissions-fragment vaadin-radio-group.segment-group > vaadin-radio-button.rule-hidden {
+    --lumo-primary-color: var(--lumo-error-color);
+    --lumo-primary-contrast-color: var(--lumo-error-contrast-color);
+    --lumo-primary-text-color: var(--lumo-error-text-color);
+    --lumo-primary-color-10pct: var(--lumo-error-color-10pct);
 }
 
-/* The ring lies right outside the fill of the chosen segment, so that it ends with the narrower track */
-.ui-component-permissions-fragment .rule-group.compact > vaadin-radio-button[focus-ring][checked] {
-    outline-offset: 0;
+.ui-component-permissions-fragment vaadin-radio-group.segment-group > vaadin-radio-button:is(.rule-visible, .rule-editable) {
+    --lumo-primary-color: var(--lumo-success-color);
+    --lumo-primary-contrast-color: var(--lumo-success-contrast-color);
+    --lumo-primary-text-color: var(--lumo-success-text-color);
+    --lumo-primary-color-10pct: var(--lumo-success-color-10pct);
 }
 
-@media (any-hover: hover) {
-    .ui-component-permissions-fragment .rule-group:not([readonly], [disabled]) > vaadin-radio-button:not([checked], [disabled]):hover {
-        --vaadin-radio-button-label-color: var(--lumo-body-text-color);
-        background: var(--lumo-contrast-5pct);
-    }
-
-    /* The label of the marked segment of the inherited rule keeps its color */
-    .ui-component-permissions-fragment .rule-group:not([readonly], [disabled]) > vaadin-radio-button.rule-inherited:not([checked], [disabled]):hover {
-        --vaadin-radio-button-label-color: var(--_rule-text-color);
-    }
-}
-
-.ui-component-permissions-fragment .rule-group > vaadin-radio-button[focus-ring] {
-    outline: var(--_rule-focus-ring-width) solid var(--_rule-focus-ring-color);
-    outline-offset: calc(var(--_rule-focus-ring-width) * -1);
-}
-
-.ui-component-permissions-fragment .rule-group > vaadin-radio-button[focus-ring][checked] {
-    outline-offset: 1px;
-}
-
-/* Read-only as Lumo shows a read-only field: a dashed border along the track's inner edge, and no fill */
-.ui-component-permissions-fragment .rule-group[readonly]::part(group-field) {
-    outline: var(--_rule-border-width) dashed var(--lumo-contrast-30pct);
-    outline-offset: calc(var(--_rule-border-width) * -1);
-    background: transparent;
-}
-
-.ui-component-permissions-fragment .rule-group[readonly] > vaadin-radio-button {
-    cursor: default;
-}
-
-/* Lumo stops the pointer at a disabled radio button, so the tooltips of the unchosen segments of a read-only group
-   would not open. The disabled native input still keeps a click from choosing the segment */
-.ui-component-permissions-fragment .rule-group > vaadin-radio-button[disabled] {
-    pointer-events: auto;
-    cursor: default;
-}
-
-/* The value colors. The chosen segment is filled with the color of its value, Not set with the raised base color */
-
-.ui-component-permissions-fragment .rule-group > vaadin-radio-button.rule-not-set {
-    --_rule-color: var(--lumo-base-color);
-    --_rule-contrast-color: var(--lumo-body-text-color);
-    --_rule-text-color: var(--lumo-body-text-color);
-    --_rule-tint: var(--lumo-contrast-10pct);
-}
-
-.ui-component-permissions-fragment .rule-group > vaadin-radio-button.rule-hidden {
-    --_rule-color: var(--lumo-error-color);
-    --_rule-contrast-color: var(--lumo-error-contrast-color);
-    --_rule-text-color: var(--lumo-error-text-color);
-    --_rule-tint: var(--lumo-error-color-10pct);
-}
-
-.ui-component-permissions-fragment .rule-group > vaadin-radio-button:is(.rule-visible, .rule-editable) {
-    --_rule-color: var(--lumo-success-color);
-    --_rule-contrast-color: var(--lumo-success-contrast-color);
-    --_rule-text-color: var(--lumo-success-text-color);
-    --_rule-tint: var(--lumo-success-color-10pct);
-}
-
-.ui-component-permissions-fragment .rule-group > vaadin-radio-button.rule-read-only {
-    --_rule-color: var(--lumo-warning-color);
-    --_rule-contrast-color: var(--lumo-warning-contrast-color);
-    --_rule-text-color: var(--lumo-warning-text-color);
-    --_rule-tint: var(--lumo-warning-color-10pct);
-}
-
-.ui-component-permissions-fragment .rule-group > vaadin-radio-button[checked] {
-    --vaadin-radio-button-label-color: var(--_rule-contrast-color);
-    background: var(--_rule-color);
-    box-shadow: var(--lumo-box-shadow-xs);
+.ui-component-permissions-fragment vaadin-radio-group.segment-group > vaadin-radio-button.rule-read-only {
+    --lumo-primary-color: var(--lumo-warning-color);
+    --lumo-primary-contrast-color: var(--lumo-warning-contrast-color);
+    --lumo-primary-text-color: var(--lumo-warning-text-color);
+    --lumo-primary-color-10pct: var(--lumo-warning-color-10pct);
 }
 
 /* The segment of the rule of the base roles, while the role sets none: a dashed border and a label in its color.
-   Unlike a read-only group, whose track is dashed, it is a segment inside a solid track */
-.ui-component-permissions-fragment .rule-group > vaadin-radio-button.rule-inherited:not([checked]) {
-    --vaadin-radio-button-label-color: var(--_rule-text-color);
+   Unlike a read-only group, whose track is dashed, it is a segment inside a solid track. The rule is as specific as
+   the hover rule of the segment group and comes after it, so the label keeps its color on hover */
+.ui-component-permissions-fragment vaadin-radio-group.segment-group > vaadin-radio-button.rule-inherited:not([checked]) {
+    --vaadin-radio-button-label-color: var(--lumo-primary-text-color);
     border-style: dashed;
-    border-color: var(--_rule-text-color);
-}
-
-/* A read-only group: the chosen segment is told apart by more than the hue of its label, with a tint of its color,
-   an outline in the label's color and a heavier label */
-.ui-component-permissions-fragment .rule-group[readonly] > vaadin-radio-button[checked] {
-    --vaadin-radio-button-label-color: var(--_rule-text-color);
-    font-weight: 600;
-    background: var(--_rule-tint);
-    box-shadow: inset 0 0 0 var(--_rule-border-width) var(--_rule-text-color);
+    border-color: var(--lumo-primary-text-color);
 }
 
 /* The icon before the explanations of the rules of a component. Lumo's small badge is higher than the line of text in
@@ -258,42 +131,8 @@
     margin-inline: 0 var(--lumo-space-xs);
 }
 
-/* Forced colors (a high contrast mode) replace the theme's colors with the system's, so the states are drawn in
-   system colors: the track gets an outline, the chosen segment takes the selected-item colors */
 @media (forced-colors: active) {
-    .ui-component-permissions-fragment .rule-group::part(group-field) {
-        outline: var(--_rule-border-width) solid ButtonText;
-        outline-offset: calc(var(--_rule-border-width) * -1);
-        background: ButtonFace;
-    }
-
-    .ui-component-permissions-fragment .rule-group > vaadin-radio-button {
-        --vaadin-radio-button-label-color: ButtonText;
-    }
-
-    .ui-component-permissions-fragment .rule-group > vaadin-radio-button[checked] {
-        forced-color-adjust: none;
-        --vaadin-radio-button-label-color: SelectedItemText;
-        background: SelectedItem;
-    }
-
-    .ui-component-permissions-fragment .rule-group > vaadin-radio-button.rule-inherited:not([checked]) {
+    .ui-component-permissions-fragment vaadin-radio-group.segment-group > vaadin-radio-button.rule-inherited:not([checked]) {
         border-color: ButtonText;
-    }
-
-    .ui-component-permissions-fragment .rule-group > vaadin-radio-button[focus-ring] {
-        outline-color: Highlight;
-    }
-
-    .ui-component-permissions-fragment .rule-group[readonly]::part(group-field) {
-        outline-style: dashed;
-        background: transparent;
-    }
-
-    /* The dashed track tells a read-only group; its chosen segment takes the selected-item colors too */
-    .ui-component-permissions-fragment .rule-group[readonly] > vaadin-radio-button[checked] {
-        --vaadin-radio-button-label-color: SelectedItemText;
-        background: SelectedItem;
-        box-shadow: none;
     }
 }

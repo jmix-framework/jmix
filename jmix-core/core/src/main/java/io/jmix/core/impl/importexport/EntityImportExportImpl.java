@@ -31,6 +31,7 @@ import io.jmix.core.metamodel.model.Range;
 import io.jmix.core.metamodel.model.Store;
 import io.jmix.core.validation.EntityValidationException;
 import io.jmix.core.validation.group.RestApiChecks;
+import jakarta.persistence.Version;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Valid;
 import jakarta.validation.Validator;
@@ -423,9 +424,7 @@ public class EntityImportExportImpl implements EntityImportExport {
             }
 
             if (metaProperty.getRange().isDatatype()) {
-                if (!"version".equals(metaProperty.getName())) {
-                    EntityValues.setValue(dstEntity, propertyName, EntityValues.getValue(srcEntity, propertyName));
-                } else if (optimisticLocking) {
+                if (optimisticLocking || !metaProperty.getAnnotatedElement().isAnnotationPresent(Version.class)) {
                     EntityValues.setValue(dstEntity, propertyName, EntityValues.getValue(srcEntity, propertyName));
                 }
             } else if (metaProperty.getRange().isEnum()) {
@@ -621,7 +620,7 @@ public class EntityImportExportImpl implements EntityImportExport {
 
         for (EntityImportPlanProperty vp : importPlanProperty.getPlan().getProperties()) {
             MetaProperty mp = embeddedAttrMetaClass.getProperty(vp.getName());
-            if ((mp.getRange().isDatatype() && !"version".equals(mp.getName())) || mp.getRange().isEnum()) {
+            if (mp.getRange().isDatatype() || mp.getRange().isEnum()) {
                 EntityValues.setValue(dstEmbeddedEntity, vp.getName(), EntityValues.getValue(srcEmbeddedEntity, vp.getName()));
             } else if (mp.getRange().isClass()) {
                 FetchPlan fetchPlanProperty = fetchPlan.getProperty(propertyName) != null ? fetchPlan.getProperty(propertyName).getFetchPlan() : null;

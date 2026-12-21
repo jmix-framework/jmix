@@ -24,6 +24,7 @@ import io.jmix.core.*;
 import io.jmix.data.DataConfiguration;
 import io.jmix.eclipselink.EclipselinkConfiguration;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.OptimisticLockException;
 import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -155,6 +156,7 @@ public class EntityImportExportTest {
         jdbc.update("delete from TESTIMPORTEXPORT_PLANT_MODEL_LINK");
         jdbc.update("delete from TESTIMPORTEXPORT_PLANT");
         jdbc.update("delete from TESTIMPORTEXPORT_MODEL");
+        jdbc.update("delete from TESTIMPORTEXPORT_DOCUMENT");
     }
 
     @Test
@@ -733,6 +735,96 @@ public class EntityImportExportTest {
             assertEquals("Russia", reloadedDriver.getAddress().getCountry());
             assertEquals("Moscow", reloadedDriver.getAddress().getCity());
         });
+    }
+
+    @Test
+    void testImportStaleEntityWithRenamedVersionAttr() {
+        Document document = dataManager.save(createDocument());
+        String json = entityImportExport.exportEntitiesToJSON(List.of(document));
+        renameDocument(document, "Changed after export");
+
+        EntityImportPlan importPlan = entityImportPlans.builder(Document.class)
+                .addProperties("name", "lastUpdated")
+                .build();
+
+        entityImportExport.importEntitiesFromJson(json, importPlan);
+
+        assertEquals("Contract", reloadDocument(document).getName());
+    }
+
+    @Test
+    void testImportStaleEntityWithRenamedVersionAttrAndOptimisticLocking() {
+        Document document = dataManager.save(createDocument());
+        renameDocument(document, "Changed after export");
+
+        EntityImportPlan importPlan = entityImportPlans.builder(Document.class)
+                .addProperties("name", "lastUpdated")
+                .build();
+
+        assertThrows(OptimisticLockException.class, () ->
+                entityImportExport.importEntities(List.of(document), importPlan, false, true));
+
+        assertEquals("Changed after export", reloadDocument(document).getName());
+    }
+
+    @Test
+    void testImportNewEntityWithRegularVersionAttr() {
+        Document document = createDocument();
+
+        EntityImportPlan importPlan = entityImportPlans.builder(Document.class)
+                .addLocalProperties()
+                .build();
+
+        entityImportExport.importEntities(List.of(document), importPlan);
+
+        assertEquals("1.0", reloadDocument(document).getVersion());
+    }
+
+    @Test
+    void testImportExistingEntityWithRegularVersionAttr() {
+        Document document = dataManager.save(createDocument());
+        document.setVersion("2.0");
+
+        EntityImportPlan importPlan = entityImportPlans.builder(Document.class)
+                .addLocalProperties()
+                .build();
+
+        entityImportExport.importEntities(List.of(document), importPlan);
+
+        assertEquals("2.0", reloadDocument(document).getVersion());
+    }
+
+    @Test
+    void testImportEmbeddedAttrWithRegularVersionAttr() {
+        Document document = dataManager.save(createDocument());
+        document.getTemplate().setVersion("T2");
+
+        EntityImportPlan importPlan = entityImportPlans.builder(Document.class)
+                .addEmbeddedProperty("template",
+                        entityImportPlans.builder(DocumentTemplate.class).addLocalProperties().build())
+                .build();
+
+        entityImportExport.importEntities(List.of(document), importPlan);
+
+        assertEquals("T2", reloadDocument(document).getTemplate().getVersion());
+    }
+
+    Document createDocument() {
+        Document document = metadata.create(Document.class);
+        document.setName("Contract");
+        document.setVersion("1.0");
+        document.getTemplate().setVersion("T1");
+        return document;
+    }
+
+    void renameDocument(Document document, String name) {
+        Document storedDocument = reloadDocument(document);
+        storedDocument.setName(name);
+        dataManager.saveWithoutReload(storedDocument);
+    }
+
+    Document reloadDocument(Document document) {
+        return dataManager.load(Document.class).id(document.getId()).one();
     }
 
     @Test

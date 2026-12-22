@@ -67,7 +67,7 @@ javaPlatform {
 }
 
 dependencies {
-    api platform("org.springframework.boot:spring-boot-dependencies:4.1.2")
+    api platform("org.springframework.boot:spring-boot-dependencies:4.2.1")
     api platform('com.fasterxml.jackson:jackson-bom:2.22.3') // Remove when Spring Boot moves to Jackson 2.23\3.3
     api platform('tools.jackson:jackson-bom:3.2.3')
     api platform('org.springframework.ai:spring-ai-bom:2.0.0')

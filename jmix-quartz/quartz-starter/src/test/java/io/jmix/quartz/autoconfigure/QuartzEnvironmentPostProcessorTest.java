@@ -18,8 +18,12 @@ package io.jmix.quartz.autoconfigure;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.EnvironmentPostProcessor;
 import org.springframework.boot.SpringApplication;
+import org.springframework.core.io.support.SpringFactoriesLoader;
 import org.springframework.mock.env.MockEnvironment;
+
+import java.util.List;
 
 public class QuartzEnvironmentPostProcessorTest {
 
@@ -89,5 +93,16 @@ public class QuartzEnvironmentPostProcessorTest {
         Assertions.assertEquals("org.quartz.impl.jdbcjobstore.PostgreSQLDelegate",
                 environment.getProperty(DRIVER_DELEGATE_PROPERTY));
         Assertions.assertEquals("true", environment.getProperty(USE_DB_LOCKS_PROPERTY));
+    }
+
+    @Test
+    void testRegisteredAsEnvironmentPostProcessor() {
+        // Spring Boot's own post processors need constructor arguments, so their instantiation failures are ignored.
+        List<EnvironmentPostProcessor> postProcessors = SpringFactoriesLoader
+                .forDefaultResourceLocation(getClass().getClassLoader())
+                .load(EnvironmentPostProcessor.class, (factoryType, factoryImplementationName, failure) -> {
+                });
+
+        Assertions.assertTrue(postProcessors.stream().anyMatch(QuartzEnvironmentPostProcessor.class::isInstance));
     }
 }

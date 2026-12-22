@@ -16,7 +16,7 @@
 
 package io.jmix.aitoolsflowui.service;
 
-import com.vaadin.flow.component.ai.provider.LLMProvider;
+import com.vaadin.flow.component.ai.provider.LlmProvider;
 import io.jmix.aitoolsflowui.model.AiChatMessage;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -36,7 +36,7 @@ public class AiChatResponseSpec {
     protected String correlationId;
 
     @Nullable
-    protected LLMProvider llmProvider;
+    protected LlmProvider llmProvider;
 
     /**
      * Creates a spec for responding to the given message.
@@ -87,7 +87,7 @@ public class AiChatResponseSpec {
      * @return the provider, or {@code null} if none was set
      */
     @Nullable
-    public LLMProvider getLlmProvider() {
+    public LlmProvider getLlmProvider() {
         return llmProvider;
     }
 
@@ -98,7 +98,7 @@ public class AiChatResponseSpec {
      * @param llmProvider the provider, or {@code null} for the service's choice
      * @return this spec
      */
-    public AiChatResponseSpec setLlmProvider(@Nullable LLMProvider llmProvider) {
+    public AiChatResponseSpec setLlmProvider(@Nullable LlmProvider llmProvider) {
         this.llmProvider = llmProvider;
         return this;
     }

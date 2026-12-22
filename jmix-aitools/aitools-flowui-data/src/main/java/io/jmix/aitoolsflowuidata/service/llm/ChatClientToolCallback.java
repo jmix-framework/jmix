@@ -16,7 +16,7 @@
 
 package io.jmix.aitoolsflowuidata.service.llm;
 
-import com.vaadin.flow.component.ai.provider.LLMProvider;
+import com.vaadin.flow.component.ai.provider.LlmProvider;
 import io.jmix.core.annotation.Internal;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -31,7 +31,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Offers a tool of an {@link LLMProvider.LLMRequest} to the Spring AI model of {@link ChatClientLlmProvider}.
+ * Offers a tool of an {@link LlmProvider.LlmRequest} to the Spring AI model of {@link ChatClientLlmProvider}.
  */
 @Internal
 @NullMarked
@@ -44,10 +44,10 @@ public class ChatClientToolCallback implements ToolCallback {
 
     protected static final JsonMapper JSON_MAPPER = JsonMapper.builder().build();
 
-    protected final LLMProvider.ToolSpec tool;
+    protected final LlmProvider.ToolSpec tool;
     protected final ToolDefinition definition;
 
-    public ChatClientToolCallback(LLMProvider.ToolSpec tool) {
+    public ChatClientToolCallback(LlmProvider.ToolSpec tool) {
         this.tool = tool;
 
         String schema = tool.getParametersSchema();

@@ -19,6 +19,7 @@ import '@vaadin/multi-select-combo-box/src/vaadin-multi-select-combo-box-contain
 import '@vaadin/multi-select-combo-box/src/vaadin-multi-select-combo-box-item.js';
 import '@vaadin/multi-select-combo-box/src/vaadin-multi-select-combo-box-overlay.js';
 import '@vaadin/multi-select-combo-box/src/vaadin-multi-select-combo-box-scroller.js';
+import '@vaadin/multi-select-combo-box/src/vaadin-multi-select-combo-box-select-all-button.js';
 import {html, LitElement} from 'lit';
 import {ifDefined} from 'lit/directives/if-defined.js';
 import {defineCustomElement} from '@vaadin/component-base/src/define.js';
@@ -33,7 +34,7 @@ import {
 import {MultiSelectComboBoxMixin} from '@vaadin/multi-select-combo-box/src/vaadin-multi-select-combo-box-mixin.js';
 import {jmixMultiSelectComboBoxPickerStyles} from "./styles/jmix-multi-select-combo-box-picker-base-styles";
 
-// CAUTION: copied from @vaadin/multi-select-combo-box [last update Vaadin 25.3.10]
+// CAUTION: copied from @vaadin/multi-select-combo-box [last update Vaadin 25.4.0]
 class JmixMultiSelectComboBoxPicker extends MultiSelectComboBoxMixin(
     ThemableMixin(ElementMixin(PolylitMixin(LumoInjectionMixin(LitElement))))) {
 
@@ -43,6 +44,14 @@ class JmixMultiSelectComboBoxPicker extends MultiSelectComboBoxMixin(
 
     static get styles() {
         return [inputFieldShared, multiSelectComboBoxStyles, jmixMultiSelectComboBoxPickerStyles];
+    }
+
+    constructor() {
+        super();
+
+        // Vaadin's combo box connector sets the handler only for the 'vaadin-multi-select-combo-box' tag,
+        // and the select all button isn't shown without it.
+        this._toggleSelectAllHandler = () => this.$server.toggleSelectAll();
     }
 
     /** @protected */
@@ -87,6 +96,7 @@ class JmixMultiSelectComboBoxPicker extends MultiSelectComboBoxMixin(
 
             <vaadin-multi-select-combo-box-overlay
                     id="overlay"
+                    role="application"
                     exportparts="overlay, content, loader"
                     .owner="${this}"
                     .dir="${this.dir}"
@@ -96,6 +106,7 @@ class JmixMultiSelectComboBoxPicker extends MultiSelectComboBoxMixin(
                     .positionTarget="${this._inputField}"
                     no-vertical-overlap
             >
+                <slot name="select-all"></slot>
                 <slot name="overlay"></slot>
             </vaadin-multi-select-combo-box-overlay>
         `;

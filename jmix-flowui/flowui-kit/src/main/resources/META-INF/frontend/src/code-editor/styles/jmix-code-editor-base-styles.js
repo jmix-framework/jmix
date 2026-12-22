@@ -135,6 +135,11 @@ export const statesStyles = css`
     :host([readonly]) [part='input-field']::after {
         border: none;
     }
+
+    /* Ace has no text baseline to align the label with, so the field is stretched and the label stays at the top. */
+    :host(:is([theme~='label-aside'], [data-form-layout-has-labels-aside])) [part='input-field'] {
+        align-self: stretch;
+    }
 `;
 
 export const jmixCodeEditorStyles = [contentStyles, statesStyles];

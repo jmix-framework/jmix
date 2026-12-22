@@ -81,6 +81,7 @@ class FormLayoutXmlLoadTest extends FlowuiTestSpecification {
             height == "50px"
             labelsAside
             labelSpacing == "1px"
+            labelTextAlign == FormLayout.LabelTextAlign.END
             maxColumns == 5
             maxHeight == "55px"
             maxWidth == "120px"

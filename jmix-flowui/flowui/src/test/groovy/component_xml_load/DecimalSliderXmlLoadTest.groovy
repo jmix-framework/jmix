@@ -90,6 +90,7 @@ class DecimalSliderXmlLoadTest extends FlowuiTestSpecification {
             requiredMessage == "requiredMessageString"
             step == 0.5d
             tabIndex == 3
+            themeNames.contains("label-aside")
             value == 2.5d
             valueAlwaysVisible
             valueChangeMode == ValueChangeMode.ON_CHANGE

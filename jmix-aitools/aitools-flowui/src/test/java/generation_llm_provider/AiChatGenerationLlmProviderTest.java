@@ -17,7 +17,7 @@
 package generation_llm_provider;
 
 import com.vaadin.flow.component.UI;
-import com.vaadin.flow.component.ai.provider.LLMProvider;
+import com.vaadin.flow.component.ai.provider.LlmProvider;
 import com.vaadin.flow.component.html.Div;
 import io.jmix.aitools.tool.AiToolStatusUpdate;
 import io.jmix.aitoolsflowui.generation.AiChatGeneration;
@@ -72,7 +72,7 @@ class AiChatGenerationLlmProviderTest {
     TestGenerationSubscriptions subscriptions;
     final TestGenerationLlmProviderListener listener = new TestGenerationLlmProviderListener();
     final Div owner = new Div();
-    final LLMProvider target = new TestLlmProvider();
+    final LlmProvider target = new TestLlmProvider();
     AiConversation conversation;
     AiChatGenerationLlmProvider provider;
     final AiChatMessage retried = message("Hi");
@@ -187,7 +187,7 @@ class AiChatGenerationLlmProviderTest {
     void stream_takesOnlyTheUserMessage() {
         provider.setConversation(conversation);
         startAccepted("Hi");
-        LLMProvider.LLMRequest request = request("Hi");
+        LlmProvider.LlmRequest request = request("Hi");
         when(request.systemPrompt()).thenReturn("Be brief");
         when(request.tools()).thenReturn(new Object[]{new Object()});
 
@@ -688,7 +688,7 @@ class AiChatGenerationLlmProviderTest {
 
     @Test
     void setHistory_ignored() {
-        LLMProvider realProvider = mock(LLMProvider.class);
+        LlmProvider realProvider = mock(LlmProvider.class);
         provider.setTarget(realProvider);
         clearInvocations(manager);
 
@@ -786,7 +786,7 @@ class AiChatGenerationLlmProviderTest {
         follow(provider.stream(request("  Hi  ")));
         verify(manager).start(any(), eq("Hi"), any());
 
-        LLMProvider.LLMRequest blank = request("   ");
+        LlmProvider.LlmRequest blank = request("   ");
         assertTrue(provider.isRunning());
         subscriptions.deliver(new AiChatGenerationCancelledEvent(this, conversation.getId(), GENERATION));
         follow(provider.stream(blank));
@@ -857,8 +857,8 @@ class AiChatGenerationLlmProviderTest {
                 .thenReturn(new AiChatGenerationStartResult(generationId, question(text)));
     }
 
-    LLMProvider.LLMRequest request(String text) {
-        LLMProvider.LLMRequest request = mock(LLMProvider.LLMRequest.class);
+    LlmProvider.LlmRequest request(String text) {
+        LlmProvider.LlmRequest request = mock(LlmProvider.LlmRequest.class);
         when(request.userMessage()).thenReturn(text);
         return request;
     }

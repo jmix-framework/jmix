@@ -17,12 +17,14 @@
 package io.jmix.flowui.kit.component.menubar;
 
 import com.vaadin.flow.component.*;
+import com.vaadin.flow.component.contextmenu.MenuDownloadManager;
 import com.vaadin.flow.component.contextmenu.MenuItem;
 import com.vaadin.flow.component.contextmenu.MenuItemsArrayGenerator;
 import com.vaadin.flow.component.contextmenu.SubMenu;
 import com.vaadin.flow.component.menubar.MenuBar;
 import com.vaadin.flow.component.shared.HasTooltip;
 import com.vaadin.flow.component.shared.SlotUtils;
+import com.vaadin.flow.component.shared.internal.BeforeClientResponseAction;
 import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.function.SerializableConsumer;
 import com.vaadin.flow.function.SerializableRunnable;
@@ -31,14 +33,22 @@ import io.jmix.flowui.kit.component.contextmenu.JmixMenuManager;
 import java.util.List;
 import java.util.stream.Stream;
 
-// CAUTION: copied from com.vaadin.flow.component.menubar.MenuBar [last update Vaadin 25.3.10]
+// CAUTION: copied from com.vaadin.flow.component.menubar.MenuBar [last update Vaadin 25.4.0]
 public class JmixMenuBar extends MenuBar
         implements HasMenuItemsEnhanced, Focusable<JmixMenuBar>, HasTooltip {
 
     protected JmixMenuManager<MenuBar, MenuItem, SubMenu> menuManager;
     protected MenuItemsArrayGenerator<MenuItem> menuItemsArrayGenerator;
 
-    protected boolean updateScheduled = false;
+    protected final MenuDownloadManager downloadManager = new MenuDownloadManager(
+            this, this::getItems, item -> item);
+
+    // When calling `generateItems` without arguments, it will use
+    // the previously generated items tree, re-filtering hidden items and
+    // re-rendering the root items = the menu bar buttons, which snapshot the
+    // item properties on render.
+    protected final BeforeClientResponseAction buttonsUpdate = new BeforeClientResponseAction(
+            this, () -> getElement().callJsFunction("$connector.generateItems"));
 
     public JmixMenuBar() {
         initComponent();
@@ -52,6 +62,7 @@ public class JmixMenuBar extends MenuBar
             @Override
             public void run() {
                 resetContent();
+                downloadManager.update();
             }
         };
         menuManager = new JmixMenuManager<>(this, resetContent,
@@ -150,18 +161,11 @@ public class JmixMenuBar extends MenuBar
     }
 
     protected void updateButtons() {
-        if (updateScheduled) {
-            return;
-        }
-        runBeforeClientResponse(ui -> {
-            // When calling `generateItems` without providing a node id, it
-            // will use the previously generated items tree, re-filtering
-            // hidden items and re-rendering the root items = the menu bar
-            // buttons, which snapshot the item properties on render.
-            getElement().executeJs("this.$connector.generateItems()");
-            updateScheduled = false;
-        });
-        updateScheduled = true;
+        buttonsUpdate.schedule();
+    }
+
+    protected MenuDownloadManager getDownloadManager() {
+        return downloadManager;
     }
 
     protected void ensureTooltipElement() {
@@ -177,11 +181,13 @@ public class JmixMenuBar extends MenuBar
     }
 
     protected void initConnector(String appId) {
-        getElement().executeJs(
-                "window.Vaadin.Flow.menubarConnector.initLazy(this, $0)",
-                appId);
+        getElement().executeJs("window.Vaadin.Flow.menubarConnector.initLazy(this)");
     }
 
+    /**
+     * @deprecated not used by the menu bar anymore
+     */
+    @Deprecated(since = "3.2", forRemoval = true)
     protected void runBeforeClientResponse(SerializableConsumer<UI> command) {
         getElement().getNode().runWhenAttached(ui -> ui
                 .beforeClientResponse(this, context -> command.accept(ui)));

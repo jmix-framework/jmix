@@ -73,6 +73,7 @@ public class FormLayoutLoader extends AbstractComponentLoader<JmixFormLayout> {
         loadInteger(element, "minColumns", resultComponent::setMinColumns);
         loadString(element, "columnWidth", resultComponent::setColumnWidth);
         loadString(element, "labelSpacing", resultComponent::setLabelSpacing);
+        loadEnum(element, FormLayout.LabelTextAlign.class, "labelTextAlign", resultComponent::setLabelTextAlign);
         loadString(element, "columnSpacing", resultComponent::setColumnSpacing);
         loadString(element, "rowSpacing", resultComponent::setRowSpacing);
         loadBoolean(element, "expandColumns", resultComponent::setExpandColumns);

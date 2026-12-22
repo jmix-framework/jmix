@@ -123,4 +123,15 @@
         flex-direction: column;
         gap: var(--lumo-space-s);
     }
+
+    :host(:is([theme~='label-aside'], [data-form-layout-has-labels-aside])) .jmix-twin-column-container {
+        display: contents;
+    }
+
+    :host(:is([theme~='label-aside'], [data-form-layout-has-labels-aside])) .jmix-twin-column-input-container {
+        display: grid;
+        grid-area: input;
+        justify-self: start;
+        max-width: 100%;
+    }
 }

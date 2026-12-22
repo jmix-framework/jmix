@@ -179,6 +179,7 @@
                     height="50px"
                     labelsAside="true"
                     labelSpacing="1px"
+                    labelTextAlign="END"
                     maxColumns="5"
                     maxHeight="55px"
                     maxWidth="120px"
@@ -356,7 +357,8 @@
 
         <card id="cardWithTitlesId"
               title="titleAttribute"
-              subtitle="subtitleAttribute">
+              subtitle="subtitleAttribute"
+              headingLevel="3">
             <title>
                 <span text="titleComponent"/>
             </title>

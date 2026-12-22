@@ -17,7 +17,7 @@
 package chat_generation;
 
 import com.vaadin.flow.component.ai.common.ChatMessage;
-import com.vaadin.flow.component.ai.provider.LLMProvider;
+import com.vaadin.flow.component.ai.provider.LlmProvider;
 import io.jmix.aitools.tool.AiToolRegistry;
 import io.jmix.aitoolsflowui.model.AiChatMessage;
 import io.jmix.aitoolsflowui.model.AiChatMessageType;
@@ -114,7 +114,7 @@ class AiChatDataServiceGenerationTest {
             assertEquals("Answer", answer);
             assertEquals(List.of("Hi", "Hello"), Objects.requireNonNull(provider.getHistory()).stream()
                     .map(ChatMessage::content).toList());
-            LLMProvider.LLMRequest request = Objects.requireNonNull(provider.getLastRequest());
+            LlmProvider.LlmRequest request = Objects.requireNonNull(provider.getLastRequest());
             assertEquals("How are you?", request.userMessage());
         });
     }
@@ -154,7 +154,7 @@ class AiChatDataServiceGenerationTest {
         systemAuthenticator.runWithSystem(() -> {
             AiConversation conversation = conversationService.create();
             AiChatMessage question = messageService.createMessage(conversation, AiChatMessageType.USER, "Hi");
-            LLMProvider provider = request -> Flux.just("Hel", "lo");
+            LlmProvider provider = request -> Flux.just("Hel", "lo");
 
             assertEquals("Hello", chatService.generateResponse(new AiChatResponseSpec(question).setLlmProvider(provider)));
             assertEquals("Hello", chatService.generateResponse(new AiChatResponseSpec(question).setLlmProvider(provider)));

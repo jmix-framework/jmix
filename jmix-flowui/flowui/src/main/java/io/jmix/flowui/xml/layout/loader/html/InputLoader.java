@@ -30,6 +30,8 @@ public class InputLoader extends AbstractComponentLoader<Input> {
     @Override
     public void loadComponent() {
         loadString(element, "type", resultComponent::setType);
+        loadString(element, "name", resultComponent::setName);
+        loadString(element, "autocomplete", resultComponent::setAutocomplete);
         loadEnum(element, InputMode.class, "inputMode", resultComponent::setInputMode);
 
         componentLoader().loadPlaceholder(resultComponent, element);

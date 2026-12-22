@@ -16,7 +16,7 @@
 
 package io.jmix.aitoolsflowui.service;
 
-import com.vaadin.flow.component.ai.provider.LLMProvider;
+import com.vaadin.flow.component.ai.provider.LlmProvider;
 import org.jspecify.annotations.NullMarked;
 
 /**
@@ -32,5 +32,5 @@ public interface AiChatLlmProviderFactory {
      * @return a new provider
      * @throws IllegalStateException if AI chat is not available
      */
-    LLMProvider create();
+    LlmProvider create();
 }

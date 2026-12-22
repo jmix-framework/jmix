@@ -29,6 +29,12 @@ public enum MenuFilterFieldVariant implements ThemeVariant {
     ALIGN_START("align-start"),
     ALIGN_END("align-end"),
     HELPER_ABOVE_FIELD("helper-above-field"),
+
+    /**
+     * Places the label beside the field instead of above it.
+     */
+    LABEL_ASIDE("label-aside"),
+
     SMALL("small");
 
     private final String variant;

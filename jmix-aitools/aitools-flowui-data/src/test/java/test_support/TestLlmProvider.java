@@ -16,9 +16,9 @@
 
 package test_support;
 
-import com.vaadin.flow.component.ai.common.AIAttachment;
+import com.vaadin.flow.component.ai.common.AiAttachment;
 import com.vaadin.flow.component.ai.common.ChatMessage;
-import com.vaadin.flow.component.ai.provider.LLMProvider;
+import com.vaadin.flow.component.ai.provider.LlmProvider;
 import org.jspecify.annotations.Nullable;
 import reactor.core.publisher.Flux;
 
@@ -26,15 +26,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
-public class TestLlmProvider implements LLMProvider {
+public class TestLlmProvider implements LlmProvider {
 
-    protected volatile Function<LLMRequest, Flux<String>> answer = request -> Flux.just("Answer");
+    protected volatile Function<LlmRequest, Flux<String>> answer = request -> Flux.just("Answer");
     @Nullable
     protected volatile List<ChatMessage> history;
     @Nullable
-    protected volatile LLMRequest lastRequest;
+    protected volatile LlmRequest lastRequest;
 
-    public TestLlmProvider answering(Function<LLMRequest, Flux<String>> answer) {
+    public TestLlmProvider answering(Function<LlmRequest, Flux<String>> answer) {
         this.answer = answer;
         return this;
     }
@@ -45,18 +45,18 @@ public class TestLlmProvider implements LLMProvider {
     }
 
     @Nullable
-    public LLMRequest getLastRequest() {
+    public LlmRequest getLastRequest() {
         return lastRequest;
     }
 
     @Override
-    public Flux<String> stream(LLMRequest request) {
+    public Flux<String> stream(LlmRequest request) {
         lastRequest = request;
         return answer.apply(request);
     }
 
     @Override
-    public void setHistory(List<ChatMessage> history, Map<String, List<AIAttachment>> attachmentsByMessageId) {
+    public void setHistory(List<ChatMessage> history, Map<String, List<AiAttachment>> attachmentsByMessageId) {
         this.history = history;
     }
 }

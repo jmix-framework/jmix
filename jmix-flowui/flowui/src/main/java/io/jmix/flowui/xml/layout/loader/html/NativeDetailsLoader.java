@@ -45,6 +45,7 @@ public class NativeDetailsLoader extends AbstractHtmlComponentLoader<NativeDetai
         super.loadComponent();
 
         loadBoolean(element, "open", resultComponent::setOpen);
+        loadString(element, "name", resultComponent::setName);
         loadResourceString(element, "summaryText", context.getMessageGroup(), resultComponent::setSummaryText);
 
         componentLoader().loadClickNotifierAttributes(resultComponent, element);

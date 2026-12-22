@@ -149,6 +149,7 @@ public final class StudioXmlAttributes {
     public static final String CALENDAR_INDEX = "calendarIndex";
     public static final String CAP = "cap";
     public static final String CAPTION = "caption";
+    public static final String CAPTURE = "capture";
     public static final String CATEGORIES = "categories";
     public static final String CATEGORY = "category";
     public static final String CATEGORY_BOUNDARY_GAP = "categoryBoundaryGap";
@@ -292,6 +293,7 @@ public final class StudioXmlAttributes {
     public static final String DISABLED = "disabled";
     public static final String DISABLE_AT_ZOOM = "disableAtZoom";
     public static final String DISABLE_ON_CLICK = "disableOnClick";
+    public static final String DISABLE_ON_CLICK_MODE = "disableOnClickMode";
     public static final String DISPLAY = "display";
     public static final String DISPLAY_AS_OVERLAY_ON_SMALL_DEVICES = "displayAsOverlayOnSmallDevices";
     public static final String DISPLAY_COLUMNS_GROUPER_ON_ICON_CLICK = "displayColumnsGrouperOnIconClick";
@@ -511,6 +513,7 @@ public final class StudioXmlAttributes {
     public static final String LABEL_POSITION = "labelPosition";
     public static final String LABEL_PRECISION = "labelPrecision";
     public static final String LABEL_SPACING = "labelSpacing";
+    public static final String LABEL_TEXT_ALIGN = "labelTextAlign";
     public static final String LABEL_VISIBLE = "labelVisible";
     public static final String LABEL_WIDTH = "labelWidth";
     public static final String LARGE = "large";
@@ -801,6 +804,7 @@ public final class StudioXmlAttributes {
     public static final String SELECTOR_POSITION = "selectorPosition";
     public static final String SELECT_ALL = "selectAll";
     public static final String SELECT_ALL_BUTTONS_VISIBLE = "selectAllButtonsVisible";
+    public static final String SELECT_ALL_BUTTON_VISIBLE = "selectAllButtonVisible";
     public static final String SELECT_ALL_UNAVAILABLE = "selectAllUnavailable";
     public static final String SELECT_CONSTRAINT_BUSINESS_HOURS_ENABLED = "selectConstraintBusinessHoursEnabled";
     public static final String SELECT_CONSTRAINT_GROUP_ID = "selectConstraintGroupId";

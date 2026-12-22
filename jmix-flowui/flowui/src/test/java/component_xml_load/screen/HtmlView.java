@@ -130,6 +130,9 @@ public class HtmlView extends StandardView {
     public Param paramId;
 
     @ViewComponent
+    public NativeButton nativeButtonId;
+
+    @ViewComponent
     public NativeDetails nativeDetailsId;
 
     @ViewComponent

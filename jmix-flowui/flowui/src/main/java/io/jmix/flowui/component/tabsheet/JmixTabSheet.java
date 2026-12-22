@@ -22,6 +22,7 @@ import com.vaadin.flow.component.shared.HasPrefix;
 import com.vaadin.flow.component.shared.HasSuffix;
 import com.vaadin.flow.component.shared.HasThemeVariant;
 import com.vaadin.flow.component.shared.SlotUtils;
+import com.vaadin.flow.component.shared.internal.BeforeClientResponseAction;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.TabSheet;
 import com.vaadin.flow.component.tabs.TabSheetVariant;
@@ -41,7 +42,7 @@ import java.util.stream.Stream;
 
 import static io.jmix.flowui.component.UiComponentUtils.sameId;
 
-// CAUTION: copied from com.vaadin.flow.component.tabs.TabSheet [last update Vaadin 25.3.10]
+// CAUTION: copied from com.vaadin.flow.component.tabs.TabSheet [last update Vaadin 25.4.0]
 @Tag("jmix-tabsheet")
 @JsModule("./src/tabsheet/jmix-tabsheet.js")
 public class JmixTabSheet extends Component
@@ -53,7 +54,8 @@ public class JmixTabSheet extends Component
     protected Tabs tabs = new Tabs();
     protected Map<Tab, Component> tabToContent = new HashMap<>();
 
-    protected Registration deferredUpdateContent = null;
+    protected final BeforeClientResponseAction contentAttachAction = new BeforeClientResponseAction(
+            this, this::ensureSelectedTabContentAttached);
 
     public JmixTabSheet() {
         super();
@@ -137,8 +139,7 @@ public class JmixTabSheet extends Component
     public void remove(Tab tab) {
         Preconditions.checkNotNullArgument(tab, "The tab to be removed cannot be null");
 
-        Element content = tabToContent.remove(tab).getElement();
-        content.removeFromParent();
+        unlinkContent(tabToContent.remove(tab));
 
         tabs.remove(tab);
     }
@@ -169,6 +170,16 @@ public class JmixTabSheet extends Component
      */
     public void remove(int position) {
         remove(getTabAt(position));
+    }
+
+    /**
+     * Removes all tabs together with their content and clears the selection.
+     */
+    public void removeAll() {
+        tabToContent.values().forEach(this::unlinkContent);
+        tabToContent.clear();
+
+        tabs.removeAll();
     }
 
     @Nullable
@@ -293,6 +304,38 @@ public class JmixTabSheet extends Component
     }
 
     /**
+     * Returns the {@link Tab} whose content is the given component or one of its ancestors.
+     * Unlike {@link #getTab(Component)}, this also finds the tab of a component nested deeper
+     * in the tab content, for example to select the tab that holds an invalid field.
+     *
+     * @param component the component to look up, can not be <code>null</code>
+     * @return the tab whose content contains the component, or <code>null</code> if the component
+     * is not inside the content of any tab of this tab sheet
+     */
+    @Nullable
+    public Tab findTabContaining(Component component) {
+        Preconditions.checkNotNullArgument(component,
+                "The component to look for the tab cannot be null");
+
+        for (Component c = component; c != null && c != this; c = getParentOrOwningTabSheet(c)) {
+            Tab tab = getTab(c);
+            if (tab != null) {
+                return tab;
+            }
+        }
+
+        return null;
+    }
+
+    @Nullable
+    protected Component getParentOrOwningTabSheet(Component component) {
+        // The content of a tab that was never selected is not attached to its
+        // tab sheet yet, so the tab sheet it was added to must be looked up.
+        return component.getParent()
+                .orElseGet(() -> ComponentUtil.getData(component, JmixTabSheet.class));
+    }
+
+    /**
      * Returns the {@link Component} instance associated with the given tab.
      *
      * @param tab the tab to look up, can not be <code>null</code>
@@ -350,15 +393,7 @@ public class JmixTabSheet extends Component
             }
         }
 
-        getElement().getNode().runWhenAttached(ui -> {
-            if (deferredUpdateContent != null) {
-                deferredUpdateContent.remove();
-            }
-
-            deferredUpdateContent = ui.beforeClientResponse(this, context -> {
-                ensureSelectedTabContentAttached();
-            });
-        });
+        contentAttachAction.schedule();
     }
 
     protected void ensureSelectedTabContentAttached() {
@@ -378,14 +413,20 @@ public class JmixTabSheet extends Component
     protected void updateTabContent(Tab tab, Component content) {
         // Make sure possible old content related to the same tab gets removed
         if (tabToContent.containsKey(tab)) {
-            tabToContent.get(tab).getElement().removeFromParent();
+            unlinkContent(tabToContent.get(tab));
         }
 
         linkTabToContent(tab, content);
 
         tabToContent.put(tab, content);
+        ComponentUtil.setData(content, JmixTabSheet.class, this);
 
         updateContent();
+    }
+
+    protected void unlinkContent(Component content) {
+        content.getElement().removeFromParent();
+        ComponentUtil.setData(content, JmixTabSheet.class, null);
     }
 
     protected void linkTabToContent(Tab tab, Component content) {

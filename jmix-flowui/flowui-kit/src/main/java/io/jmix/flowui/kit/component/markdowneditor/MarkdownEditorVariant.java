@@ -27,7 +27,12 @@ public enum MarkdownEditorVariant implements ThemeVariant {
     TOOLBAR_ALIGN_CENTER("toolbar-align-center"),
     TOOLBAR_ALIGN_END("toolbar-align-end"),
 
-    HELPER_ABOVE("helper-above-field");
+    HELPER_ABOVE("helper-above-field"),
+
+    /**
+     * Places the label beside the editor instead of above it.
+     */
+    LABEL_ASIDE("label-aside");
 
     private final String variant;
 

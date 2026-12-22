@@ -20,7 +20,7 @@
     --_lumo-jmix-view-tab-inject-modules: lumo_components_jmix-view-tab;
 }
 
-/* CAUTION: copied from @vaadin/vaadin-lumo-styles/src/components/tab.css [last update Vaadin 25.3.10] */
+/* CAUTION: copied from @vaadin/vaadin-lumo-styles/src/components/tab.css [last update Vaadin 25.4.0] */
 @media lumo_components_jmix-view-tab {
     :host {
         box-sizing: border-box;

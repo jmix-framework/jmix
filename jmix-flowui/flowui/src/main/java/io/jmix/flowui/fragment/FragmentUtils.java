@@ -17,9 +17,9 @@
 package io.jmix.flowui.fragment;
 
 import com.google.common.base.Strings;
-import com.googlecode.gentyref.GenericTypeReflector;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentUtil;
+import com.vaadin.flow.internal.ReflectTools;
 import com.vaadin.flow.server.Attributes;
 import io.jmix.core.DevelopmentException;
 import io.jmix.flowui.component.UiComponentUtils;
@@ -257,11 +257,11 @@ public final class FragmentUtils {
      *                               or it is impossible to determine the fragment content type
      */
     public static Class<? extends Component> findContentType(Class<? extends Fragment<?>> fragmentClass) {
-        Type type = GenericTypeReflector.getTypeParameter(
+        Type type = ReflectTools.getTypeParameter(
                 fragmentClass.getGenericSuperclass(),
                 Fragment.class.getTypeParameters()[0]);
         if (type instanceof Class || type instanceof ParameterizedType) {
-            return GenericTypeReflector.erase(type).asSubclass(Component.class);
+            return ReflectTools.erase(type).asSubclass(Component.class);
         }
         throw new IllegalStateException(getExceptionMessage(type));
     }

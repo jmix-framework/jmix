@@ -21,6 +21,7 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.upload.Receiver;
+import com.vaadin.flow.component.upload.UploadCapture;
 import com.vaadin.flow.component.upload.receivers.MemoryBuffer;
 import com.vaadin.flow.component.upload.receivers.MultiFileMemoryBuffer;
 import com.vaadin.flow.server.streams.UploadHandler;
@@ -61,6 +62,7 @@ public class UploadLoader extends AbstractComponentLoader<JmixUpload> {
         loadBoolean(element, "dropAllowed", resultComponent::setDropAllowed);
         loadInteger(element, "maxFiles", resultComponent::setMaxFiles);
         loadInteger(element, "maxFileSize", resultComponent::setMaxFileSize);
+        loadEnum(element, UploadCapture.class, "capture", resultComponent::setCapture);
 
         componentLoader().loadClassNames(resultComponent, element);
         componentLoader().loadEnabled(resultComponent, element);

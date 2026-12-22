@@ -78,6 +78,7 @@ import com.vaadin.flow.component.popover.PopoverPosition;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.radiobutton.RadioButtonGroup;
 import com.vaadin.flow.component.select.Select;
+import com.vaadin.flow.component.shared.DisableOnClickMode;
 import com.vaadin.flow.component.splitlayout.SplitLayout;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.TabSheet;
@@ -565,6 +566,7 @@ final class StudioStandardComponentsPreviewLoader implements StudioPreviewCompon
         loadBoolean(element, "enabled", button::setEnabled);
         loadBoolean(element, "autofocus", button::setAutofocus);
         loadBoolean(element, "iconAfterText", button::setIconAfterText);
+        loadEnum(element, DisableOnClickMode.class, "disableOnClickMode", button::setDisableOnClick);
         loadBoolean(element, "disableOnClick", button::setDisableOnClick);
         ComponentLoaderUtils.loadWhiteSpace(button, element);
         ComponentLoaderUtils.loadIconSetIcon(element).ifPresent(button::setIcon);
@@ -637,7 +639,8 @@ final class StudioStandardComponentsPreviewLoader implements StudioPreviewCompon
     private void loadCardAttributes(Card card, Element element, StudioPreviewEnvironment environment) {
         loadLocalizedString(element, "title", environment, card::setTitle);
         loadLocalizedString(element, "subtitle", environment, card::setSubtitle);
-        loadInteger(element, "titleHeadingLevel", card::setTitleHeadingLevel);
+        loadInteger(element, "titleHeadingLevel", card::setHeadingLevel);
+        loadInteger(element, "headingLevel", card::setHeadingLevel);
     }
 
     private void loadProgressBarAttributes(ProgressBar progressBar, Element element) {

@@ -283,7 +283,7 @@ public final class TestPermissionGrids {
         for (PendingJavaScriptInvocation pending : internals.dumpPendingJavaScriptInvocations()) {
             JavaScriptInvocation invocation = pending.getInvocation();
             if (pending.getOwner() == grid.getElement().getNode()
-                    && invocation.getExpression().contains("$connector.confirm")) {
+                    && invocation.getParameters().contains("$connector.confirm")) {
                 invocation.getParameters().stream()
                         .filter(Integer.class::isInstance)
                         .forEach(updateId -> grid.getDataCommunicator().confirmUpdate((Integer) updateId));

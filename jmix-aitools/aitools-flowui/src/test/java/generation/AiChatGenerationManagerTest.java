@@ -16,7 +16,7 @@
 
 package generation;
 
-import com.vaadin.flow.component.ai.provider.LLMProvider;
+import com.vaadin.flow.component.ai.provider.LlmProvider;
 import io.jmix.aitools.tool.AiToolStatusUpdate;
 import io.jmix.aitoolsflowui.generation.AiChatGeneration;
 import io.jmix.aitoolsflowui.generation.AiChatGenerationManager;
@@ -1107,7 +1107,7 @@ class AiChatGenerationManagerTest {
     @Test
     void start_providerReachesTheResponse() {
         AiConversation conversation = conversationService.addConversation("Chat", "alice");
-        AtomicReference<LLMProvider> used = new AtomicReference<>();
+        AtomicReference<LlmProvider> used = new AtomicReference<>();
         chatService.setResponder(spec -> {
             used.set(spec.getLlmProvider());
             return "Answer";

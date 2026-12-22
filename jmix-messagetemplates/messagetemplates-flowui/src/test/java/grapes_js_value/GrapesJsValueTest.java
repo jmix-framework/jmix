@@ -127,12 +127,13 @@ class GrapesJsValueTest {
                 .dumpPendingJavaScriptInvocations();
 
         List<Object> parameters = invocations.stream()
-                .filter(invocation -> invocation.getInvocation().getExpression().contains("updateValue"))
+                .filter(invocation -> invocation.getInvocation().getParameters().contains("updateValue"))
                 .findFirst()
                 .orElseThrow()
                 .getInvocation()
                 .getParameters();
 
-        return parameters.get(parameters.size() - 1);
+        // The parameters are the function name, its arguments and the element.
+        return parameters.get(1);
     }
 }

@@ -34,6 +34,11 @@ public enum RichTextEditorVariant implements ThemeVariant {
     LUMO_COMPACT("compact"),
 
     /**
+     * Places the label beside the editor instead of above it.
+     */
+    LABEL_ASIDE("label-aside"),
+
+    /**
      * Removes Rich Text Editor’s border.
      * @deprecated Use {@link #LUMO_NO_BORDER} instead.
      */

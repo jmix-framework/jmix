@@ -671,11 +671,7 @@ interface StudioHTMLComponents {
             xmlElement = StudioXmlElements.NATIVE_BUTTON,
             icon = "io/jmix/flowui/kit/meta/icon/html/htmlComponent.svg",
             documentationLink = "%VERSION%/flow-ui/vc/html.html",
-            propertyGroups = {
-                    StudioHtmlComponentPropertyGroups.NativeLabelHtmlContainer.class,
-                    StudioPropertyGroups.HasAriaLabelAndFocusableAttributes.class,
-                    StudioPropertyGroups.ClickShortcutWithGeneralCategory.class,
-            },
+            propertyGroups = StudioHtmlComponentPropertyGroups.NativeButtonComponent.class,
             propertiesBindings = {
                     @StudioPropertiesBinding(
                             source = "dataContainer",

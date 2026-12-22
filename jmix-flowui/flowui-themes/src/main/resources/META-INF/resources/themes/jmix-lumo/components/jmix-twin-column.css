@@ -21,6 +21,7 @@
     --_lumo-jmix-twin-column-inject: 1;
     --_lumo-jmix-twin-column-inject-modules:
             lumo_mixins_field-label,
+            lumo_mixins_field-label-aside,
             lumo_mixins_field-required,
             lumo_mixins_field-error-message,
             lumo_mixins_field-helper,

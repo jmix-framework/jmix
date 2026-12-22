@@ -19,8 +19,8 @@ package io.jmix.aitoolsflowui.fragment.chat.component.timeline;
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentEventListener;
-import com.vaadin.flow.component.ai.common.AIAttachment;
-import com.vaadin.flow.component.ai.provider.LLMProvider;
+import com.vaadin.flow.component.ai.common.AiAttachment;
+import com.vaadin.flow.component.ai.provider.LlmProvider;
 import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.data.renderer.ComponentRenderer;
@@ -67,7 +67,7 @@ import java.util.stream.Collectors;
 /**
  * The add-on's {@link AiChatPanel}: the conversation as a timeline of message rows with a thinking row for the
  * running response, and a message input below. The panel answers through an {@link AiChatGenerationLlmProvider}
- * wrapped around the host's provider: it sends with {@link LLMProvider#stream}, follows the response, including one
+ * wrapped around the host's provider: it sends with {@link LlmProvider#stream}, follows the response, including one
  * found running after a page refresh or started in another tab, and shows its outcome. It has no Stop and no Retry:
  * a failed response shows an error row, and the user asks again.
  */
@@ -182,7 +182,7 @@ public class TimelineChatPanel extends Fragment<VerticalLayout> implements AiCha
     }
 
     @Override
-    public void setLlmProvider(@Nullable LLMProvider provider) {
+    public void setLlmProvider(@Nullable LlmProvider provider) {
         getGenerationProvider().setTarget(provider);
 
         refreshInput();
@@ -194,7 +194,7 @@ public class TimelineChatPanel extends Fragment<VerticalLayout> implements AiCha
      * @return the provider, or {@code null} if none is set
      */
     @Nullable
-    public LLMProvider getLlmProvider() {
+    public LlmProvider getLlmProvider() {
         return getGenerationProvider().getTarget();
     }
 
@@ -459,7 +459,7 @@ public class TimelineChatPanel extends Fragment<VerticalLayout> implements AiCha
     /**
      * The panel's request to the generation provider: only the user's text, since the provider takes nothing else.
      */
-    protected static class ChatRequest implements LLMProvider.LLMRequest {
+    protected static class ChatRequest implements LlmProvider.LlmRequest {
 
         @Serial
         private static final long serialVersionUID = 2063594465560392828L;
@@ -476,18 +476,13 @@ public class TimelineChatPanel extends Fragment<VerticalLayout> implements AiCha
         }
 
         @Override
-        public List<AIAttachment> attachments() {
+        public List<AiAttachment> attachments() {
             return List.of();
         }
 
         @Override
         public String systemPrompt() {
             return "";
-        }
-
-        @Override
-        public Object[] tools() {
-            return new Object[0];
         }
     }
 

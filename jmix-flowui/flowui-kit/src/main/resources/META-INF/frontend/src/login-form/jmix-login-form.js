@@ -20,7 +20,7 @@ import '@vaadin/checkbox/src/vaadin-checkbox.js';
 import '@vaadin/select/src/vaadin-select.js';
 import '@vaadin/login/src/vaadin-login-form-wrapper.js';
 
-import { css, html, render } from 'lit';
+import { css, html } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { defineCustomElement } from '@vaadin/component-base/src/define.js';
 import { LoginForm } from '@vaadin/login/src/vaadin-login-form.js';
@@ -48,7 +48,7 @@ import { LoginForm } from '@vaadin/login/src/vaadin-login-form.js';
  * @fires {CustomEvent} remember-me-changed - Fired when "rememberMeCheckbox" is checked or unchecked.
  * @fires {CustomEvent} locale-selection-changed - Fired when selection in "localesSelect" is changed
  */
-// CAUTION: copied from @vaadin/login [last update Vaadin 25.3.10]
+// CAUTION: copied from @vaadin/login [last update Vaadin 25.4.0]
 class JmixLoginForm extends LoginForm {
     static get is() {
         return 'jmix-login-form';
@@ -135,63 +135,47 @@ class JmixLoginForm extends LoginForm {
     }
 
     /**
-     * CAUTION: copied from @vaadin/login/src/vaadin-login-form-mixin.js [last update Vaadin 25.3.10]
+     * CAUTION: copied from @vaadin/login/src/vaadin-login-form-mixin.js [last update Vaadin 25.4.0]
+     * @protected
      * @override
      */
-    __renderSlottedForm() {
-      render(
-        html`
-          <form method="POST" action="${ifDefined(this.action)}" @formdata="${this._onFormData}" slot="form">
-            <input id="csrf" type="hidden" />
-            <vaadin-text-field
-              name="username"
-              .label="${this.__effectiveI18n.form.username}"
-              .errorMessage="${this.__effectiveI18n.errorMessage.username}"
-              id="vaadinLoginUsername"
-              required
-              @keydown="${this._handleInputKeydown}"
-              autocapitalize="none"
-              autocorrect="off"
-              spellcheck="false"
-              autocomplete="username"
-              manual-validation
-            >
-              <input type="text" slot="input" @keyup="${this._handleInputKeyup}" />
-            </vaadin-text-field>
-
-            <vaadin-password-field
-              name="password"
-              .label="${this.__effectiveI18n.form.password}"
-              .errorMessage="${this.__effectiveI18n.errorMessage.password}"
-              id="vaadinLoginPassword"
-              required
-              @keydown="${this._handleInputKeydown}"
-              spellcheck="false"
-              autocomplete="current-password"
-              manual-validation
-            >
-              <input type="password" slot="input" @keyup="${this._handleInputKeyup}" />
-            </vaadin-password-field>
-
-            ${this._renderAdditionalFields()}
-          </form>
-
-          <vaadin-button slot="submit" theme="primary submit" @click="${this.submit}" .disabled="${this.disabled}">
-            ${this.__effectiveI18n.form.submit}
-          </vaadin-button>
-
-          <vaadin-button
-            slot="forgot-password"
-            theme="tertiary small"
-            @click="${this._onForgotPasswordClick}"
-            ?hidden="${this.noForgotPassword}"
+    _renderForm() {
+      return html`
+        <form method="POST" action="${ifDefined(this.action)}" @formdata="${this._onFormData}" slot="form">
+          <input id="csrf" type="hidden" />
+          <vaadin-text-field
+            name="username"
+            .label="${this.__effectiveI18n.form.username}"
+            .errorMessage="${this.__effectiveI18n.errorMessage.username}"
+            id="vaadinLoginUsername"
+            required
+            @keydown="${this._handleInputKeydown}"
+            autocapitalize="none"
+            autocorrect="off"
+            spellcheck="false"
+            autocomplete="username"
+            manual-validation
           >
-            ${this.__effectiveI18n.form.forgotPassword}
-          </vaadin-button>
-        `,
-        this,
-        { host: this },
-      );
+            <input type="text" slot="input" @keyup="${this._handleInputKeyup}" />
+          </vaadin-text-field>
+
+          <vaadin-password-field
+            name="password"
+            .label="${this.__effectiveI18n.form.password}"
+            .errorMessage="${this.__effectiveI18n.errorMessage.password}"
+            id="vaadinLoginPassword"
+            required
+            @keydown="${this._handleInputKeydown}"
+            spellcheck="false"
+            autocomplete="current-password"
+            manual-validation
+          >
+            <input type="password" slot="input" @keyup="${this._handleInputKeyup}" />
+          </vaadin-password-field>
+
+          ${this._renderAdditionalFields()}
+        </form>
+      `;
     }
 
     _renderAdditionalFields() {
@@ -304,7 +288,7 @@ class JmixLoginForm extends LoginForm {
      * @protected
      */
     _onI18nChanged(i18n) {
-        this._rememberMeCheckbox.label = this.i18n.form.rememberMe;
+        this._rememberMeCheckbox.label = i18n?.form?.rememberMe;
     }
 
     _localeValueChanged(e) {

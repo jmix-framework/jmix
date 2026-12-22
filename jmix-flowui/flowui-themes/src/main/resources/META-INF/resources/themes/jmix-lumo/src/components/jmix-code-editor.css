@@ -1551,4 +1551,9 @@
         color: inherit;
         font-family: monospace;
     }
+
+    /* Ace has no text baseline to align the label with, so the field is stretched and the label stays at the top. */
+    :host(:is([theme~='label-aside'], [data-form-layout-has-labels-aside])) [part='input-field'] {
+        align-self: stretch;
+    }
 }

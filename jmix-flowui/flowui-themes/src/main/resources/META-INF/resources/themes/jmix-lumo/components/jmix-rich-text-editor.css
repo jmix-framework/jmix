@@ -23,6 +23,7 @@
 :host::before {
     --_lumo-jmix-rich-text-editor-inject: 1;
     --_lumo-jmix-rich-text-editor-inject-modules:
+            lumo_mixins_field-label-aside,
             lumo_mixins_field-helper,
             lumo_components_jmix-rich-text-editor;
 }

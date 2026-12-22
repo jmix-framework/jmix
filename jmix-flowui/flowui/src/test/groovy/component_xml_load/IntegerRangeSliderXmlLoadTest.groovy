@@ -57,6 +57,7 @@ class IntegerRangeSliderXmlLoadTest extends FlowuiTestSpecification {
             requiredIndicatorVisible
             step == 5
             tabIndex == 3
+            themeNames.contains("label-aside")
             value.start() == 20
             value.end() == 80
             valueAlwaysVisible

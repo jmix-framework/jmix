@@ -331,7 +331,7 @@ class ContainerXmlLoadTest extends FlowuiTestSpecification {
             )
             titleAsText == "Title"
             (subtitle as HasText).text == "SubTitle"
-            element.getProperty("titleHeadingLevel", 0) == 5
+            headingLevel == 5
             visible
             width == "100px"
 
@@ -356,6 +356,7 @@ class ContainerXmlLoadTest extends FlowuiTestSpecification {
             titleAsText.isEmpty()
             title instanceof Span
             (title as HasText).text == "titleComponent"
+            headingLevel == 3
 
             subtitle instanceof Span
             (subtitle as HasText).text == "subtitleComponent"

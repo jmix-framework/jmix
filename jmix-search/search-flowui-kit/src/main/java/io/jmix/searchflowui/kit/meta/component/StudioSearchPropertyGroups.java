@@ -50,7 +50,7 @@ final class StudioSearchPropertyGroups {
                             type = StudioPropertyType.VALUES_LIST,
                             category = StudioProperty.Category.LOOK_AND_FEEL,
                             options = {"small", "align-center", "align-right", "helper-above-field",
-                                    "always-float-label"}),
+                                    "label-aside", "always-float-label"}),
                     @StudioProperty(
                             xmlAttribute = StudioXmlAttributes.SEARCH_BUTTON_VISIBLE,
                             type = StudioPropertyType.BOOLEAN,

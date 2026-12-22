@@ -21,7 +21,7 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentEventListener;
 import com.vaadin.flow.component.DetachEvent;
 import com.vaadin.flow.component.HasSize;
-import com.vaadin.flow.component.ai.provider.LLMProvider;
+import com.vaadin.flow.component.ai.provider.LlmProvider;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.shared.Tooltip;
@@ -404,7 +404,7 @@ public class AiChatFragment extends Fragment<VerticalLayout> {
     }
 
     @Nullable
-    protected LLMProvider createLlmProvider() {
+    protected LlmProvider createLlmProvider() {
         if (conversation == null || !chatService.isAvailable()) {
             return null;
         }

@@ -175,11 +175,11 @@ class PickerReadOnlyShortcutTest extends FlowuiTestSpecification {
         UI.current.internals.stateTree.runExecutionsBeforeClientResponse()
 
         def listeners = UI.current.element.node.getFeature(ElementListenerMap)
-        def expression = listeners.getExpressions('keydown').find { it.contains("'${code}'") }
-        assert expression != null
+        def filter = listeners.getSnippetEntries('keydown').find { it.call().flattenArguments().contains(code) }
+        assert filter != null
 
         listeners.fireEvent(new DomEvent(UI.current.element, 'keydown',
-                JacksonUtils.createObjectNode().put(expression, true)))
+                JacksonUtils.createObjectNode().put(filter.key(), true)))
     }
 
     static class TestCounter {

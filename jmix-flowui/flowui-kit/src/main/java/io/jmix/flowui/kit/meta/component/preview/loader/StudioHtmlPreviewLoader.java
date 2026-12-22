@@ -119,6 +119,7 @@ class StudioHtmlPreviewLoader implements StudioPreviewComponentLoader {
         if (component instanceof NativeDetails nativeDetails) {
             loadLocalizedString(componentElement, "summaryText", environment, nativeDetails::setSummaryText);
             loadBoolean(componentElement, "open", nativeDetails::setOpen);
+            loadString(componentElement, "name", nativeDetails::setName);
         }
         if (component instanceof HtmlComponent htmlComponent) {
             loadLocalizedString(componentElement, "title", environment, htmlComponent::setTitle);
@@ -146,6 +147,10 @@ class StudioHtmlPreviewLoader implements StudioPreviewComponentLoader {
                     .toArray(IFrame.SandboxType[]::new));
         } else if (component instanceof Input input) {
             loadString(componentElement, "type", input::setType);
+            loadString(componentElement, "name", input::setName);
+            loadString(componentElement, "autocomplete", input::setAutocomplete);
+        } else if (component instanceof NativeButton button) {
+            loadEnum(componentElement, NativeButton.Type.class, "type", button::setType);
         } else if (component instanceof RangeInput input) {
             loadDouble(componentElement, "min", input::setMin);
             loadDouble(componentElement, "max", input::setMax);

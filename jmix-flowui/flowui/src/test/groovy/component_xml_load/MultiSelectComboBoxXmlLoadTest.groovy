@@ -98,6 +98,7 @@ class MultiSelectComboBoxXmlLoadTest extends FlowuiTestSpecification {
             placeholder == "placeholderString"
             readOnly
             required
+            selectAllButtonVisible
             selectedItemsOnTop
             collapseChips
             tabIndex == 3

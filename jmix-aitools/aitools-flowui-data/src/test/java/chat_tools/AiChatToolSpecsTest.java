@@ -16,7 +16,7 @@
 
 package chat_tools;
 
-import com.vaadin.flow.component.ai.provider.LLMProvider;
+import com.vaadin.flow.component.ai.provider.LlmProvider;
 import io.jmix.aitools.tool.AiToolRegistry;
 import io.jmix.aitools.tool.AiToolStatusPublisher;
 import io.jmix.aitoolsflowuidata.service.impl.AiChatDataService;
@@ -45,7 +45,7 @@ class AiChatToolSpecsTest {
 
     @Test
     void createToolSpecs_wrapsEveryRegisteredTool_withCorrelationIdAndDefaultMarker() {
-        LLMProvider.ToolSpec spec = toolSpecs("gen-1").get(0);
+        LlmProvider.ToolSpec spec = toolSpecs("gen-1").get(0);
         assertInstanceOf(ToolCallbackToolSpec.class, spec);
 
         spec.execute(JsonMapper.builder().build().createObjectNode());
@@ -62,7 +62,7 @@ class AiChatToolSpecsTest {
         assertFalse(context.get().getContext().containsKey(AiToolStatusPublisher.CORRELATION_ID));
     }
 
-    List<LLMProvider.ToolSpec> toolSpecs(@Nullable String correlationId) {
+    List<LlmProvider.ToolSpec> toolSpecs(@Nullable String correlationId) {
         ToolCallback callback = new ToolCallback() {
             @Override
             public ToolDefinition getToolDefinition() {
@@ -91,7 +91,7 @@ class AiChatToolSpecsTest {
             this.aiToolRegistry = registry;
         }
 
-        List<LLMProvider.ToolSpec> toolSpecs(@Nullable String correlationId) {
+        List<LlmProvider.ToolSpec> toolSpecs(@Nullable String correlationId) {
             return createToolSpecs(correlationId);
         }
     }

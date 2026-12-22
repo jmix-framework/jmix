@@ -18,7 +18,7 @@ package test_support;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentEventListener;
-import com.vaadin.flow.component.ai.provider.LLMProvider;
+import com.vaadin.flow.component.ai.provider.LlmProvider;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.function.SerializableSupplier;
 import com.vaadin.flow.shared.Registration;
@@ -44,8 +44,8 @@ public class TestAiChatPanel extends Div implements AiChatPanel, HasAiAvatarIcon
     @Nullable
     public AiChatMessageLoader messageLoader;
     @Nullable
-    public LLMProvider llmProvider;
-    public final List<@Nullable LLMProvider> llmProviders = new ArrayList<>();
+    public LlmProvider llmProvider;
+    public final List<@Nullable LlmProvider> llmProviders = new ArrayList<>();
     public final List<String> sentTexts = new ArrayList<>();
     public boolean generating;
     public boolean inputEnabled = true;
@@ -80,7 +80,7 @@ public class TestAiChatPanel extends Div implements AiChatPanel, HasAiAvatarIcon
     }
 
     @Override
-    public void setLlmProvider(@Nullable LLMProvider provider) {
+    public void setLlmProvider(@Nullable LlmProvider provider) {
         this.llmProvider = provider;
         llmProviders.add(provider);
     }

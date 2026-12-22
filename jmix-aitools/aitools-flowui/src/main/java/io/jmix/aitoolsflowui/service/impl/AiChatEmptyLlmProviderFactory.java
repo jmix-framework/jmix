@@ -16,9 +16,9 @@
 
 package io.jmix.aitoolsflowui.service.impl;
 
-import com.vaadin.flow.component.ai.common.AIAttachment;
+import com.vaadin.flow.component.ai.common.AiAttachment;
 import com.vaadin.flow.component.ai.common.ChatMessage;
-import com.vaadin.flow.component.ai.provider.LLMProvider;
+import com.vaadin.flow.component.ai.provider.LlmProvider;
 import io.jmix.aitoolsflowui.service.AiChatLlmProviderFactory;
 import org.jspecify.annotations.NullMarked;
 import reactor.core.publisher.Flux;
@@ -34,17 +34,17 @@ import java.util.Map;
 public class AiChatEmptyLlmProviderFactory implements AiChatLlmProviderFactory {
 
     @Override
-    public LLMProvider create() {
-        return new LLMProvider() {
+    public LlmProvider create() {
+        return new LlmProvider() {
             @Override
-            public Flux<String> stream(LLMRequest request) {
+            public Flux<String> stream(LlmRequest request) {
                 return Flux.error(new IllegalStateException(
                         "No " + AiChatLlmProviderFactory.class.getSimpleName() + " is configured"));
             }
 
             @Override
             public void setHistory(List<ChatMessage> history,
-                                   Map<String, List<AIAttachment>> attachmentsByMessageId) {
+                                   Map<String, List<AiAttachment>> attachmentsByMessageId) {
                 // Nothing to restore: the provider never answers.
             }
         };

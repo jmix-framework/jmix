@@ -16,9 +16,9 @@
 
 package io.jmix.aitoolsflowuidata.service.llm;
 
-import com.vaadin.flow.component.ai.common.AIAttachment;
+import com.vaadin.flow.component.ai.common.AiAttachment;
 import com.vaadin.flow.component.ai.common.ChatMessage;
-import com.vaadin.flow.component.ai.provider.LLMProvider;
+import com.vaadin.flow.component.ai.provider.LlmProvider;
 import io.jmix.core.common.util.Preconditions;
 import org.jspecify.annotations.NullMarked;
 import org.springframework.ai.chat.client.ChatClient;
@@ -39,7 +39,7 @@ import java.util.Map;
  * Attachments of the request are not sent.
  */
 @NullMarked
-public class ChatClientLlmProvider implements LLMProvider {
+public class ChatClientLlmProvider implements LlmProvider {
 
     protected final ChatClient chatClient;
 
@@ -52,7 +52,7 @@ public class ChatClientLlmProvider implements LLMProvider {
     }
 
     @Override
-    public Flux<String> stream(LLMRequest request) {
+    public Flux<String> stream(LlmRequest request) {
         Preconditions.checkNotNullArgument(request);
 
         return Flux.defer(() -> {
@@ -62,7 +62,7 @@ public class ChatClientLlmProvider implements LLMProvider {
     }
 
     @Override
-    public void setHistory(List<ChatMessage> history, Map<String, List<AIAttachment>> attachmentsByMessageId) {
+    public void setHistory(List<ChatMessage> history, Map<String, List<AiAttachment>> attachmentsByMessageId) {
         Preconditions.checkNotNullArgument(history);
 
         this.history = history.stream()
@@ -70,7 +70,7 @@ public class ChatClientLlmProvider implements LLMProvider {
                 .toList();
     }
 
-    protected ChatClient.ChatClientRequestSpec buildPrompt(LLMRequest request) {
+    protected ChatClient.ChatClientRequestSpec buildPrompt(LlmRequest request) {
         ChatClient.ChatClientRequestSpec spec = chatClient.prompt()
                 .messages(history)
                 .user(user -> user.text(request.userMessage()));

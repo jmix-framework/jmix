@@ -141,13 +141,25 @@ final class StudioHtmlComponentPropertyGroups {
             StudioPropertyGroups.Resource {
     }
 
-    @StudioPropertyGroup(properties = @StudioProperty(
-            xmlAttribute = StudioXmlAttributes.TYPE,
-            type = StudioPropertyType.STRING,
-            category = StudioProperty.Category.LOOK_AND_FEEL,
-            options = {"button", "checkbox", "color", "date", "datetime-local", "file", "hidden", "image", "month",
-                    "number", "password", "radio", "range", "reset", "search", "submit", "tel", "text", "time", "url",
-                    "week"}))
+    @StudioPropertyGroup(
+            properties = {
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.TYPE,
+                            type = StudioPropertyType.STRING,
+                            category = StudioProperty.Category.LOOK_AND_FEEL,
+                            options = {"button", "checkbox", "color", "date", "datetime-local", "file", "hidden",
+                                    "image", "month", "number", "password", "radio", "range", "reset", "search",
+                                    "submit", "tel", "text", "time", "url", "week"}),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.NAME,
+                            type = StudioPropertyType.STRING,
+                            category = StudioProperty.Category.GENERAL),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.AUTOCOMPLETE,
+                            type = StudioPropertyType.STRING,
+                            category = StudioProperty.Category.GENERAL)
+            }
+    )
     public interface InputComponent extends BaseHtmlComponent,
             StudioPropertyGroups.HasAriaLabelAndFocusableAttributes, StudioPropertyGroups.ValueChangeModeAttributesWithGeneralCategory,
             StudioPropertyGroups.Enabled, StudioPropertyGroups.Placeholder, StudioPropertyGroups.InputMode {
@@ -190,10 +202,29 @@ final class StudioHtmlComponentPropertyGroups {
     }
 
     @StudioPropertyGroup(properties = @StudioProperty(
-            xmlAttribute = StudioXmlAttributes.OPEN,
-            type = StudioPropertyType.BOOLEAN,
+            xmlAttribute = StudioXmlAttributes.TYPE,
+            type = StudioPropertyType.ENUMERATION,
             category = StudioProperty.Category.GENERAL,
-            defaultValue = "false"))
+            classFqn = "com.vaadin.flow.component.html.NativeButton$Type",
+            options = {"SUBMIT", "RESET", "BUTTON"}))
+    public interface NativeButtonComponent extends NativeLabelHtmlContainer,
+            StudioPropertyGroups.HasAriaLabelAndFocusableAttributes,
+            StudioPropertyGroups.ClickShortcutWithGeneralCategory {
+    }
+
+    @StudioPropertyGroup(
+            properties = {
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.OPEN,
+                            type = StudioPropertyType.BOOLEAN,
+                            category = StudioProperty.Category.GENERAL,
+                            defaultValue = "false"),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.NAME,
+                            type = StudioPropertyType.STRING,
+                            category = StudioProperty.Category.GENERAL)
+            }
+    )
     public interface NativeDetailsComponent extends BaseHtmlComponent, StudioPropertyGroups.DetailsSummaryText,
             StudioPropertyGroups.ClickShortcut {
     }

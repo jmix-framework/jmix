@@ -18,7 +18,7 @@ package io.jmix.aitoolsflowui.fragment.chat;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentEventListener;
-import com.vaadin.flow.component.ai.provider.LLMProvider;
+import com.vaadin.flow.component.ai.provider.LlmProvider;
 import com.vaadin.flow.shared.Registration;
 import io.jmix.aitoolsflowui.model.AiConversation;
 import io.jmix.core.annotation.Experimental;
@@ -63,7 +63,7 @@ public interface AiChatPanel {
      *
      * @param provider the provider, or {@code null}
      */
-    void setLlmProvider(@Nullable LLMProvider provider);
+    void setLlmProvider(@Nullable LlmProvider provider);
 
     /**
      * Sends a message on behalf of the host. Does nothing for a blank text, without a conversation or provider, or

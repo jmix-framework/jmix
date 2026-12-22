@@ -16,7 +16,7 @@
 
 package io.jmix.aitoolsflowuidata.service.llm;
 
-import com.vaadin.flow.component.ai.provider.LLMProvider;
+import com.vaadin.flow.component.ai.provider.LlmProvider;
 import io.jmix.aitoolsflowui.generation.GenerationExecutionContext;
 import io.jmix.core.annotation.Internal;
 import org.jspecify.annotations.NullMarked;
@@ -31,12 +31,12 @@ import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * Offers an AI Tools tool to any {@link LLMProvider}. The tool gets the context it reports its statuses with, and
+ * Offers an AI Tools tool to any {@link LlmProvider}. The tool gets the context it reports its statuses with, and
  * runs as the user who started the response even when the provider calls it on a thread of its own.
  */
 @Internal
 @NullMarked
-public class ToolCallbackToolSpec implements LLMProvider.ToolSpec {
+public class ToolCallbackToolSpec implements LlmProvider.ToolSpec {
 
     protected final ToolCallback callback;
     protected final ToolContext toolContext;
@@ -73,7 +73,7 @@ public class ToolCallbackToolSpec implements LLMProvider.ToolSpec {
     }
 
     /**
-     * Returns the metadata of the tool, which a {@link LLMProvider.ToolSpec} cannot carry, so that a provider
+     * Returns the metadata of the tool, which a {@link LlmProvider.ToolSpec} cannot carry, so that a provider
      * offering the tool to Spring AI keeps it, e.g. the {@code returnDirect} flag.
      *
      * @return the tool's metadata

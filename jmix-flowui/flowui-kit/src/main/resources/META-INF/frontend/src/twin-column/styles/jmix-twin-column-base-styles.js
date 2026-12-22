@@ -131,4 +131,15 @@ export const jmixTwinColumnStyles = css`
     :host:before {
         content: none;
     }
+
+    :host(:is([theme~='label-aside'], [data-form-layout-has-labels-aside])) .jmix-twin-column-container {
+        display: contents;
+    }
+
+    :host(:is([theme~='label-aside'], [data-form-layout-has-labels-aside])) .jmix-twin-column-input-container {
+        display: grid;
+        grid-area: input;
+        justify-self: start;
+        max-width: 100%;
+    }
 `;

@@ -22,8 +22,10 @@ import com.vaadin.flow.component.button.Button
 import com.vaadin.flow.component.html.Span
 import com.vaadin.flow.component.icon.VaadinIcon
 import com.vaadin.flow.component.progressbar.ProgressBarVariant
+import com.vaadin.flow.component.shared.DisableOnClickMode
 import com.vaadin.flow.component.shared.SlotUtils
 import com.vaadin.flow.component.shared.Tooltip
+import com.vaadin.flow.component.upload.UploadCapture
 import com.vaadin.flow.component.upload.receivers.MultiFileMemoryBuffer
 import com.vaadin.flow.dom.ElementConstants
 import component_xml_load.screen.ComponentView
@@ -167,6 +169,23 @@ class ComponentXmlLoadTest extends FlowuiTestSpecification {
             tooltip.manual
             tooltip.opened
             tooltip.position == Tooltip.TooltipPosition.BOTTOM
+        }
+    }
+
+    def "Load button disableOnClickMode from XML"() {
+        when: "Open the ComponentView"
+        def componentView = navigateToView(ComponentView.class)
+
+        then: "The mode turns disable on click on"
+        verifyAll(componentView.buttonWithDisableOnClickModeId) {
+            disableOnClick
+            disableOnClickMode == DisableOnClickMode.UNTIL_RESPONSE
+        }
+
+        and: "The disableOnClick attribute still turns it off"
+        verifyAll(componentView.buttonWithDisableOnClickModeTurnedOffId) {
+            !disableOnClick
+            disableOnClickMode == DisableOnClickMode.UNTIL_RESPONSE
         }
     }
 
@@ -372,6 +391,7 @@ class ComponentXmlLoadTest extends FlowuiTestSpecification {
             id.get() == "uploadId"
             acceptedFileTypes.containsAll([".jpg"])
             !autoUpload
+            capture == UploadCapture.ENVIRONMENT
             classNames.containsAll(["cssClassName1", "cssClassName2"])
             style.get("color") == "red"
             dropAllowed

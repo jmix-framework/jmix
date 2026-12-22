@@ -16,7 +16,7 @@
 
 package llm_provider;
 
-import com.vaadin.flow.component.ai.provider.SpringAILLMProvider;
+import com.vaadin.flow.component.ai.provider.SpringAiLlmProvider;
 import io.jmix.aitools.tool.AiToolRegistry;
 import io.jmix.aitoolsflowui.model.AiChatMessage;
 import io.jmix.aitoolsflowui.model.AiChatMessageType;
@@ -47,7 +47,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
- * Checks that a stock Vaadin {@link SpringAILLMProvider} works through
+ * Checks that a stock Vaadin {@link SpringAiLlmProvider} works through
  * {@link AiChatService#generateResponse(AiChatResponseSpec)}.
  */
 @ExtendWith(SpringExtension.class)
@@ -124,8 +124,8 @@ class SpringAiLlmProviderTest {
         });
     }
 
-    private SpringAILLMProvider createProvider() {
-        SpringAILLMProvider provider = new SpringAILLMProvider(chatModel);
+    private SpringAiLlmProvider createProvider() {
+        SpringAiLlmProvider provider = new SpringAiLlmProvider(chatModel);
         // TestChatModel has no streaming support.
         provider.setStreaming(false);
         return provider;

@@ -16,6 +16,7 @@
 
 package io.jmix.flowui.xml.layout.loader.component;
 
+import com.vaadin.flow.component.shared.DisableOnClickMode;
 import io.jmix.flowui.kit.action.Action;
 import io.jmix.flowui.kit.component.button.JmixButton;
 import io.jmix.flowui.xml.layout.inittask.AssignActionInitTask;
@@ -47,6 +48,8 @@ public class ButtonLoader extends AbstractComponentLoader<JmixButton> {
 
         loadBoolean(element, "autofocus", resultComponent::setAutofocus);
         loadBoolean(element, "iconAfterText", resultComponent::setIconAfterText);
+        // The mode also turns disable on click on, so it is loaded first to let 'disableOnClick' turn it off.
+        loadEnum(element, DisableOnClickMode.class, "disableOnClickMode", resultComponent::setDisableOnClick);
         loadBoolean(element, "disableOnClick", resultComponent::setDisableOnClick);
 
         componentLoader().loadTitle(resultComponent, element, context);

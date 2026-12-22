@@ -18,7 +18,6 @@ package io.jmix.flowui.xml.layout.loader.container;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.card.Card;
-import com.vaadin.flow.component.html.Div;
 import io.jmix.flowui.exception.GuiDevelopmentException;
 import io.jmix.flowui.xml.layout.ComponentLoader;
 import io.jmix.flowui.xml.layout.loader.AbstractComponentLoader;
@@ -62,7 +61,9 @@ public class CardLoader extends AbstractComponentLoader<Card> {
     public void loadComponent() {
         loadResourceString(element, "title", context.getMessageGroup(), this::titleSetter);
         loadResourceString(element, "subtitle", context.getMessageGroup(), this::subTitleSetter);
-        loadInteger(element, "titleHeadingLevel", resultComponent::setTitleHeadingLevel);
+        // The old name of 'headingLevel', loaded first so that the new name wins.
+        loadInteger(element, "titleHeadingLevel", resultComponent::setHeadingLevel);
+        loadInteger(element, "headingLevel", resultComponent::setHeadingLevel);
 
         componentLoader().loadSizeAttributes(resultComponent, element);
         componentLoader().loadEnabled(resultComponent, element);

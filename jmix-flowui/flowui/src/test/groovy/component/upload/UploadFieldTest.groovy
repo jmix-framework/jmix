@@ -19,6 +19,7 @@ package component.upload
 import com.vaadin.flow.component.ComponentUtil
 import com.vaadin.flow.component.UI
 import com.vaadin.flow.component.icon.VaadinIcon
+import com.vaadin.flow.component.internal.UIInternals
 import com.vaadin.flow.component.upload.UploadButton
 import com.vaadin.flow.component.upload.UploadManager
 import com.vaadin.flow.dom.Element
@@ -133,14 +134,14 @@ class UploadFieldTest extends FlowuiTestSpecification {
         def field = uiComponents.create(FileUploadField)
         UI.current.add(field)
         field.value = [1] as byte[]
-        pendingExpressions()
+        pendingInvocations()
 
         when: "The clear button is clicked"
         field.onClearButtonClick(null)
 
         then: "The value is cleared and the client file list is cleared"
         field.value == null
-        pendingExpressions().any { it.contains("clearFileList") }
+        pendingInvocations().any { it.parameters.contains("clearFileList") }
     }
 
     def "File name is updated when a file with the same content is uploaded under another name"() {
@@ -369,7 +370,7 @@ class UploadFieldTest extends FlowuiTestSpecification {
 
         when: "The field is attached"
         UI.current.add(field)
-        pendingExpressions()
+        pendingInvocations()
 
         then: "The upload target is set"
         uploadTarget(field)?.contains("/upload")
@@ -393,7 +394,7 @@ class UploadFieldTest extends FlowuiTestSpecification {
 
         when: "The field is attached"
         UI.current.add(field)
-        pendingExpressions()
+        pendingInvocations()
 
         then: "The target is the last handler's resource"
         uploadTarget(field).endsWith("/custom")
@@ -430,7 +431,7 @@ class UploadFieldTest extends FlowuiTestSpecification {
         given: "An attached field"
         def field = uiComponents.create(FileUploadField)
         UI.current.add(field)
-        pendingExpressions()
+        pendingInvocations()
 
         when: "The field is detached and attached again"
         UI.current.remove(field)
@@ -468,9 +469,9 @@ class UploadFieldTest extends FlowuiTestSpecification {
                 .findAll { it.owner.is(field.uploadButton.element.node) }*.invocation*.expression
     }
 
-    protected List<String> pendingExpressions() {
+    protected List<UIInternals.JavaScriptInvocation> pendingInvocations() {
         def internals = UI.current.internals
         internals.stateTree.runExecutionsBeforeClientResponse()
-        return internals.dumpPendingJavaScriptInvocations()*.invocation*.expression
+        return internals.dumpPendingJavaScriptInvocations()*.invocation
     }
 }

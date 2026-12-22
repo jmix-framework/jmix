@@ -121,7 +121,8 @@ class StudioHtmlPreviewLoaderTest {
         for (var entry : Map.of(
                 "param", Map.of("name", "quality", "value", "high"),
                 "htmlObject", Map.of("data", "example.svg", "type", "image/svg+xml"),
-                "input", Map.of("type", "email", "placeholder", "Email")
+                "input", Map.of("type", "email", "placeholder", "Email", "name", "login", "autocomplete", "username"),
+                "nativeDetails", Map.of("name", "faq")
         ).entrySet()) {
             BaseElement element = element(entry.getKey());
             entry.getValue().forEach(element::addAttribute);
@@ -141,6 +142,10 @@ class StudioHtmlPreviewLoaderTest {
         assertEquals("Resolved", link.getTitle().orElseThrow());
         assertEquals("Resolved", link.getAriaLabel().orElseThrow());
         assertEquals(3, link.getTabIndex());
+
+        BaseElement button = element("nativeButton");
+        button.addAttribute("type", "RESET");
+        assertEquals("reset", loader.load(button, element("view")).getElement().getAttribute("type"));
 
         BaseElement range = element("rangeInput");
         range.addAttribute("min", "2").addAttribute("max", "20").addAttribute("step", "2")

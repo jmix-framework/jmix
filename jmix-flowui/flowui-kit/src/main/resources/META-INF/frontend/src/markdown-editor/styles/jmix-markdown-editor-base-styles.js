@@ -411,6 +411,11 @@ const markdownEditorBaseStyles = css`
             color: GrayText;
         }
     }
+
+    /* As in a text area: the field fills the height, its first line is aligned with the label. */
+    :host(:is([theme~='label-aside'], [data-form-layout-has-labels-aside])) [part='input-field'] {
+        height: 100%;
+    }
 `;
 
 export const jmixMarkdownEditorBaseStyles = [icons, markdownEditorBaseStyles];

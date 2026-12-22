@@ -17,9 +17,9 @@
 package io.jmix.aitoolsflowui.generation;
 
 import com.vaadin.flow.component.Component;
-import com.vaadin.flow.component.ai.common.AIAttachment;
+import com.vaadin.flow.component.ai.common.AiAttachment;
 import com.vaadin.flow.component.ai.common.ChatMessage;
-import com.vaadin.flow.component.ai.provider.LLMProvider;
+import com.vaadin.flow.component.ai.provider.LlmProvider;
 import io.jmix.aitools.tool.AiToolStatusUpdate;
 import io.jmix.aitoolsflowui.generation.event.AiChatGenerationCancelledEvent;
 import io.jmix.aitoolsflowui.generation.event.AiChatGenerationCompletedEvent;
@@ -64,7 +64,7 @@ import java.util.UUID;
  * panel in line after a command failed.
  */
 @NullMarked
-public class AiChatGenerationLlmProvider implements LLMProvider {
+public class AiChatGenerationLlmProvider implements LlmProvider {
 
     private static final Logger log = LoggerFactory.getLogger(AiChatGenerationLlmProvider.class);
 
@@ -75,7 +75,7 @@ public class AiChatGenerationLlmProvider implements LLMProvider {
     @Nullable
     protected AiConversation conversation;
     @Nullable
-    protected LLMProvider target;
+    protected LlmProvider target;
     @Nullable
     protected AiChatGenerationSubscription subscription;
 
@@ -141,7 +141,7 @@ public class AiChatGenerationLlmProvider implements LLMProvider {
      *
      * @param target the real provider, or {@code null} if none is set yet
      */
-    public void setTarget(@Nullable LLMProvider target) {
+    public void setTarget(@Nullable LlmProvider target) {
         this.target = target;
     }
 
@@ -151,7 +151,7 @@ public class AiChatGenerationLlmProvider implements LLMProvider {
      * @return the real provider, or {@code null} if none is set
      */
     @Nullable
-    public LLMProvider getTarget() {
+    public LlmProvider getTarget() {
         return target;
     }
 
@@ -215,7 +215,7 @@ public class AiChatGenerationLlmProvider implements LLMProvider {
      *         Otherwise saves the request's text as a new question and starts the answer to it.
      *     </li>
      * </ul>
-     * Only {@link LLMRequest#userMessage()} is used: the history, the system prompt and the tools come from
+     * Only {@link LlmRequest#userMessage()} is used: the history, the system prompt and the tools come from
      * {@link AiChatGenerationManager}. If nothing starts, the {@code Flux} is empty, a new question is signalled with
      * {@link Listener#onNotSent(NotSentReason)} (a retry or regenerate only if starting failed), and the panel is
      * brought in line later. Unsubscribing from the {@code Flux} cancels nothing: the response keeps running in the
@@ -225,7 +225,7 @@ public class AiChatGenerationLlmProvider implements LLMProvider {
      * @return the mirrored response, or an empty {@code Flux} if nothing was started or attached
      */
     @Override
-    public Flux<String> stream(LLMRequest request) {
+    public Flux<String> stream(LlmRequest request) {
         Rerun rerun = this.rerun;
         this.rerun = null;
 
@@ -239,7 +239,7 @@ public class AiChatGenerationLlmProvider implements LLMProvider {
         }
 
         AiConversation shown = conversation;
-        LLMProvider model = target;
+        LlmProvider model = target;
         String text = request.userMessage().trim();
 
         if (shown == null || model == null || (rerun == null && text.isEmpty())) {
@@ -331,7 +331,7 @@ public class AiChatGenerationLlmProvider implements LLMProvider {
     }
 
     @Override
-    public void setHistory(List<ChatMessage> history, Map<String, List<AIAttachment>> attachmentsByMessageId) {
+    public void setHistory(List<ChatMessage> history, Map<String, List<AiAttachment>> attachmentsByMessageId) {
         // AiChatGenerationManager restores the history into the target before every answer.
     }
 

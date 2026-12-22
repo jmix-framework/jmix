@@ -16,7 +16,7 @@
 
 package io.jmix.aitoolsflowuidata.service.llm;
 
-import com.vaadin.flow.component.ai.provider.LLMProvider;
+import com.vaadin.flow.component.ai.provider.LlmProvider;
 import io.jmix.aitools.ChatClientFactory;
 import io.jmix.aitoolsflowui.service.AiChatLlmProviderFactory;
 import org.jspecify.annotations.NullMarked;
@@ -33,7 +33,7 @@ public class AiChatDataLlmProviderFactory implements AiChatLlmProviderFactory {
     protected ChatClientFactory chatClientFactory;
 
     @Override
-    public LLMProvider create() {
+    public LlmProvider create() {
         return new ChatClientLlmProvider(chatClientFactory.createChatClientWithDefaultAdvisors()
                 .orElseThrow(() -> new IllegalStateException(
                         "AI chat is not available: no Spring AI model is configured")));

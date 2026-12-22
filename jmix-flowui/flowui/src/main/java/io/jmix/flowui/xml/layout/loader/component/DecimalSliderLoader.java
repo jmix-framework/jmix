@@ -48,6 +48,7 @@ public class DecimalSliderLoader extends AbstractComponentLoader<JmixDecimalSlid
         componentLoader().loadRequired(resultComponent, element, context);
         componentLoader().loadFocusableAttributes(resultComponent, element);
         componentLoader().loadClassNames(resultComponent, element);
+        componentLoader().loadThemeNames(resultComponent, element);
         componentLoader().loadHelperText(resultComponent, element);
         componentLoader().loadSizeAttributes(resultComponent, element);
         componentLoader().loadValueChangeMode(resultComponent, element);

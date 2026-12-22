@@ -15,7 +15,7 @@
  */
 
 import '@vaadin/component-base/src/styles/style-props.js';
-import {field} from '@vaadin/field-base/src/styles/field-base-styles.js';
+import {field, fieldLabelAside} from '@vaadin/field-base/src/styles/field-base-styles.js';
 import {addGlobalStyles} from '@vaadin/component-base/src/css-utils.js';
 import {css} from 'lit';
 
@@ -67,6 +67,18 @@ const jmixRichTextEditor = css`
         flex: auto;
         height: 100%;
         overflow-y: auto;
+    }
+
+    :host(:is([theme~='label-aside'], [data-form-layout-has-labels-aside])) {
+        display: grid;
+    }
+
+    :host(:is([theme~='label-aside'], [data-form-layout-has-labels-aside])) .jmix-rich-text-editor-wrapper {
+        display: contents;
+    }
+
+    :host(:is([theme~='label-aside'], [data-form-layout-has-labels-aside])) [part='editor'] {
+        grid-area: input;
     }
 `;
 
@@ -424,4 +436,4 @@ addGlobalStyles(
     `,
 );
 
-export const jmixRichTextEditorStyles = [field, jmixRichTextEditor];
+export const jmixRichTextEditorStyles = [field, fieldLabelAside, jmixRichTextEditor];

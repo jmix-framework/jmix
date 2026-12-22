@@ -15,7 +15,7 @@
  */
 
 import '@vaadin/component-base/src/styles/style-props.js';
-import {field} from '@vaadin/field-base/src/styles/field-base-styles.js';
+import {field, fieldLabelAside} from '@vaadin/field-base/src/styles/field-base-styles.js';
 import {addGlobalStyles} from '@vaadin/component-base/src/css-utils.js';
 import {css} from 'lit';
 
@@ -167,4 +167,4 @@ addGlobalStyles(
     `,
 );
 
-export const jmixUploadFieldStyles = [field, jmixUploadField];
+export const jmixUploadFieldStyles = [field, fieldLabelAside, jmixUploadField];

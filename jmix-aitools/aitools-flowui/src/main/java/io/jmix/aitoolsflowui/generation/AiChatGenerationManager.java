@@ -18,7 +18,7 @@ package io.jmix.aitoolsflowui.generation;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
-import com.vaadin.flow.component.ai.provider.LLMProvider;
+import com.vaadin.flow.component.ai.provider.LlmProvider;
 import io.jmix.aitools.tool.AiToolStatusUpdate;
 import io.jmix.aitools.tool.AiToolStatusUpdateEvent;
 import io.jmix.aitoolsflowui.AiToolsFlowuiProperties;
@@ -115,7 +115,7 @@ public class AiChatGenerationManager {
     /**
      * Providers answering right now, by identity: one instance cannot serve two responses at a time.
      */
-    protected final Set<LLMProvider> busyProviders =
+    protected final Set<LlmProvider> busyProviders =
             Collections.synchronizedSet(Collections.newSetFromMap(new IdentityHashMap<>()));
 
     @Nullable
@@ -179,7 +179,7 @@ public class AiChatGenerationManager {
      * @throws AiChatGenerationRejectedException if a response is already running in the conversation
      * @throws RejectedExecutionException        if the manager is shutting down; the user message is already saved
      */
-    public AiChatGenerationStartResult start(AiConversation conversation, String text, LLMProvider provider) {
+    public AiChatGenerationStartResult start(AiConversation conversation, String text, LlmProvider provider) {
         Preconditions.checkNotNullArgument(conversation);
         Preconditions.checkNotEmptyString(text);
         Preconditions.checkNotNullArgument(provider);
@@ -202,7 +202,7 @@ public class AiChatGenerationManager {
      * Answers again the given question if it is still the conversation's latest message and has no answer, e.g.
      * after the previous response failed. Deletes nothing.
      * <p>
-     * The same rules as for {@link #start(AiConversation, String, LLMProvider)} apply: it must be called on the
+     * The same rules as for {@link #start(AiConversation, String, LlmProvider)} apply: it must be called on the
      * requesting user's UI or request thread, the response publishes the same events, and at most one response runs
      * per conversation.
      *
@@ -220,7 +220,7 @@ public class AiChatGenerationManager {
      */
     @Nullable
     public AiChatGenerationStartResult retry(AiConversation conversation, AiChatMessage question,
-                                             LLMProvider provider) {
+                                             LlmProvider provider) {
         Preconditions.checkNotNullArgument(conversation);
         Preconditions.checkNotNullArgument(question);
         Preconditions.checkNotNullArgument(provider);
@@ -254,7 +254,7 @@ public class AiChatGenerationManager {
      * hidden ones, so it cannot drop them.
      * <p>
      * Must be called on the requesting user's UI or request thread: the messages are deleted as the current user,
-     * and the same rules as for {@link #start(AiConversation, String, LLMProvider)} apply to the response.
+     * and the same rules as for {@link #start(AiConversation, String, LlmProvider)} apply to the response.
      *
      * @param conversation conversation the question belongs to, accessible to the current user
      * @param question     the question to answer again; its answers are deleted
@@ -273,7 +273,7 @@ public class AiChatGenerationManager {
      */
     @Nullable
     public AiChatGenerationStartResult regenerate(AiConversation conversation, AiChatMessage question,
-                                                  Collection<AiChatMessage> dropped, LLMProvider provider) {
+                                                  Collection<AiChatMessage> dropped, LlmProvider provider) {
         Preconditions.checkNotNullArgument(conversation);
         Preconditions.checkNotNullArgument(question);
         Preconditions.checkNotNullArgument(dropped);
@@ -453,7 +453,7 @@ public class AiChatGenerationManager {
         }
     }
 
-    protected Generation reserve(AiConversation conversation, LLMProvider provider) {
+    protected Generation reserve(AiConversation conversation, LlmProvider provider) {
         UUID conversationId = Objects.requireNonNull(conversation.getId());
         Generation generation = new Generation(UUID.randomUUID(), conversationId, currentUsername(), recipients(),
                 provider);
@@ -825,7 +825,7 @@ public class AiChatGenerationManager {
         protected final UUID conversationId;
         protected final String owner;
         protected final List<String> recipients;
-        protected final LLMProvider provider;
+        protected final LlmProvider provider;
         protected final List<AiToolStatusUpdate> statuses = new ArrayList<>();
 
         /**
@@ -851,7 +851,7 @@ public class AiChatGenerationManager {
         protected ScheduledFuture<?> timeout;
 
         protected Generation(UUID id, UUID conversationId, String owner, List<String> recipients,
-                             LLMProvider provider) {
+                             LlmProvider provider) {
             this.id = id;
             this.conversationId = conversationId;
             this.owner = owner;

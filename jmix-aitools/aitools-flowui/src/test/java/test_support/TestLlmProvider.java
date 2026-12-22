@@ -16,9 +16,9 @@
 
 package test_support;
 
-import com.vaadin.flow.component.ai.common.AIAttachment;
+import com.vaadin.flow.component.ai.common.AiAttachment;
 import com.vaadin.flow.component.ai.common.ChatMessage;
-import com.vaadin.flow.component.ai.provider.LLMProvider;
+import com.vaadin.flow.component.ai.provider.LlmProvider;
 import reactor.core.publisher.Flux;
 
 import java.util.List;
@@ -28,14 +28,14 @@ import java.util.Map;
  * A provider that answers nothing: the tests' {@link TestAiChatService} produces the answers, so the provider only
  * stands for the chat that asks.
  */
-public class TestLlmProvider implements LLMProvider {
+public class TestLlmProvider implements LlmProvider {
 
     @Override
-    public Flux<String> stream(LLMRequest request) {
+    public Flux<String> stream(LlmRequest request) {
         return Flux.empty();
     }
 
     @Override
-    public void setHistory(List<ChatMessage> history, Map<String, List<AIAttachment>> attachmentsByMessageId) {
+    public void setHistory(List<ChatMessage> history, Map<String, List<AiAttachment>> attachmentsByMessageId) {
     }
 }

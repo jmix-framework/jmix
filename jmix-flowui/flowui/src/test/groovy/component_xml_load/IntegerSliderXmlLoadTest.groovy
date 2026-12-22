@@ -90,6 +90,7 @@ class IntegerSliderXmlLoadTest extends FlowuiTestSpecification {
             requiredMessage == "requiredMessageString"
             step == 10
             tabIndex == 3
+            themeNames.contains("label-aside")
             value == 50
             valueAlwaysVisible
             valueChangeMode == ValueChangeMode.ON_CHANGE

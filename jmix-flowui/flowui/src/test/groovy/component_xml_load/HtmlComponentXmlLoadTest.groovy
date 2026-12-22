@@ -22,6 +22,7 @@ import com.vaadin.flow.component.HtmlContainer
 import com.vaadin.flow.component.InputMode
 import com.vaadin.flow.component.html.AnchorTarget
 import com.vaadin.flow.component.html.IFrame
+import com.vaadin.flow.component.html.NativeButton
 import com.vaadin.flow.component.html.OrderedList
 import com.vaadin.flow.component.html.RangeInput
 import com.vaadin.flow.component.html.Span
@@ -199,7 +200,9 @@ class HtmlComponentXmlLoadTest extends FlowuiTestSpecification {
             style.get("color") == "red"
             enabled
             height == "50px"
+            autocomplete == "section-login current-password"
             inputMode == InputMode.EMAIL
+            name == "inputName"
             maxHeight == "55px"
             maxWidth == "120px"
             minHeight == "40px"
@@ -267,6 +270,14 @@ class HtmlComponentXmlLoadTest extends FlowuiTestSpecification {
         }
     }
 
+    def "Load specific nativeButton attributes from XML"() {
+        when: "Open the HtmlView"
+        def htmlView = navigateToView(HtmlView)
+
+        then: "Specific nativeButton attributes will be loaded"
+        htmlView.nativeButtonId.type == NativeButton.Type.BUTTON
+    }
+
     def "Load specific nativeDetails attributes from XML"() {
         when: "Open the HtmlView"
         def htmlView = navigateToView(HtmlView)
@@ -274,6 +285,7 @@ class HtmlComponentXmlLoadTest extends FlowuiTestSpecification {
         then: "Specific nativeDetails attributes will be loaded"
         verifyAll(htmlView.nativeDetailsId) {
             open
+            name == "nativeDetailsGroup"
             summaryText == "detailsSummaryText"
             title.get() == "detailsTitle"
             content instanceof Span

@@ -29,6 +29,8 @@ public class NativeButtonLoader extends AbstractHtmlContainerLoader<NativeButton
     public void loadComponent() {
         super.loadComponent();
 
+        loadEnum(element, NativeButton.Type.class, "type", resultComponent::setType);
+
         componentLoader().loadFocusableAttributes(resultComponent, element);
         componentLoader().loadAriaLabel(resultComponent, element);
         componentLoader().loadClickNotifierAttributes(resultComponent, element);

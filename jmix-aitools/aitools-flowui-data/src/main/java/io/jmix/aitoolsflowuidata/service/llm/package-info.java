@@ -16,7 +16,7 @@
 
 /**
  * The default model provider of AI chat over the application's Spring AI {@code ChatClient}, and the adapters that
- * offer AI Tools tools to any Vaadin {@code LLMProvider}.
+ * offer AI Tools tools to any Vaadin {@code LlmProvider}.
  */
 @Experimental
 package io.jmix.aitoolsflowuidata.service.llm;

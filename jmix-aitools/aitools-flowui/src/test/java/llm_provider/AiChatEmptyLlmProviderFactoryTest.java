@@ -16,7 +16,7 @@
 
 package llm_provider;
 
-import com.vaadin.flow.component.ai.provider.LLMProvider;
+import com.vaadin.flow.component.ai.provider.LlmProvider;
 import io.jmix.aitoolsflowui.service.impl.AiChatEmptyLlmProviderFactory;
 import org.junit.jupiter.api.Test;
 
@@ -39,15 +39,15 @@ class AiChatEmptyLlmProviderFactoryTest {
 
     @Test
     void stream_failsWithIllegalState() {
-        LLMProvider provider = factory.create();
+        LlmProvider provider = factory.create();
 
         assertThrows(IllegalStateException.class,
-                () -> provider.stream(mock(LLMProvider.LLMRequest.class)).blockLast());
+                () -> provider.stream(mock(LlmProvider.LlmRequest.class)).blockLast());
     }
 
     @Test
     void setHistory_doesNotThrow() {
-        LLMProvider provider = factory.create();
+        LlmProvider provider = factory.create();
 
         assertDoesNotThrow(() -> provider.setHistory(List.of(), Map.of()));
     }

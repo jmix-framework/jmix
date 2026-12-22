@@ -133,4 +133,20 @@
         padding-left: 1em;
         padding-right: 0;
     }
+
+    :host(:is([theme~='label-aside'], [data-form-layout-has-labels-aside])) {
+        display: grid;
+    }
+
+    :host(:is([theme~='label-aside'], [data-form-layout-has-labels-aside])) .jmix-rich-text-editor-wrapper {
+        display: contents;
+    }
+
+    :host(:is([theme~='label-aside'], [data-form-layout-has-labels-aside])) [part='label'] {
+        padding-inline: 0;
+    }
+
+    :host(:is([theme~='label-aside'], [data-form-layout-has-labels-aside])) [part='editor'] {
+        grid-area: input;
+    }
 }

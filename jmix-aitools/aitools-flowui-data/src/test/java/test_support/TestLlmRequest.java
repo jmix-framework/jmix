@@ -16,25 +16,20 @@
 
 package test_support;
 
-import com.vaadin.flow.component.ai.common.AIAttachment;
-import com.vaadin.flow.component.ai.provider.LLMProvider;
+import com.vaadin.flow.component.ai.common.AiAttachment;
+import com.vaadin.flow.component.ai.provider.LlmProvider;
 
 import java.util.List;
 
 public record TestLlmRequest(String userMessage, String systemPrompt,
-                             List<LLMProvider.ToolSpec> explicitTools) implements LLMProvider.LLMRequest {
+                             List<LlmProvider.ToolSpec> explicitTools) implements LlmProvider.LlmRequest {
 
     public static TestLlmRequest of(String userMessage) {
         return new TestLlmRequest(userMessage, "", List.of());
     }
 
     @Override
-    public List<AIAttachment> attachments() {
+    public List<AiAttachment> attachments() {
         return List.of();
-    }
-
-    @Override
-    public Object[] tools() {
-        return new Object[0];
     }
 }

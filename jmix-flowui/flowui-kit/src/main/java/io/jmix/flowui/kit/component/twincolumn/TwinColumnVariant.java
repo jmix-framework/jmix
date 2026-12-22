@@ -44,6 +44,11 @@ public enum TwinColumnVariant implements ThemeVariant {
     NO_SPACE_BETWEEN_ACTIONS("no-space-between-actions"),
 
     /**
+     * Theme variant with the label beside the component instead of above it.
+     */
+    LABEL_ASIDE("label-aside"),
+
+    /**
      * Theme variant with hidden row borders between column items.
      *
      * @deprecated use {@link #LUMO_NO_ROW_BORDER} instead

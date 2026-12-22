@@ -72,7 +72,6 @@ public class DownloaderExportHandler extends AbstractDownloadHandler<DownloaderE
     public void handleDownloadRequest(DownloadEvent event) throws IOException {
         String fileName = downloadContext.fileName();
         String contentType = downloadContext.contentType();
-        event.setFileName(fileName);
         event.setContentLength(-1);
 
         String type = isInline() ? "inline" : "attachment";

@@ -16,11 +16,11 @@
 
 package test_support;
 
-import com.vaadin.flow.component.ai.provider.LLMProvider;
+import com.vaadin.flow.component.ai.provider.LlmProvider;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
 
-public class TestToolSpec implements LLMProvider.ToolSpec {
+public class TestToolSpec implements LlmProvider.ToolSpec {
 
     protected final String name;
     protected final String schema;

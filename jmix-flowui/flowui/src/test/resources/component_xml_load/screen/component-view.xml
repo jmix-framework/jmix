@@ -154,6 +154,11 @@
                      position="BOTTOM"
             />
         </button>
+        <button id="buttonWithDisableOnClickModeId"
+                disableOnClickMode="UNTIL_RESPONSE"/>
+        <button id="buttonWithDisableOnClickModeTurnedOffId"
+                disableOnClick="false"
+                disableOnClickMode="UNTIL_RESPONSE"/>
 
         <button id="buttonWithActionId"
                 action="buttonAction"/>
@@ -1033,6 +1038,7 @@
         <upload id="uploadId"
                 acceptedFileTypes=".jpg"
                 autoUpload="false"
+                capture="ENVIRONMENT"
                 classNames="cssClassName1, cssClassName2"
                 css="color: red;"
                 dropAllowed="true"

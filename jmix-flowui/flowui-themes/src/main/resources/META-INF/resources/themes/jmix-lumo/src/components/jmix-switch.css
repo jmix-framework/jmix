@@ -424,4 +424,8 @@
     :host([has-helper]) ::slotted(label) {
         padding-bottom: 0;
     }
+
+    :host([data-form-layout-has-labels-aside]) {
+        padding-inline-start: calc(var(--vaadin-form-layout-label-width) + var(--vaadin-form-layout-label-spacing));
+    }
 }

@@ -941,8 +941,8 @@ final class StudioMetaDescriptionGenerator {
             return resolveCategoryConstantName(StudioProperty.Category.POSITION);
         }
         if (LOOK_AND_FEEL_NAMES.contains(attributeName)
-                || Set.of(StudioXmlAttributes.DISABLE_ON_CLICK, StudioXmlAttributes.ICON_AFTER_TEXT,
-                StudioXmlAttributes.WHITE_SPACE).contains(attributeName)
+                || Set.of(StudioXmlAttributes.DISABLE_ON_CLICK, StudioXmlAttributes.DISABLE_ON_CLICK_MODE,
+                StudioXmlAttributes.ICON_AFTER_TEXT, StudioXmlAttributes.WHITE_SPACE).contains(attributeName)
                 || attributeName.endsWith("Color")) {
             return resolveCategoryConstantName(StudioProperty.Category.LOOK_AND_FEEL);
         }

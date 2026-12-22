@@ -16,9 +16,9 @@
 
 package io.jmix.aitoolsflowuidata.service.impl;
 
-import com.vaadin.flow.component.ai.common.AIAttachment;
+import com.vaadin.flow.component.ai.common.AiAttachment;
 import com.vaadin.flow.component.ai.common.ChatMessage;
-import com.vaadin.flow.component.ai.provider.LLMProvider;
+import com.vaadin.flow.component.ai.provider.LlmProvider;
 import io.jmix.aitools.ChatClientFactory;
 import io.jmix.aitools.ResponseLanguageProvider;
 import io.jmix.aitoolsflowuidata.service.llm.ToolCallbackToolSpec;
@@ -124,8 +124,8 @@ public class AiChatDataService implements AiChatService, InitializingBean {
         Preconditions.checkNotNullArgument(spec);
 
         AiChatMessageEntity question = loadUserMessage(spec.getUserMessage().getId());
-        LLMProvider specProvider = spec.getLlmProvider();
-        LLMProvider provider = specProvider != null ? specProvider : llmProviderFactory.create();
+        LlmProvider specProvider = spec.getLlmProvider();
+        LlmProvider provider = specProvider != null ? specProvider : llmProviderFactory.create();
 
         restoreHistory(provider, question);
 
@@ -139,7 +139,7 @@ public class AiChatDataService implements AiChatService, InitializingBean {
         return response != null ? response : "";
     }
 
-    protected void restoreHistory(LLMProvider provider, AiChatMessageEntity question) {
+    protected void restoreHistory(LlmProvider provider, AiChatMessageEntity question) {
         // The window counts the question, which goes to the model as the request's user message.
         List<ChatMessage> history = loadRecentMessages(question.getConversation().getId(),
                 dataProperties.getChatMemoryMaxMessages()).stream()
@@ -158,7 +158,7 @@ public class AiChatDataService implements AiChatService, InitializingBean {
         }
     }
 
-    protected LLMProvider.LLMRequest buildRequest(AiChatMessageEntity question, @Nullable String correlationId) {
+    protected LlmProvider.LlmRequest buildRequest(AiChatMessageEntity question, @Nullable String correlationId) {
         String systemPrompt = PromptTemplate.builder()
                 .resource(systemPromptProvider.getResource())
                 .variables(Map.of(
@@ -173,7 +173,7 @@ public class AiChatDataService implements AiChatService, InitializingBean {
                 createToolSpecs(correlationId));
     }
 
-    protected List<LLMProvider.ToolSpec> createToolSpecs(@Nullable String correlationId) {
+    protected List<LlmProvider.ToolSpec> createToolSpecs(@Nullable String correlationId) {
         Map<String, Object> toolContext = new HashMap<>();
 
         // Keeps the tool context non-empty so tools
@@ -184,7 +184,7 @@ public class AiChatDataService implements AiChatService, InitializingBean {
         }
 
         return aiToolRegistry.getAllCallbacks().stream()
-                .<LLMProvider.ToolSpec>map(callback -> new ToolCallbackToolSpec(callback, toolContext))
+                .<LlmProvider.ToolSpec>map(callback -> new ToolCallbackToolSpec(callback, toolContext))
                 .toList();
     }
 
@@ -333,16 +333,16 @@ public class AiChatDataService implements AiChatService, InitializingBean {
     }
 
     @NullMarked
-    protected static class ChatRequest implements LLMProvider.LLMRequest {
+    protected static class ChatRequest implements LlmProvider.LlmRequest {
 
         @Serial
         private static final long serialVersionUID = -2417058102227105993L;
 
         protected final String userMessage;
         protected final String systemPrompt;
-        protected final List<LLMProvider.ToolSpec> explicitTools;
+        protected final List<LlmProvider.ToolSpec> explicitTools;
 
-        protected ChatRequest(String userMessage, String systemPrompt, List<LLMProvider.ToolSpec> explicitTools) {
+        protected ChatRequest(String userMessage, String systemPrompt, List<LlmProvider.ToolSpec> explicitTools) {
             this.userMessage = userMessage;
             this.systemPrompt = systemPrompt;
             this.explicitTools = explicitTools;
@@ -354,7 +354,7 @@ public class AiChatDataService implements AiChatService, InitializingBean {
         }
 
         @Override
-        public List<AIAttachment> attachments() {
+        public List<AiAttachment> attachments() {
             return List.of();
         }
 
@@ -364,12 +364,7 @@ public class AiChatDataService implements AiChatService, InitializingBean {
         }
 
         @Override
-        public Object[] tools() {
-            return new Object[0];
-        }
-
-        @Override
-        public List<LLMProvider.ToolSpec> explicitTools() {
+        public List<LlmProvider.ToolSpec> explicitTools() {
             return explicitTools;
         }
     }

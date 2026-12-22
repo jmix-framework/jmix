@@ -41,6 +41,7 @@ public abstract class AbstractMultiSelectComboBoxLoader<C extends MultiSelectCom
         loadBoolean(element, "allowCustomValue", resultComponent::setAllowCustomValue);
         loadEnum(element, PartialMatchMode.class, "partialMatchMode", resultComponent::setPartialMatchMode);
         loadBoolean(element, "selectedItemsOnTop", resultComponent::setSelectedItemsOnTop);
+        loadBoolean(element, "selectAllButtonVisible", resultComponent::setSelectAllButtonVisible);
         loadBoolean(element, "collapseChips", resultComponent::setCollapseChips);
         loadString(element, "overlayWidth", resultComponent::setOverlayWidth);
         loadEnum(element, MultiSelectComboBox.AutoExpandMode.class, "autoExpand",

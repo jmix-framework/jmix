@@ -80,4 +80,10 @@
         width: unset;
         background: unset;
     }
+
+    /* The label-aside mixin removes the box of every element with a '*container' class. */
+    :host(:is([theme~='label-aside'], [data-form-layout-has-labels-aside])) [part='input-field'] {
+        display: flex;
+        height: 100%;
+    }
 }

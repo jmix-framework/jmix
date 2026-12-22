@@ -21,6 +21,7 @@
     --_lumo-jmix-code-editor-inject: 1;
     --_lumo-jmix-code-editor-inject-modules:
             lumo_mixins_field-label,
+            lumo_mixins_field-label-aside,
             lumo_mixins_field-required,
             lumo_mixins_field-error-message,
             lumo_mixins_field-helper,

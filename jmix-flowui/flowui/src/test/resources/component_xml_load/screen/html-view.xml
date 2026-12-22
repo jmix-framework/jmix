@@ -547,6 +547,7 @@
 
         <input id="inputId"
                ariaLabel="ariaLabelString"
+               autocomplete="section-login current-password"
                classNames="cssClassName1, cssClassName2"
                css="color: red;"
                enabled="true"
@@ -556,6 +557,7 @@
                maxWidth="120px"
                minHeight="40px"
                minWidth="80px"
+               name="inputName"
                placeholder="placeholderString"
                tabIndex="3"
                type="password"
@@ -578,6 +580,9 @@
                visible="true"
                width="100px"/>
 
+        <nativeButton id="nativeButtonId"
+                      type="BUTTON"/>
+
         <nativeDetails id="nativeDetailsId"
                        classNames="cssClassName1, cssClassName2"
                        css="color: red;"
@@ -586,6 +591,7 @@
                        maxWidth="120px"
                        minHeight="40px"
                        minWidth="80px"
+                       name="nativeDetailsGroup"
                        open="true"
                        summaryText="detailsSummaryText"
                        title="detailsTitle"

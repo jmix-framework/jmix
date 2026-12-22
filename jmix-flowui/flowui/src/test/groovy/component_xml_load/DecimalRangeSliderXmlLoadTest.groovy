@@ -57,6 +57,7 @@ class DecimalRangeSliderXmlLoadTest extends FlowuiTestSpecification {
             requiredIndicatorVisible
             step == 0.5d
             tabIndex == 3
+            themeNames.contains("label-aside")
             value.start() == 20.5d
             value.end() == 80.5d
             valueAlwaysVisible

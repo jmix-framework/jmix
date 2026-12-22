@@ -20,7 +20,6 @@ import {jmixValuePickerActionsShared} from "../../styles/value-picker-actions-sh
 
 const jmixMultiSelectComboBoxPicker = css`
     [part="input-field"] {
-        padding-block: 0;
         padding-inline-end: 0;
     }
 
@@ -28,11 +27,28 @@ const jmixMultiSelectComboBoxPicker = css`
         padding-inline-end: var(--vaadin-padding-xs);
     }
 
-    /* The input padding sets the field height, so keep it when Vaadin removes it from a read-only or disabled field. */
-    [part='input-field'] ::slotted(:is(input, textarea)),
-    :host(:is([readonly], [disabled])) [part='input-field'] ::slotted(input) {
+    /*
+     * The block padding is moved from the field to the input, also to a read-only or disabled one, where Vaadin
+     * removes it. A vertically expanded field keeps the padding, because it has to surround all rows of chips.
+     */
+    :host(:not([auto-expand-vertically])) [part="input-field"] {
+        padding-block: 0;
+    }
+
+    :host(:not([auto-expand-vertically])) [part='input-field'] ::slotted(:is(input, textarea)) {
         padding: var(--vaadin-input-field-padding, var(--vaadin-padding-block-container) var(--vaadin-padding-inline-container));
         padding-inline: 0;
+    }
+
+    /* With labels aside, the label is aligned to this text, so it needs the same padding as the input. */
+    :host(:not([auto-expand-vertically]):is([theme~='label-aside'], [data-form-layout-has-labels-aside])) [part='input-field']::before {
+        padding: var(--vaadin-input-field-padding, var(--vaadin-padding-block-container) var(--vaadin-padding-inline-container));
+        padding-inline: 0;
+    }
+
+    /* The buttons are taller than a row of chips, so let them overlap the padding instead of making the field taller. */
+    :host([auto-expand-vertically]) [part="action-part"] {
+        margin-block: calc(var(--vaadin-padding-block-container) * -1);
     }
 
     /* The input is taller than the chips, so center the overflow chip next to it. */

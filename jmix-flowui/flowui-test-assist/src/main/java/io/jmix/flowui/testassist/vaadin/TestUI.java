@@ -18,10 +18,16 @@ package io.jmix.flowui.testassist.vaadin;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.shared.internal.BeforeClientResponseAction;
 import com.vaadin.flow.function.SerializableConsumer;
 import com.vaadin.flow.internal.ExecutionContext;
 import com.vaadin.flow.internal.StateTree.ExecutionRegistration;
 import com.vaadin.flow.server.VaadinRequest;
+import com.vaadin.flow.shared.Registration;
+import org.springframework.util.ReflectionUtils;
+
+import java.lang.reflect.Field;
+import java.util.Objects;
 
 /**
  * {@link UI} for integration tests that emulates the client response cycle.
@@ -78,9 +84,30 @@ public class TestUI extends UI {
         // other time they run at once. Unlike a mutable phase flag, this cannot get stuck after a
         // failed navigation and requires no initial navigation to activate.
         if (!getInternals().hasLastHandledLocation()) {
+            prepareImmediateRun(execution);
             runExecutionsBeforeClientResponse();
         }
         return registration;
+    }
+
+    /**
+     * Lets a {@link BeforeClientResponseAction} run inside the call that registers it. The action removes its attach
+     * registration before it runs, but receives that registration only when the registering call returns, so until
+     * then it gets a stub.
+     */
+    private void prepareImmediateRun(SerializableConsumer<ExecutionContext> execution) {
+        Class<?> executionClass = execution.getClass();
+        if (executionClass.getEnclosingClass() != BeforeClientResponseAction.class) {
+            return;
+        }
+
+        Field registrationField = Objects.requireNonNull(
+                ReflectionUtils.findField(executionClass, null, Registration.class));
+        ReflectionUtils.makeAccessible(registrationField);
+        if (ReflectionUtils.getField(registrationField, execution) == null) {
+            ReflectionUtils.setField(registrationField, execution, (Registration) () -> {
+            });
+        }
     }
 
     /**

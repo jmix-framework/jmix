@@ -76,6 +76,14 @@
         </xs:restriction>
     </xs:simpleType>
 
+    <xs:simpleType name="nativeButtonTypeEnum">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="SUBMIT"/>
+            <xs:enumeration value="RESET"/>
+            <xs:enumeration value="BUTTON"/>
+        </xs:restriction>
+    </xs:simpleType>
+
     <xs:simpleType name="importanceTypeEnum">
         <xs:restriction base="xs:string">
             <xs:enumeration value="AUTO"/>
@@ -1505,6 +1513,20 @@
         </xs:restriction>
     </xs:simpleType>
 
+    <xs:simpleType name="disableOnClickModeEnum">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="UNTIL_ENABLED"/>
+            <xs:enumeration value="UNTIL_RESPONSE"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="uploadCaptureEnum">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="USER"/>
+            <xs:enumeration value="ENVIRONMENT"/>
+        </xs:restriction>
+    </xs:simpleType>
+
     <xs:simpleType name="labelPositionType">
         <xs:restriction base="xs:string">
             <xs:enumeration value="ASIDE"/>
@@ -1514,6 +1536,10 @@
 
     <xs:simpleType name="formLabelsPosition">
         <xs:union memberTypes="labelPositionType"/>
+    </xs:simpleType>
+
+    <xs:simpleType name="formLabelTextAlignEnum">
+        <xs:union memberTypes="gridColumnTextAlignEnum"/>
     </xs:simpleType>
 
     <xs:simpleType name="tooltipPosition">
@@ -1976,6 +2002,7 @@
                     <xs:enumeration value="vertical"/>
                     <xs:enumeration value="horizontal"/>
                     <xs:enumeration value="helper-above-field"/>
+                    <xs:enumeration value="label-aside"/>
                 </xs:restriction>
             </xs:simpleType>
         </xs:union>
@@ -1991,6 +2018,7 @@
                     <xs:enumeration value="vertical"/>
                     <xs:enumeration value="horizontal"/>
                     <xs:enumeration value="helper-above-field"/>
+                    <xs:enumeration value="label-aside"/>
                 </xs:restriction>
             </xs:simpleType>
         </xs:union>
@@ -2011,6 +2039,20 @@
                     <xs:enumeration value="toolbar-align-center"/>
                     <xs:enumeration value="toolbar-align-end"/>
                     <xs:enumeration value="helper-above-field"/>
+                    <xs:enumeration value="label-aside"/>
+                </xs:restriction>
+            </xs:simpleType>
+        </xs:union>
+    </xs:simpleType>
+
+    <xs:simpleType name="sliderThemeNames">
+        <xs:union>
+            <xs:simpleType>
+                <xs:restriction base="xs:string"/>
+            </xs:simpleType>
+            <xs:simpleType>
+                <xs:restriction base="xs:string">
+                    <xs:enumeration value="label-aside"/>
                 </xs:restriction>
             </xs:simpleType>
         </xs:union>
@@ -2072,6 +2114,7 @@
                     <xs:enumeration value="align-start"/>
                     <xs:enumeration value="align-end"/>
                     <xs:enumeration value="helper-above-field"/>
+                    <xs:enumeration value="label-aside"/>
                 </xs:restriction>
             </xs:simpleType>
         </xs:union>
@@ -2086,6 +2129,7 @@
                 <xs:restriction base="xs:string">
                     <xs:enumeration value="no-border"/>
                     <xs:enumeration value="compact"/>
+                    <xs:enumeration value="label-aside"/>
                 </xs:restriction>
             </xs:simpleType>
         </xs:union>
@@ -2151,6 +2195,7 @@
                     <xs:enumeration value="align-end"/>
                     <xs:enumeration value="align-right"/>
                     <xs:enumeration value="helper-above-field"/>
+                    <xs:enumeration value="label-aside"/>
                 </xs:restriction>
             </xs:simpleType>
         </xs:union>
@@ -2170,6 +2215,7 @@
                     <xs:enumeration value="align-end"/>
                     <xs:enumeration value="align-right"/>
                     <xs:enumeration value="helper-above-field"/>
+                    <xs:enumeration value="label-aside"/>
                 </xs:restriction>
             </xs:simpleType>
         </xs:union>
@@ -2189,6 +2235,7 @@
                     <xs:enumeration value="align-end"/>
                     <xs:enumeration value="align-right"/>
                     <xs:enumeration value="helper-above-field"/>
+                    <xs:enumeration value="label-aside"/>
                 </xs:restriction>
             </xs:simpleType>
         </xs:union>
@@ -2231,6 +2278,7 @@
                     <xs:enumeration value="align-end"/>
                     <xs:enumeration value="align-right"/>
                     <xs:enumeration value="helper-above-field"/>
+                    <xs:enumeration value="label-aside"/>
                 </xs:restriction>
             </xs:simpleType>
         </xs:union>
@@ -2250,6 +2298,7 @@
                     <xs:enumeration value="align-end"/>
                     <xs:enumeration value="align-right"/>
                     <xs:enumeration value="helper-above-field"/>
+                    <xs:enumeration value="label-aside"/>
                 </xs:restriction>
             </xs:simpleType>
         </xs:union>
@@ -2448,6 +2497,7 @@
                     <xs:enumeration value="align-center"/>
                     <xs:enumeration value="align-right"/>
                     <xs:enumeration value="helper-above-field"/>
+                    <xs:enumeration value="label-aside"/>
                 </xs:restriction>
             </xs:simpleType>
         </xs:union>
@@ -2477,6 +2527,7 @@
                     <xs:enumeration value="no-row-border"/>
                     <xs:enumeration value="checkmarks"/>
                     <xs:enumeration value="no-space-between-actions"/>
+                    <xs:enumeration value="label-aside"/>
                 </xs:restriction>
             </xs:simpleType>
         </xs:union>
@@ -2902,6 +2953,7 @@
             <xs:extension base="baseFieldComponent">
                 <xs:attribute name="valueAlwaysVisible" type="xs:boolean"/>
                 <xs:attribute name="minMaxVisible" type="xs:boolean"/>
+                <xs:attribute name="themeNames" type="sliderThemeNames"/>
 
                 <xs:attributeGroup ref="hasRequired"/>
                 <xs:attributeGroup ref="hasAriaLabel"/>
@@ -2918,6 +2970,7 @@
             <xs:extension base="baseComponent">
                 <xs:attribute name="valueAlwaysVisible" type="xs:boolean"/>
                 <xs:attribute name="minMaxVisible" type="xs:boolean"/>
+                <xs:attribute name="themeNames" type="sliderThemeNames"/>
                 <xs:attribute name="accessibleNameStart" type="resourceString"/>
                 <xs:attribute name="accessibleNameEnd" type="resourceString"/>
                 <xs:attribute name="required" type="xs:boolean"/>
@@ -3407,6 +3460,7 @@
                 <xs:attribute name="iconAfterText" type="xs:boolean"/>
                 <xs:attribute name="themeNames" type="buttonThemeNames"/>
                 <xs:attribute name="disableOnClick" type="xs:boolean"/>
+                <xs:attribute name="disableOnClickMode" type="disableOnClickModeEnum"/>
 
                 <xs:attributeGroup ref="hasSize"/>
                 <xs:attributeGroup ref="hasTitle"/>
@@ -4154,6 +4208,7 @@
                 <xs:attribute name="pageSize" type="xs:integer"/>
                 <xs:attribute name="autofocus" type="xs:boolean"/>
                 <xs:attribute name="selectedItemsOnTop" type="xs:boolean"/>
+                <xs:attribute name="selectAllButtonVisible" type="xs:boolean"/>
 
                 <xs:attributeGroup ref="hasItems"/>
                 <xs:attribute name="allowCustomValue" type="xs:boolean"/>
@@ -4618,6 +4673,8 @@
 
                 <xs:attribute name="title" type="resourceString"/>
                 <xs:attribute name="subtitle" type="resourceString"/>
+                <xs:attribute name="headingLevel" type="xs:integer"/>
+                <!-- The old name of 'headingLevel' -->
                 <xs:attribute name="titleHeadingLevel" type="xs:integer"/>
                 <xs:attribute name="themeNames" type="cardThemeNames"/>
 
@@ -4936,6 +4993,7 @@
                 <xs:attribute name="maxColumns" type="xs:integer"/>
                 <xs:attribute name="columnWidth" type="xs:string"/>
                 <xs:attribute name="labelSpacing" type="xs:string"/>
+                <xs:attribute name="labelTextAlign" type="formLabelTextAlignEnum"/>
                 <xs:attribute name="columnSpacing" type="xs:string"/>
                 <xs:attribute name="rowSpacing" type="xs:string"/>
                 <xs:attribute name="expandColumns" type="xs:boolean"/>
@@ -5080,6 +5138,7 @@
                 <xs:attribute name="dropAllowed" type="xs:boolean"/>
                 <xs:attribute name="maxFiles" type="xs:int"/>
                 <xs:attribute name="maxFileSize" type="xs:int"/>
+                <xs:attribute name="capture" type="uploadCaptureEnum"/>
 
                 <xs:attribute name="receiverType" type="uploadReceiverEnum"/>
                 <xs:attribute name="receiverFqn" type="xs:string"/>
@@ -5484,6 +5543,8 @@
         <xs:complexContent>
             <xs:extension base="baseComponent">
                 <xs:attribute name="type" type="inputTypeEnum"/>
+                <xs:attribute name="name" type="xs:string"/>
+                <xs:attribute name="autocomplete" type="xs:string"/>
 
                 <xs:attributeGroup ref="hasSize"/>
                 <xs:attributeGroup ref="hasEnabled"/>
@@ -5547,6 +5608,8 @@
     <xs:complexType name="nativeButtonComponent">
         <xs:complexContent>
             <xs:extension base="clickableHtmlContainerWithArea">
+                <xs:attribute name="type" type="nativeButtonTypeEnum"/>
+
                 <xs:attributeGroup ref="hasFocusableAttributes"/>
             </xs:extension>
         </xs:complexContent>
@@ -5573,6 +5636,7 @@
                 </xs:sequence>
 
                 <xs:attribute name="open" type="xs:boolean"/>
+                <xs:attribute name="name" type="xs:string"/>
                 <xs:attribute name="summaryText" type="resourceString"/>
 
                 <xs:attributeGroup ref="hasClickNotifierAttributes"/>

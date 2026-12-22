@@ -100,6 +100,12 @@ public class ComponentView extends StandardView {
     public JmixButton buttonId;
 
     @ViewComponent
+    public JmixButton buttonWithDisableOnClickModeId;
+
+    @ViewComponent
+    public JmixButton buttonWithDisableOnClickModeTurnedOffId;
+
+    @ViewComponent
     public JmixButton buttonWithActionId;
 
     @ViewComponent

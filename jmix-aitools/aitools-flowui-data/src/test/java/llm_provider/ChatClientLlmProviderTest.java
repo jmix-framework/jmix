@@ -16,9 +16,9 @@
 
 package llm_provider;
 
-import com.vaadin.flow.component.ai.common.AIAttachment;
+import com.vaadin.flow.component.ai.common.AiAttachment;
 import com.vaadin.flow.component.ai.common.ChatMessage;
-import com.vaadin.flow.component.ai.provider.LLMProvider;
+import com.vaadin.flow.component.ai.provider.LlmProvider;
 import io.jmix.aitoolsflowuidata.service.llm.ChatClientLlmProvider;
 import io.jmix.aitoolsflowuidata.service.llm.ChatClientToolCallback;
 import org.junit.jupiter.api.Test;
@@ -99,14 +99,14 @@ class ChatClientLlmProviderTest {
     void stream_requestToolObjects_offeredWithTheExplicitTools() {
         chatModel.setContent("Fine");
         String schema = "{\"type\":\"object\",\"properties\":{}}";
-        LLMProvider.LLMRequest request = new LLMProvider.LLMRequest() {
+        LlmProvider.LlmRequest request = new LlmProvider.LlmRequest() {
             @Override
             public String userMessage() {
                 return "Q";
             }
 
             @Override
-            public List<AIAttachment> attachments() {
+            public List<AiAttachment> attachments() {
                 return List.of();
             }
 
@@ -121,7 +121,7 @@ class ChatClientLlmProviderTest {
             }
 
             @Override
-            public List<LLMProvider.ToolSpec> explicitTools() {
+            public List<LlmProvider.ToolSpec> explicitTools() {
                 return List.of(new TestToolSpec("search", schema));
             }
         };

@@ -1822,7 +1822,7 @@ public final class StudioPropertyGroups {
             type = StudioPropertyType.VALUES_LIST,
             category = StudioProperty.Category.LOOK_AND_FEEL,
             options = {"small", "align-start", "align-end", "align-left", "align-center", "align-right",
-                    "helper-above-field"}))
+                    "helper-above-field", "label-aside"}))
     public interface TextInputFieldThemeNames {
     }
 
@@ -1830,7 +1830,8 @@ public final class StudioPropertyGroups {
             xmlAttribute = StudioXmlAttributes.THEME_NAMES,
             type = StudioPropertyType.VALUES_LIST,
             category = StudioProperty.Category.LOOK_AND_FEEL,
-            options = {"small", "align-start", "align-end", "align-center", "align-right", "helper-above-field"}))
+            options = {"small", "align-start", "align-end", "align-center", "align-right", "helper-above-field",
+                    "label-aside"}))
     public interface TextAreaThemeNames {
     }
 
@@ -1838,8 +1839,17 @@ public final class StudioPropertyGroups {
             xmlAttribute = StudioXmlAttributes.THEME_NAMES,
             type = StudioPropertyType.VALUES_LIST,
             category = StudioProperty.Category.LOOK_AND_FEEL,
-            options = {"toolbar-align-start", "toolbar-align-center", "toolbar-align-end", "helper-above-field"}))
+            options = {"toolbar-align-start", "toolbar-align-center", "toolbar-align-end", "helper-above-field",
+                    "label-aside"}))
     public interface MarkdownEditorThemeNames {
+    }
+
+    @StudioPropertyGroup(properties = @StudioProperty(
+            xmlAttribute = StudioXmlAttributes.THEME_NAMES,
+            type = StudioPropertyType.VALUES_LIST,
+            category = StudioProperty.Category.LOOK_AND_FEEL,
+            options = "label-aside"))
+    public interface SliderThemeNames {
     }
 
     @StudioPropertyGroup(properties = @StudioProperty(
@@ -2374,7 +2384,10 @@ public final class StudioPropertyGroups {
             RequiredAttributes {
     }
 
-    @StudioPropertyGroup
+    @StudioPropertyGroup(properties = @StudioProperty(
+            xmlAttribute = StudioXmlAttributes.SELECT_ALL_BUTTON_VISIBLE,
+            type = StudioPropertyType.BOOLEAN,
+            defaultValue = "false"))
     public interface MultiSelectComboBoxDefaultProperties extends BaseSizedEnabledComponentWithClassName,
             HasAriaLabelAndFocusableAttributes, HasAriaDescription, PartialMatchMode, AllowCustomValue,
             AllowedCharPattern, Autofocus, AutoOpen, OverlayWidth, ClearButtonVisible,
@@ -3196,6 +3209,13 @@ public final class StudioPropertyGroups {
                             type = StudioPropertyType.BOOLEAN,
                             category = StudioProperty.Category.LOOK_AND_FEEL,
                             defaultValue = "false"),
+                    // No default value: any mode, 'UNTIL_ENABLED' included, turns disable on click on.
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.DISABLE_ON_CLICK_MODE,
+                            type = StudioPropertyType.ENUMERATION,
+                            category = StudioProperty.Category.LOOK_AND_FEEL,
+                            classFqn = "com.vaadin.flow.component.shared.DisableOnClickMode",
+                            options = {"UNTIL_ENABLED", "UNTIL_RESPONSE"}),
                     @StudioProperty(
                             xmlAttribute = StudioXmlAttributes.THEME_NAMES,
                             type = StudioPropertyType.VALUES_LIST,
@@ -3218,7 +3238,7 @@ public final class StudioPropertyGroups {
                             xmlAttribute = StudioXmlAttributes.THEME_NAMES,
                             type = StudioPropertyType.VALUES_LIST,
                             category = StudioProperty.Category.LOOK_AND_FEEL,
-                            options = {"helper-above-field", "vertical", "horizontal"})
+                            options = {"helper-above-field", "label-aside", "vertical", "horizontal"})
             }
     )
     public interface CheckboxGroupComponent extends SelectionFieldComponent, HasAriaDescription, RequiredAttributes {
@@ -3382,7 +3402,7 @@ public final class StudioPropertyGroups {
 
     @StudioPropertyGroup
     public interface SliderDefaultProperties extends FieldDefaultProperties, HasAriaDescription, Property,
-            ValueChangeModeAttributes, MinMaxVisible, ValueAlwaysVisible {
+            ValueChangeModeAttributes, MinMaxVisible, ValueAlwaysVisible, SliderThemeNames {
     }
 
     @StudioPropertyGroup(properties = @StudioProperty(
@@ -3403,7 +3423,7 @@ public final class StudioPropertyGroups {
     @StudioPropertyGroup
     public interface RangeSliderDefaultProperties extends BaseSizedEnabledComponentWithClassName,
             HasFocusableAttributes, AccessibleNameStart, AccessibleNameEnd, ErrorMessage, HelperText, Label,
-            ReadOnly, Required, ValueChangeModeAttributes, MinMaxVisible, ValueAlwaysVisible {
+            ReadOnly, Required, ValueChangeModeAttributes, MinMaxVisible, ValueAlwaysVisible, SliderThemeNames {
     }
 
     @StudioPropertyGroup(properties = {
@@ -3445,7 +3465,7 @@ public final class StudioPropertyGroups {
             xmlAttribute = StudioXmlAttributes.THEME_NAMES,
             type = StudioPropertyType.VALUES_LIST,
             category = StudioProperty.Category.LOOK_AND_FEEL,
-            options = {"vertical", "horizontal", "helper-above-field"}))
+            options = {"vertical", "horizontal", "helper-above-field", "label-aside"}))
     public interface RadioButtonGroupComponent extends SelectionFieldComponent, HasAriaDescription, Required, Datatype,
             ItemsContainerTypeParameterV {
     }
@@ -3478,7 +3498,7 @@ public final class StudioPropertyGroups {
                             type = StudioPropertyType.VALUES_LIST,
                             category = StudioProperty.Category.LOOK_AND_FEEL,
                             options = {"small", "align-left", "align-start", "align-center", "align-end", "align-right",
-                                    "helper-above-field"})
+                                    "helper-above-field", "label-aside"})
             }
     )
     public interface SelectComponent extends FieldDefaultProperties, HasAriaDescription, Datatype, Autofocus,
@@ -3551,7 +3571,7 @@ public final class StudioPropertyGroups {
             typeParameter = "V"))
     public interface TimePickerComponent extends FieldDefaultProperties, HasAriaDescription, TimeStep, AutoOpen,
             Placeholder, ClearButtonVisible, AllowedCharPattern, ValidationStringMin, ValidationStringMax,
-            PropertyTypeParameterV {
+            PropertyTypeParameterV, TextInputFieldThemeNames {
     }
 
     @StudioPropertyGroup(
@@ -3652,6 +3672,12 @@ public final class StudioPropertyGroups {
                             xmlAttribute = StudioXmlAttributes.DROP_LABEL_ICON,
                             type = StudioPropertyType.ICON,
                             category = StudioProperty.Category.LOOK_AND_FEEL),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.CAPTURE,
+                            type = StudioPropertyType.ENUMERATION,
+                            category = StudioProperty.Category.GENERAL,
+                            classFqn = "com.vaadin.flow.component.upload.UploadCapture",
+                            options = {"USER", "ENVIRONMENT"}),
                     @StudioProperty(
                             xmlAttribute = StudioXmlAttributes.MAX_FILES,
                             type = StudioPropertyType.INTEGER,
@@ -3926,7 +3952,8 @@ public final class StudioPropertyGroups {
                             xmlAttribute = StudioXmlAttributes.THEME_NAMES,
                             type = StudioPropertyType.VALUES_LIST,
                             category = StudioProperty.Category.LOOK_AND_FEEL,
-                            options = {"no-border", "no-row-border", "checkmarks", "no-space-between-actions"})
+                            options = {"no-border", "no-row-border", "checkmarks", "no-space-between-actions",
+                                    "label-aside"})
             }
     )
     public interface TwinColumnComponent extends ListBoxComponent, HasRequiredAndValidationAttributes,
@@ -3998,7 +4025,7 @@ public final class StudioPropertyGroups {
             xmlAttribute = StudioXmlAttributes.THEME_NAMES,
             type = StudioPropertyType.VALUES_LIST,
             category = StudioProperty.Category.LOOK_AND_FEEL,
-            options = {"no-border", "compact"}))
+            options = {"no-border", "compact", "label-aside"}))
     public interface RichTextEditorComponent extends BaseFieldComponent, HasAriaLabel, Property, ValueChangeMode {
     }
 
@@ -4222,6 +4249,13 @@ public final class StudioPropertyGroups {
                             type = StudioPropertyType.SIZE,
                             category = StudioProperty.Category.LOOK_AND_FEEL),
                     @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.LABEL_TEXT_ALIGN,
+                            type = StudioPropertyType.ENUMERATION,
+                            category = StudioProperty.Category.LOOK_AND_FEEL,
+                            classFqn = "com.vaadin.flow.component.formlayout.FormLayout$LabelTextAlign",
+                            defaultValue = "START",
+                            options = {"START", "CENTER", "END"}),
+                    @StudioProperty(
                             xmlAttribute = StudioXmlAttributes.LABELS_POSITION,
                             type = StudioPropertyType.ENUMERATION,
                             category = StudioProperty.Category.LOOK_AND_FEEL,
@@ -4255,6 +4289,10 @@ public final class StudioPropertyGroups {
 
     @StudioPropertyGroup(
             properties = {
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.HEADING_LEVEL,
+                            type = StudioPropertyType.INTEGER),
+                    // The old name of 'headingLevel'.
                     @StudioProperty(
                             xmlAttribute = StudioXmlAttributes.TITLE_HEADING_LEVEL,
                             type = StudioPropertyType.INTEGER),

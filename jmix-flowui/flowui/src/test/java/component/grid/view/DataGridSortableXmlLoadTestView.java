@@ -37,6 +37,9 @@ public class DataGridSortableXmlLoadTestView extends StandardView {
     public DataGrid<?> dataGridPersistent;
 
     @ViewComponent
+    public DataGrid<?> orderDataGrid;
+
+    @ViewComponent
     public DataGrid<?> dtoDataGrid;
 
     @ViewComponent

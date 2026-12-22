@@ -312,6 +312,69 @@ class QuerySortTest extends DataSpec {
         queryBuilder.getResultQueryString() == 'select e from sales_Order e order by abs( e.amount) asc, e.id asc'
     }
 
+    def "sort by a path through a to-many association is skipped"() {
+        JpqlQueryBuilder queryBuilder
+
+        when: "by a nested attribute of a many-to-many collection"
+
+        queryBuilder = beanFactory.getBean(JpqlQueryBuilder)
+        queryBuilder.setQueryString('select e from test_ModuleB e')
+                .setSort(Sort.by('recommendedCs.maxSpeed'))
+                .setEntityName('test_ModuleB')
+
+        then: "the collection is not joined"
+
+        queryBuilder.getResultQueryString() == 'select e from test_ModuleB e'
+
+        when: "by a regular property and a nested attribute of a many-to-many collection"
+
+        queryBuilder = beanFactory.getBean(JpqlQueryBuilder)
+        queryBuilder.setQueryString('select e from test_ModuleB e')
+                .setSort(Sort.by('name', 'recommendedCs.maxSpeed'))
+                .setEntityName('test_ModuleB')
+
+        then: "only the regular property is sorted"
+
+        queryBuilder.getResultQueryString() == 'select e from test_ModuleB e order by e.name asc, e.id asc'
+
+        when: "by a reference of a one-to-many collection"
+
+        queryBuilder = beanFactory.getBean(JpqlQueryBuilder)
+        queryBuilder.setQueryString('select e from sales_Order e')
+                .setSort(Sort.by('orderLines.product'))
+                .setEntityName('sales_Order')
+
+        then:
+
+        queryBuilder.getResultQueryString() == 'select e from sales_Order e'
+
+        when: "by a path reaching a to-many association through a reference"
+
+        queryBuilder = beanFactory.getBean(JpqlQueryBuilder)
+        queryBuilder.setQueryString('select e from test_ModuleA e')
+                .setSort(Sort.by('defaultB.recommendedCs.maxSpeed'))
+                .setEntityName('test_ModuleA')
+
+        then:
+
+        queryBuilder.getResultQueryString() == 'select e from test_ModuleA e'
+    }
+
+    def "custom sort provider applies to a path through a to-many association"() {
+        JpqlQueryBuilder queryBuilder
+
+        when:
+
+        queryBuilder = beanFactory.getBean(JpqlQueryBuilder)
+        queryBuilder.setQueryString('select e from sales_Order e')
+                .setSort(Sort.by('orderLines.quantity'))
+                .setEntityName('sales_Order')
+
+        then:
+
+        queryBuilder.getResultQueryString() == 'select e from sales_Order e order by (select min(l.quantity) from sales_OrderLine l where l.order = e) asc, e.id asc'
+    }
+
     @Configuration
     static class TestConfiguration {
 
@@ -327,6 +390,22 @@ class QuerySortTest extends DataSpec {
                 Map<String, Sort.Direction> getSortExpressions(MetaPropertyPath metaPropertyPath,
                                                                Sort.Direction sortDirection) {
                     ['abs({E}.amount)': sortDirection]
+                }
+            }
+        }
+
+        @Bean
+        SortPathExpressionProvider test_CollectionSortPathExpressionProvider() {
+            return new SortPathExpressionProvider() {
+                @Override
+                boolean supports(MetaPropertyPath metaPropertyPath) {
+                    metaPropertyPath.toPathString() == 'orderLines.quantity'
+                }
+
+                @Override
+                Map<String, Sort.Direction> getSortExpressions(MetaPropertyPath metaPropertyPath,
+                                                               Sort.Direction sortDirection) {
+                    ['(select min(l.quantity) from sales_OrderLine l where l.order = {E})': sortDirection]
                 }
             }
         }

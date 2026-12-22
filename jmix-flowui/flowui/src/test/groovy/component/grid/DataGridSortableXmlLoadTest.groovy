@@ -56,6 +56,17 @@ class DataGridSortableXmlLoadTest extends FlowuiTestSpecification {
         !view.entityDataGrid.getColumnByKey("noPropertyColumn").sortable
     }
 
+    def "DataGrid sets non-sortable for a path through a to-many association unless sortable is set explicitly"() {
+        given:
+        def view = navigateToView(DataGridSortableXmlLoadTestView)
+
+        expect:
+        view.orderDataGrid.getColumnByKey("customer.name").sortable
+        !view.orderDataGrid.getColumnByKey("orderLines").sortable
+        !view.orderDataGrid.getColumnByKey("orderLines.quantity").sortable
+        view.orderDataGrid.getColumnByKey("sortableQuantity").sortable
+    }
+
     def "DataGrid sets sortable for DTO attributes"() {
         given:
         def view = navigateToView(DataGridSortableXmlLoadTestView)

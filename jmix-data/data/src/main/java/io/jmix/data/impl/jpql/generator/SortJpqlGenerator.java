@@ -28,6 +28,7 @@ import io.jmix.core.*;
 import io.jmix.core.metamodel.model.MetaClass;
 import io.jmix.core.metamodel.model.MetaProperty;
 import io.jmix.core.metamodel.model.MetaPropertyPath;
+import io.jmix.core.metamodel.model.Range;
 import org.springframework.beans.factory.ObjectProvider;
 import org.slf4j.Logger;
 import org.springframework.stereotype.Component;
@@ -143,6 +144,12 @@ public class SortJpqlGenerator {
             return customExpressions;
         }
 
+        // A path crossing a to-many association has no single value per root entity, and joining
+        // the collection would return the root entity once per collection element.
+        if (crossesToManyAssociation(metaPropertyPath)) {
+            return Collections.emptyMap();
+        }
+
         MetaProperty metaProperty = metaPropertyPath.getMetaProperty();
 
         if (metadataTools.isJpa(metaPropertyPath)) {
@@ -161,6 +168,18 @@ public class SortJpqlGenerator {
         }
 
         return Collections.emptyMap();
+    }
+
+    protected boolean crossesToManyAssociation(MetaPropertyPath metaPropertyPath) {
+        MetaProperty[] metaProperties = metaPropertyPath.getMetaProperties();
+        // The last property is excluded: sorting by a to-many property itself is handled separately.
+        for (int i = 0; i < metaProperties.length - 1; i++) {
+            Range range = metaProperties[i].getRange();
+            if (range.isClass() && range.getCardinality().isMany()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     protected Map<String, Sort.Direction> getCustomSortExpressions(MetaPropertyPath metaPropertyPath,

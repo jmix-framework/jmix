@@ -43,6 +43,7 @@ import io.jmix.core.metamodel.model.MetaClass;
 import io.jmix.core.metamodel.model.MetaProperty;
 import io.jmix.core.metamodel.model.MetaPropertyPath;
 import io.jmix.core.metamodel.model.MetadataObject;
+import io.jmix.core.metamodel.model.Range;
 import io.jmix.flowui.accesscontext.UiEntityContext;
 import io.jmix.flowui.component.AggregationInfo;
 import io.jmix.flowui.component.HasLengthLimited;
@@ -725,9 +726,23 @@ public abstract class AbstractGridLoader<T extends Grid & EnhancedDataGrid & Has
             column.setSortable(columnSortable != null ? columnSortable : false);
         } else if (metaDataTools.isElementCollection(metaPropertyPath.getMetaProperty())) {
             column.setSortable(false);
+        } else if (containsToManyProperty(metaPropertyPath)) {
+            // A path through a to-many association has no single value per entity to sort by,
+            // so the column is sortable only if set explicitly, e.g. together with a custom sort expression.
+            loadColumnSortable(element, column, false);
         } else {
             loadColumnSortable(element, column, sortableColumns);
         }
+    }
+
+    protected boolean containsToManyProperty(MetaPropertyPath metaPropertyPath) {
+        for (MetaProperty metaProperty : metaPropertyPath.getMetaProperties()) {
+            Range range = metaProperty.getRange();
+            if (range.isClass() && range.getCardinality().isMany()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     protected void loadColumnSortable(Element element, DataGridColumn<?> column, boolean sortableColumns) {

@@ -44,6 +44,15 @@
                 </query>
             </loader>
         </collection>
+        <collection id="ordersDc"
+                    class="test_support.entity.sales.Order">
+            <fetchPlan extends="_base"/>
+            <loader id="ordersDl">
+                <query>
+                    <![CDATA[select e from test_Order e]]>
+                </query>
+            </loader>
+        </collection>
     </data>
     <facets>
         <dataLoadCoordinator auto="true"/>
@@ -74,6 +83,16 @@
                 <column property="name"/>
                 <column property="mem1DtoEntity" sortable="true"/>
                 <column key="noPropertyColumn" sortable="true"/>
+            </columns>
+        </dataGrid>
+
+        <dataGrid id="orderDataGrid"
+                  dataContainer="ordersDc">
+            <columns>
+                <column property="customer.name"/>
+                <column property="orderLines"/>
+                <column property="orderLines.quantity"/>
+                <column key="sortableQuantity" property="orderLines.quantity" sortable="true"/>
             </columns>
         </dataGrid>
 

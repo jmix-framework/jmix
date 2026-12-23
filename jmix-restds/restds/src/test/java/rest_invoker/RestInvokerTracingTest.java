@@ -76,7 +76,10 @@ class RestInvokerTracingTest extends BaseRestDsIntegrationTest {
         @Primary
         public io.opentelemetry.api.OpenTelemetry openTelemetry() {
             return io.opentelemetry.sdk.OpenTelemetrySdk.builder()
-                    .setTracerProvider(io.opentelemetry.sdk.trace.SdkTracerProvider.builder().build())
+                    .setTracerProvider(io.opentelemetry.sdk.trace.SdkTracerProvider.builder()
+                            // Without a span processor the SDK returns a no-op tracer, which creates invalid spans.
+                            .addSpanProcessor(io.opentelemetry.sdk.trace.SpanProcessor.noop())
+                            .build())
                     .setPropagators(io.opentelemetry.context.propagation.ContextPropagators.create(
                             io.opentelemetry.api.trace.propagation.W3CTraceContextPropagator.getInstance()
                     ))

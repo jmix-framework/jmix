@@ -51,6 +51,8 @@ dependencies {
     api 'commons-io:commons-io'
     api 'org.apache.commons:commons-text'
     api 'com.google.guava:guava'
+    // Guava no longer brings the JSR-305 annotations, but applications and libraries (e.g. Flying Saucer) need them.
+    api 'com.google.code.findbugs:jsr305'
     api ('org.dom4j:dom4j') {
         exclude group: 'xpp3', module: 'xpp3'
         exclude group: 'pull-parser', module: 'pull-parser'

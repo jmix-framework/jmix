@@ -17,6 +17,7 @@
 package non_persistent_attributes;
 
 import io.jmix.sessions.SessionRepositoryWrapper;
+import io.jmix.sessions.SessionRepositoryWrapperHolder;
 import io.jmix.sessions.SessionsConfiguration;
 import non_persistent_attributes.NonPersistentAttributesLifecycleTest.TestVaadinSession;
 import org.junit.jupiter.api.AfterEach;
@@ -40,12 +41,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Checks that the session repository wrapper created by {@link SessionsConfiguration} hears of ended sessions.
+ * Checks that the session repository wrapper created by {@link SessionsConfiguration} hears of ended sessions and
+ * is the one its other beans work with.
  */
 class SessionRepositoryFilterWiringTest {
 
     GenericApplicationContext context;
     Map<String, Session> sessionMap = new ConcurrentHashMap<>();
+    MapSessionRepository storeRepository = new MapSessionRepository(sessionMap);
+    SessionsConfiguration<MapSession> configuration;
+    SessionRepositoryWrapperHolder<MapSession> wrapperHolder;
 
     @BeforeEach
     void setUp() {
@@ -84,17 +89,34 @@ class SessionRepositoryFilterWiringTest {
         assertThat(vaadinSession.unboundCount).isEqualTo(1);
     }
 
+    @Test
+    void sessionInvalidator_invalidate_deletesSessionAndUnbindsVaadinSession() {
+        SessionRepositoryWrapper<MapSession> repository = createRepository();
+        TestVaadinSession vaadinSession = new TestVaadinSession();
+        String id = saveSession(repository, vaadinSession);
+
+        configuration.sessionInvalidator(wrapperHolder).invalidate(id);
+
+        assertThat(sessionMap).doesNotContainKey(id);
+        // Only the wrapper of the filter knows the Vaadin session
+        assertThat(vaadinSession.unboundCount).isEqualTo(1);
+    }
+
     @SuppressWarnings("unchecked")
     private SessionRepositoryWrapper<MapSession> createRepository() {
-        SessionsConfiguration<MapSession> configuration = new SessionsConfiguration<>();
+        configuration = new SessionsConfiguration<>();
         ReflectionTestUtils.setField(configuration, "sessionIdResolver", new CookieHttpSessionIdResolver());
         ReflectionTestUtils.setField(configuration, "applicationEventPublisher", context);
         ReflectionTestUtils.setField(configuration, "sessionRegistry", new SessionRegistryImpl());
         ReflectionTestUtils.setField(configuration, "applicationContext", context);
 
+        wrapperHolder = configuration.sessionRepositoryWrapperHolder(storeRepository);
         SessionRepositoryFilter<SessionRepositoryWrapper<MapSession>.SessionWrapper> filter =
-                configuration.jmixSessionRepositoryFilter(new MapSessionRepository(sessionMap));
-        return (SessionRepositoryWrapper<MapSession>) ReflectionTestUtils.getField(filter, "sessionRepository");
+                configuration.jmixSessionRepositoryFilter(wrapperHolder);
+        SessionRepositoryWrapper<MapSession> repository =
+                (SessionRepositoryWrapper<MapSession>) ReflectionTestUtils.getField(filter, "sessionRepository");
+        assertThat(repository).isSameAs(wrapperHolder.getRepositoryWrapper());
+        return repository;
     }
 
     private String saveSession(SessionRepositoryWrapper<MapSession> repository, TestVaadinSession vaadinSession) {

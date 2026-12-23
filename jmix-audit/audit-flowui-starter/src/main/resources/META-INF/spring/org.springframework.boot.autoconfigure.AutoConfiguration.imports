@@ -1,1 +1,2 @@
 io.jmix.autoconfigure.auditflowui.AuditFlowUiAutoConfiguration
+io.jmix.autoconfigure.auditflowui.AuditFlowUiSessionsAutoConfiguration

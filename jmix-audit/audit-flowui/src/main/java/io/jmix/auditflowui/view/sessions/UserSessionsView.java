@@ -28,6 +28,7 @@ import com.vaadin.flow.server.VaadinSession;
 import io.jmix.audit.UserSessions;
 import io.jmix.audit.entity.EntityLogItem;
 import io.jmix.audit.entity.UserSession;
+import io.jmix.auditflowui.sessions.SessionInvalidationSupport;
 import io.jmix.core.LoadContext;
 import io.jmix.core.Messages;
 import io.jmix.core.Sort;
@@ -42,6 +43,7 @@ import io.jmix.flowui.model.CollectionContainer.CollectionChangeEvent;
 import io.jmix.flowui.model.CollectionLoader;
 import io.jmix.flowui.sys.SessionHolder;
 import io.jmix.flowui.view.*;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UserDetails;
 
@@ -88,6 +90,9 @@ public class UserSessionsView extends StandardListView<EntityLogItem> {
     protected Messages messages;
     @Autowired
     protected SessionHolder sessionHolder;
+    @Autowired(required = false)
+    @Nullable
+    protected SessionInvalidationSupport sessionInvalidationSupport;
 
     @Install(to = "userSessionsDl", target = Target.DATA_LOADER)
     protected List<UserSession> userSessionsDlLoadDelegate(LoadContext<UserSession> loadContext) {
@@ -142,7 +147,7 @@ public class UserSessionsView extends StandardListView<EntityLogItem> {
         } else {
             for (UserSession session : sessionsTable.getSelectedItems()) {
                 userSessions.invalidate(session);
-                invalidateVaadinSession(session);
+                invalidateHttpSession(session);
 
                 notifications.create(messages.formatMessage(UserSessionsView.class, "sessionInvalidated", session.getSessionId()))
                         .withType(Notifications.Type.DEFAULT)
@@ -172,12 +177,23 @@ public class UserSessionsView extends StandardListView<EntityLogItem> {
         userSessionsDl.load();
     }
 
+    protected void invalidateHttpSession(UserSession session) {
+        if (sessionInvalidationSupport != null) {
+            // The HTTP session that the Vaadin session of another user refers to belongs to a finished request of
+            // that user. With the Sessions add-on such a session cannot be invalidated outside of its request.
+            sessionInvalidationSupport.invalidateSession(session.getSessionId());
+        } else {
+            invalidateVaadinSession(session);
+        }
+    }
+
     protected void invalidateVaadinSession(UserSession session) {
         UserDetails userDetails = (UserDetails) session.getPrincipal();
         Map<String, List<VaadinSession>> userSessionsMap =
                 sessionHolder.getActiveSessionsForUsernames(List.of(userDetails.getUsername()));
 
-        List<VaadinSession> vaadinSessions = userSessionsMap.get(userDetails.getUsername());
+        // The user has no Vaadin sessions if the session to invalidate is not a UI one
+        List<VaadinSession> vaadinSessions = userSessionsMap.getOrDefault(userDetails.getUsername(), List.of());
         for (VaadinSession vaadinSession : vaadinSessions) {
             if (Objects.equals(vaadinSession.getSession().getId(), session.getSessionId())) {
                 vaadinSession.access(vaadinSession::close);

@@ -28,6 +28,7 @@ dependencies {
     api project(':flowui')
 
     compileOnly project(':security-flowui')
+    compileOnly project(':sessions')
 
     testImplementation 'org.springframework:spring-test'
     testImplementation 'org.spockframework:spock-core'

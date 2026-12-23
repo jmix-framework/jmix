@@ -79,19 +79,30 @@ public class SessionsConfiguration<S extends Session> {
         return sessionRepositoryWrapper;
     }
 
-    @Bean
-    @Primary
-    public SessionRepositoryFilter<SessionRepositoryWrapper<S>.SessionWrapper> jmixSessionRepositoryFilter(
+    @Bean("sess_SessionRepositoryWrapperHolder")
+    public SessionRepositoryWrapperHolder<S> sessionRepositoryWrapperHolder(
             @Autowired SessionRepository<S> sessionRepository) {
         SessionRepositoryWrapper<S> sessionRepositoryWrapper = sessionRepositoryWrapper(sessionRepository);
         // The wrapper is not a bean, so it is subscribed to the events of expired and deleted sessions explicitly.
         applicationContext.addApplicationListener(sessionRepositoryWrapper);
+        return new SessionRepositoryWrapperHolder<>(sessionRepositoryWrapper);
+    }
+
+    @Bean
+    @Primary
+    public SessionRepositoryFilter<SessionRepositoryWrapper<S>.SessionWrapper> jmixSessionRepositoryFilter(
+            @Autowired SessionRepositoryWrapperHolder<S> sessionRepositoryWrapperHolder) {
         SessionRepositoryFilter<SessionRepositoryWrapper<S>.SessionWrapper> sessionRepositoryFilter
-                = new SessionRepositoryFilter<>(sessionRepositoryWrapper);
+                = new SessionRepositoryFilter<>(sessionRepositoryWrapperHolder.getRepositoryWrapper());
         sessionRepositoryFilter.setHttpSessionIdResolver(sessionIdResolver);
         return sessionRepositoryFilter;
     }
 
+    @Bean("sess_SessionInvalidator")
+    public SessionInvalidator sessionInvalidator(
+            @Autowired SessionRepositoryWrapperHolder<S> sessionRepositoryWrapperHolder) {
+        return new SessionInvalidator(sessionRepositoryWrapperHolder.getRepositoryWrapper());
+    }
 
     @Bean
     public SessionEventHttpSessionListenerAdapter sessionEventHttpSessionListenerAdapter() {

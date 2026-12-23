@@ -16,6 +16,9 @@
 
 package io.jmix.sessions;
 
+import com.google.common.cache.CacheBuilder;
+import com.google.common.cache.CacheLoader;
+import com.google.common.cache.LoadingCache;
 import io.jmix.core.annotation.Internal;
 import io.jmix.core.security.SecurityContextHelper;
 import io.jmix.sessions.events.JmixSessionCreatedEvent;
@@ -36,10 +39,12 @@ import org.springframework.session.Session;
 import org.springframework.session.SessionRepository;
 import org.springframework.session.events.SessionDestroyedEvent;
 
+import java.lang.ref.Reference;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.stream.Collectors;
 
 @Internal
@@ -51,6 +56,13 @@ public class SessionRepositoryWrapper<S extends Session>
     private List<SessionAttributePersistenceValidator> attributePersistenceValidators = new ArrayList<>();
 
     protected Map<String, Map<String, Object>> nonPersistentSessionAttributesMap = new ConcurrentHashMap<>();
+
+    // Tells whether a session has been deleted by deleteById(): one flag for all the copies of the session that are
+    // in use. A request holds its own copy of the session from loading to saving it, and the copy of a deleted
+    // session must not bring the session back. The values are weak, so a flag lives as long as some copy has it.
+    protected LoadingCache<String, DeletedFlag> deletedFlags = CacheBuilder.newBuilder()
+            .weakValues()
+            .build(CacheLoader.from(() -> new DeletedFlag()));
 
     protected SessionRepository<S> delegate;
 
@@ -88,11 +100,32 @@ public class SessionRepositoryWrapper<S extends Session>
 
     @Override
     public void save(SessionWrapper session) {
-        // Must go before the delegate's save: a store may report the removal of the original id as a deleted
-        // session (Hazelcast does), and the Vaadin session that lives on under the new id must not be unbound then.
-        saveNonPersistenceAttributes(session);
-        delegate.save(session.getSession());
-        session.originalId = session.getId();
+        DeletedFlag deleted = session.deleted;
+        String id = session.getId();
+        // A copy that got a new id is saved under it, and it is the new id that can be deleted from now on. The flag
+        // of the new id is taken before the write: the copy keeps it, so a deletion right after the write sets it.
+        DeletedFlag newIdDeleted = session.originalId.equals(id) ? deleted : deletedFlags.getUnchecked(id);
+
+        // The check and the write are one step for deleteById(), which takes the same lock to set the flag
+        deleted.lock.lock();
+        try {
+            if (deleted.deleted) {
+                // The session was invalidated while the request that saves it was running. A store may re-create
+                // a saved session (the default one does), and an invalidated session must not become usable again.
+                return;
+            }
+
+            // Must go before the delegate's save: a store may report the removal of the original id as a deleted
+            // session (Hazelcast does), and the Vaadin session that lives on under the new id must not be unbound
+            // then.
+            saveNonPersistenceAttributes(session);
+            delegate.save(session.getSession());
+        } finally {
+            deleted.lock.unlock();
+        }
+
+        session.deleted = newIdDeleted;
+        session.originalId = id;
     }
 
     private void restoreNonPersistentAttributes(SessionWrapper session) {
@@ -129,9 +162,12 @@ public class SessionRepositoryWrapper<S extends Session>
 
     @Override
     public SessionWrapper findById(String id) {
+        // Taken before the session is loaded: a copy that is loaded while the session is being deleted gets the flag
+        // that the deletion sets
+        DeletedFlag deleted = deletedFlags.getUnchecked(id);
         S session = delegate.findById(id);
         if (session != null) {
-            SessionWrapper sessionWrapper = new SessionWrapper(session);
+            SessionWrapper sessionWrapper = new SessionWrapper(session, deleted);
             restoreNonPersistentAttributes(sessionWrapper);
 
             if (Boolean.FALSE.equals(findByIdInProgress.get())) {
@@ -161,20 +197,38 @@ public class SessionRepositoryWrapper<S extends Session>
 
     @Override
     public void deleteById(String id) {
-        SessionWrapper session = findById(id);
-        if (session != null) {
-            applicationEventPublisher.publishEvent(new JmixSessionDestroyedEvent<>(session));
-        }
+        DeletedFlag deleted = deletedFlags.getUnchecked(id);
         try {
-            // Must go before the delegate's deletion: a store may report it from its own thread (Hazelcast does),
-            // and the Vaadin session must be unbound in this request, where Vaadin can keep it alive for a new HTTP
-            // session on login.
-            destroyNonPersistentAttributes(id);
-        } finally {
-            // The session is deleted even if unbinding fails, so that an invalidated session does not stay usable
+            SessionWrapper session = findById(id);
             if (session != null) {
-                delegate.deleteById(id);
+                applicationEventPublisher.publishEvent(new JmixSessionDestroyedEvent<>(session));
             }
+
+            // Must go before the deletion, so that no request can save the session after it. The lock waits for
+            // a save that has checked the flag already, so its write cannot come after the deletion.
+            deleted.lock.lock();
+            try {
+                deleted.deleted = true;
+            } finally {
+                deleted.lock.unlock();
+            }
+            try {
+                // Must go before the delegate's deletion: a store may report it from its own thread (Hazelcast
+                // does), and the Vaadin session must be unbound in this request, where Vaadin can keep it alive for
+                // a new HTTP session on login.
+                destroyNonPersistentAttributes(id);
+            } finally {
+                // The session is deleted even if unbinding fails, so that an invalidated session does not stay
+                // usable
+                if (session != null) {
+                    delegate.deleteById(id);
+                }
+            }
+        } finally {
+            // deletedFlags holds the flags weakly. Without this fence the flag could be garbage collected before
+            // delegate.deleteById() returns, while the store still has the session: a request that loaded the
+            // session then would get a new, unset flag and could save the session back.
+            Reference.reachabilityFence(deleted);
         }
     }
 
@@ -233,15 +287,34 @@ public class SessionRepositoryWrapper<S extends Session>
                 .collect(Collectors.toMap(AbstractMap.SimpleEntry::getKey, AbstractMap.SimpleEntry::getValue));
     }
 
+    /**
+     * Whether the session with a given id has been deleted, shared by all the copies of the session that are in use.
+     * Its lock makes the check of the flag and the write of the session in {@code save()} one step for
+     * {@code deleteById()}, which sets the flag under the same lock.
+     */
+    protected static final class DeletedFlag {
+
+        private final ReentrantLock lock = new ReentrantLock();
+
+        // Guarded by the lock
+        private boolean deleted;
+    }
+
     public final class SessionWrapper implements Session {
         private final S session;
         private final Map<String, Object> nonPersistentAttributes = new HashMap<>();
         private String originalId;
         private boolean nonPersistentAttributesStored;
+        private DeletedFlag deleted;
 
         public SessionWrapper(S session) {
+            this(session, deletedFlags.getUnchecked(session.getId()));
+        }
+
+        private SessionWrapper(S session, DeletedFlag deleted) {
             this.session = session;
             this.originalId = session.getId();
+            this.deleted = deleted;
         }
 
         public Map<String, Object> getNonPersistentAttributes() {

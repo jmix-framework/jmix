@@ -39,8 +39,16 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static io.jmix.sessions.validators.VaadinSessionAttributesValidator.VAADIN_SESSION_KEY;
+import static java.util.concurrent.TimeUnit.MILLISECONDS;
+import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -172,6 +180,96 @@ class NonPersistentAttributesLifecycleTest {
 
         assertThat(vaadinSession.unboundCount).isEqualTo(1);
         assertThat(nonPersistentAttributes()).isEmpty();
+    }
+
+    @Test
+    void save_sessionInvalidatedDuringRequest_doesNotBringSessionBack() {
+        TestVaadinSession vaadinSession = new TestVaadinSession();
+        String id = saveSession(vaadinSession, false);
+
+        // A request loads the session, and the session is invalidated before the request saves it
+        SessionRepositoryWrapper<MapSession>.SessionWrapper session = repository.findById(id);
+        repository.deleteById(id);
+        repository.save(session);
+
+        assertThat(sessionMap).doesNotContainKey(id);
+        assertThat(nonPersistentAttributes()).isEmpty();
+    }
+
+    @Test
+    void save_sessionInvalidatedUnderNewIdDuringRequest_doesNotBringSessionBack() {
+        String oldId = saveSession(new TestVaadinSession(), false);
+
+        // A request changes the id of the session and saves it, as a login does when the response is committed
+        SessionRepositoryWrapper<MapSession>.SessionWrapper session = repository.findById(oldId);
+        String newId = session.changeSessionId();
+        repository.save(session);
+        // The session is invalidated under the new id before the same request saves it again when it ends
+        repository.deleteById(newId);
+        repository.save(session);
+
+        assertThat(sessionMap).isEmpty();
+        assertThat(nonPersistentAttributes()).isEmpty();
+    }
+
+    @Test
+    void deleteById_whileSaveIsWriting_waitsForItAndSessionStaysDeleted() throws Exception {
+        AtomicBoolean blockNextWrite = new AtomicBoolean();
+        CountDownLatch writeStarted = new CountDownLatch(1);
+        CountDownLatch writeReleased = new CountDownLatch(1);
+        SessionRepositoryWrapper<MapSession> repository = new SessionRepositoryWrapper<>(new SessionRegistryImpl(),
+                context, new MapSessionRepository(sessionMap) {
+                    @Override
+                    public void save(MapSession session) {
+                        if (blockNextWrite.compareAndSet(true, false)) {
+                            writeStarted.countDown();
+                            try {
+                                writeReleased.await();
+                            } catch (InterruptedException e) {
+                                Thread.currentThread().interrupt();
+                            }
+                        }
+                        super.save(session);
+                    }
+                });
+        SessionRepositoryWrapper<MapSession>.SessionWrapper created = repository.createSession();
+        repository.save(created);
+        String id = created.getId();
+
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            // A request has checked that its session is not deleted and is writing it to the store
+            SessionRepositoryWrapper<MapSession>.SessionWrapper session = repository.findById(id);
+            blockNextWrite.set(true);
+            Future<?> save = executor.submit(() -> repository.save(session));
+            assertThat(writeStarted.await(5, SECONDS)).isTrue();
+
+            // The session is invalidated meanwhile
+            Future<?> deletion = executor.submit(() -> repository.deleteById(id));
+            assertThatThrownBy(() -> deletion.get(300, MILLISECONDS)).isInstanceOf(TimeoutException.class);
+
+            writeReleased.countDown();
+            save.get(5, SECONDS);
+            deletion.get(5, SECONDS);
+        } finally {
+            writeReleased.countDown();
+            executor.shutdownNow();
+        }
+
+        assertThat(sessionMap).doesNotContainKey(id);
+    }
+
+    @Test
+    void save_sessionGoneFromStoreAndInvalidatedDuringRequest_doesNotBringSessionBack() {
+        String id = saveSession(new TestVaadinSession(), false);
+
+        // A request loads the session, the store loses it (e.g. it expires), and then the session is invalidated
+        SessionRepositoryWrapper<MapSession>.SessionWrapper session = repository.findById(id);
+        sessionMap.remove(id);
+        repository.deleteById(id);
+        repository.save(session);
+
+        assertThat(sessionMap).doesNotContainKey(id);
     }
 
     @Test

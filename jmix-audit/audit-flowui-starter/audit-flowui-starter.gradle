@@ -23,4 +23,10 @@ dependencies {
     api project(':audit-flowui')
 
     api 'org.springframework.boot:spring-boot-autoconfigure'
+
+    compileOnly project(':sessions')
+
+    testImplementation project(':sessions')
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }

@@ -28,11 +28,39 @@ public @interface StudioXmlElementInitializer {
     String ROOT_PARENT_PATH = "";
 
     /**
+     * Placeholder for the final id of the initialized element, for example {@code "${ID}.nextAction"}.
+     * <p>Studio makes ids unique within the view, so an id written as plain text may point to another element.
+     * Use <code>${ID:path}</code> for the final id of the element created by the child element initializer with
+     * the given {@link ChildXmlElementInitializer#path()}, for example <code>${ID}.${ID:nextAction}</code>.
+     * <p><b>NOTE: </b>Studio versions released before Jmix 3.2 write placeholders as is. Use them only in
+     * {@link #beforeElementInitializers()} and {@link #afterElementInitializers()}, which these versions ignore.
+     */
+    String ID_PLACEHOLDER = "${ID}";
+
+    /**
      * Descriptions of child elements to set to element tag.
      *
      * @see ChildXmlElementInitializer
      */
     ChildXmlElementInitializer[] childElementInitializers() default {};
+
+    /**
+     * Descriptions of elements to add to the parent of the initialized element, right before it.
+     * <p>{@link #ROOT_PARENT_PATH} means the parent of the initialized element here. Paths must be unique among all
+     * child, before and after element initializers.
+     * <p>Studio skips these elements if the parent cannot contain them, for example if it accepts a single component.
+     *
+     * @see ChildXmlElementInitializer
+     */
+    ChildXmlElementInitializer[] beforeElementInitializers() default {};
+
+    /**
+     * Descriptions of elements to add to the parent of the initialized element, right after it.
+     * <p>The rules of {@link #beforeElementInitializers()} apply.
+     *
+     * @see ChildXmlElementInitializer
+     */
+    ChildXmlElementInitializer[] afterElementInitializers() default {};
 
     /**
      * Descriptions of attributes to set to element tag.
@@ -89,7 +117,16 @@ public @interface StudioXmlElementInitializer {
 
         /**
          * Value of XML attribute.
+         *
+         * @see StudioXmlElementInitializer#ID_PLACEHOLDER
          */
         String attributeValue();
+
+        /**
+         * Whether {@link #attributeValue()} is a text to localize.
+         * <p>Studio saves the text to the message bundle of the project and sets a reference to the message,
+         * for example {@code msg://firstStep.label}, as the attribute value.
+         */
+        boolean localized() default false;
     }
 }

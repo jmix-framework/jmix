@@ -253,21 +253,27 @@ interface StudioLayouts {
             propertyGroups = StudioPropertyGroups.StepperComponent.class,
             xmlElementInitializer = @StudioXmlElementInitializer(
                     preview = """
-                            <stepper width="100%">
+                            <stepper id="stepper" width="100%">
                                 <actions>
                                     <action id="backAction" type="stepper_back"/>
                                     <action id="nextAction" type="stepper_next"/>
                                     <action id="finishAction" type="stepper_finish"/>
                                 </actions>
-                                <step id="firstStep" label="Step 1">
+                                <step id="firstStep" label="msg://firstStep.label">
                                     <vbox id="firstStepBox" padding="false"/>
                                 </step>
-                                <step id="secondStep" label="Step 2">
+                                <step id="secondStep" label="msg://secondStep.label">
                                     <vbox id="secondStepBox" padding="false"/>
                                 </step>
                             </stepper>
+                            <hbox id="stepperButtonsPanel">
+                                <button id="backButton" action="stepper.backAction"/>
+                                <button id="nextButton" action="stepper.nextAction"/>
+                                <button id="finishButton" action="stepper.finishAction" themeNames="primary"/>
+                            </hbox>
                             """,
                     attributeInitializers = {
+                            @AttributeInitializer(qualifiedName = "id", attributeValue = "stepper"),
                             @AttributeInitializer(qualifiedName = "width", attributeValue = "100%")
                     },
                     childElementInitializers = {
@@ -298,7 +304,8 @@ interface StudioLayouts {
                                     path = "firstStep", qualifiedName = "step",
                                     attributeInitializers = {
                                             @AttributeInitializer(qualifiedName = "id", attributeValue = "firstStep"),
-                                            @AttributeInitializer(qualifiedName = "label", attributeValue = "Step 1")
+                                            @AttributeInitializer(qualifiedName = "label", attributeValue = "Step 1",
+                                                    localized = true)
                                     }),
                             @ChildXmlElementInitializer(
                                     path = "firstStepBox", parentPath = "firstStep", qualifiedName = "vbox",
@@ -310,7 +317,8 @@ interface StudioLayouts {
                                     path = "secondStep", qualifiedName = "step",
                                     attributeInitializers = {
                                             @AttributeInitializer(qualifiedName = "id", attributeValue = "secondStep"),
-                                            @AttributeInitializer(qualifiedName = "label", attributeValue = "Step 2")
+                                            @AttributeInitializer(qualifiedName = "label", attributeValue = "Step 2",
+                                                    localized = true)
                                     }),
                             @ChildXmlElementInitializer(
                                     path = "secondStepBox", parentPath = "secondStep", qualifiedName = "vbox",
@@ -318,6 +326,37 @@ interface StudioLayouts {
                                             @AttributeInitializer(qualifiedName = "id",
                                                     attributeValue = "secondStepBox"),
                                             @AttributeInitializer(qualifiedName = "padding", attributeValue = "false")
+                                    })
+                    },
+                    afterElementInitializers = {
+                            @ChildXmlElementInitializer(
+                                    path = "stepperButtonsPanel", qualifiedName = "hbox",
+                                    attributeInitializers =
+                                            @AttributeInitializer(qualifiedName = "id",
+                                                    attributeValue = "stepperButtonsPanel")),
+                            @ChildXmlElementInitializer(
+                                    path = "backButton", parentPath = "stepperButtonsPanel", qualifiedName = "button",
+                                    attributeInitializers = {
+                                            @AttributeInitializer(qualifiedName = "id", attributeValue = "backButton"),
+                                            @AttributeInitializer(qualifiedName = "action",
+                                                    attributeValue = "${ID}.${ID:backAction}")
+                                    }),
+                            @ChildXmlElementInitializer(
+                                    path = "nextButton", parentPath = "stepperButtonsPanel", qualifiedName = "button",
+                                    attributeInitializers = {
+                                            @AttributeInitializer(qualifiedName = "id", attributeValue = "nextButton"),
+                                            @AttributeInitializer(qualifiedName = "action",
+                                                    attributeValue = "${ID}.${ID:nextAction}")
+                                    }),
+                            @ChildXmlElementInitializer(
+                                    path = "finishButton", parentPath = "stepperButtonsPanel", qualifiedName = "button",
+                                    attributeInitializers = {
+                                            @AttributeInitializer(qualifiedName = "id",
+                                                    attributeValue = "finishButton"),
+                                            @AttributeInitializer(qualifiedName = "action",
+                                                    attributeValue = "${ID}.${ID:finishAction}"),
+                                            @AttributeInitializer(qualifiedName = "themeNames",
+                                                    attributeValue = "primary")
                                     })
                     }))
     JmixStepper stepper();

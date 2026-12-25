@@ -19,8 +19,10 @@ package io.jmix.gridexportflowui.exporter.excel;
 import com.google.common.base.Strings;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.HasText;
+import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.HeaderRow;
+import com.vaadin.flow.component.html.NativeButton;
 import com.vaadin.flow.component.treegrid.TreeGrid;
 import com.vaadin.flow.data.provider.hierarchy.HierarchicalDataProvider;
 import io.jmix.core.DateTimeTransformations;
@@ -47,6 +49,7 @@ import io.jmix.flowui.data.grid.ContainerDataGridItems;
 import io.jmix.flowui.data.grid.ContainerTreeDataGridItems;
 import io.jmix.flowui.download.ByteArrayDownloadDataProvider;
 import io.jmix.flowui.download.Downloader;
+import io.jmix.flowui.kit.component.dropdownbutton.AbstractDropdownButton;
 import io.jmix.flowui.kit.component.grid.JmixGrid;
 import io.jmix.flowui.kit.component.grid.JmixTreeGrid;
 import io.jmix.flowui.model.InstanceContainer;
@@ -58,6 +61,7 @@ import io.jmix.gridexportflowui.exporter.entitiesloader.AllEntitiesLoaderFactory
 import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.ss.SpreadsheetVersion;
 import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 import org.apache.poi.xssf.usermodel.XSSFRichTextString;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -164,41 +168,13 @@ public class ExcelExporter extends AbstractDataGridExporter<ExcelExporter> {
 
             List<Grid.Column<Object>> columns = getColumns(dataGrid, columnFilter, exportMode);
 
-            int r = 0;
-
-            Row row = sheet.createRow(r);
             createAutoColumnSizers(columns.size());
+            Arrays.setAll(sizers, c -> new ExcelAutoColumnSizer());
 
-            float maxHeight = sheet.getDefaultRowHeightInPoints();
+            int headerRowNumber = createAdditionalHeaderRows(dataGrid, columns);
+            createColumnHeaderRow(dataGrid, columns, headerRowNumber);
 
-            CellStyle headerCellStyle = wb.createCellStyle();
-            headerCellStyle.setVerticalAlignment(VerticalAlignment.CENTER);
-            for (DataGrid.Column<?> column : columns) {
-                String columnHeaderText = getColumnHeaderText(dataGrid, column);
-
-                int countOfReturnSymbols = StringUtils.countMatches(columnHeaderText, "\n");
-                if (countOfReturnSymbols > 0) {
-                    maxHeight = Math.max(maxHeight, (countOfReturnSymbols + 1) * sheet.getDefaultRowHeightInPoints());
-                    headerCellStyle.setWrapText(true);
-                }
-            }
-            row.setHeightInPoints(maxHeight);
-
-            for (int c = 0; c < columns.size(); c++) {
-                DataGrid.Column<?> column = columns.get(c);
-                String columnHeaderText = getColumnHeaderText(dataGrid, column);
-
-                Cell cell = row.createCell(c);
-                RichTextString richTextString = createStringCellValue(columnHeaderText);
-                richTextString.applyFont(boldFont);
-                cell.setCellValue(richTextString);
-
-                ExcelAutoColumnSizer sizer = new ExcelAutoColumnSizer();
-                sizer.notifyCellValue(columnHeaderText, boldFont);
-                sizers[c] = sizer;
-
-                cell.setCellStyle(headerCellStyle);
-            }
+            int r = headerRowNumber;
 
             ContainerDataGridItems<Object> dataGridSource = (ContainerDataGridItems) ((ListDataComponent<Object>) dataGrid).getItems();
             if (dataGridSource == null) {
@@ -265,12 +241,13 @@ public class ExcelExporter extends AbstractDataGridExporter<ExcelExporter> {
                 loadAllEntities(allEntitiesLoaderFactory,
                         ((ListDataComponent<?>) dataGrid).getItems(),
                         context -> {
-                            if (!checkIsRowNumberExceed(context.getEntityNumber())) {
+                            int rowNumber = headerRowNumber + context.getEntityNumber();
+                            if (!checkIsRowNumberExceed(rowNumber)) {
                                 createDataGridRowForEntityInstance(
                                         dataGrid,
                                         columns,
                                         0,
-                                        context.getEntityNumber(),
+                                        rowNumber,
                                         context.getEntity(),
                                         addLevelPadding);
                                 return true;
@@ -303,6 +280,177 @@ public class ExcelExporter extends AbstractDataGridExporter<ExcelExporter> {
         } finally {
             disposeWorkBook();
         }
+    }
+
+    /**
+     * Writes the header rows located above the column headers, e.g. the ones added by {@link Grid#prependHeaderRow()}.
+     * A joined cell is written as a merged one. A row without text in the exported columns, e.g. a row of filter
+     * fields, is skipped.
+     *
+     * @param dataGrid grid to export
+     * @param columns  columns to export
+     * @return the number of written rows
+     */
+    protected int createAdditionalHeaderRows(Grid<Object> dataGrid, List<Grid.Column<Object>> columns) {
+        int rowNumber = 0;
+        for (HeaderRow headerRow : getAdditionalHeaderRows(dataGrid)) {
+            List<HeaderRow.@Nullable HeaderCell> headerCells = columns.stream()
+                    .map(column -> getHeaderCell(dataGrid, headerRow, column))
+                    .toList();
+
+            if (headerCells.stream().anyMatch(headerCell -> !getHeaderCellText(headerCell).isBlank())) {
+                createAdditionalHeaderRow(headerCells, rowNumber++);
+            }
+        }
+
+        return rowNumber;
+    }
+
+    /**
+     * Writes one additional header row, merging the cells that belong to the same joined header cell.
+     *
+     * @param headerCells header cell of each exported column, a joined cell is repeated for each of its columns
+     * @param rowNumber   number of the row to create
+     */
+    protected void createAdditionalHeaderRow(List<HeaderRow.@Nullable HeaderCell> headerCells, int rowNumber) {
+        List<String> headerTexts = new ArrayList<>(headerCells.size());
+        List<CellRangeAddress> mergedRegions = new ArrayList<>();
+
+        int firstColumn = 0;
+        while (firstColumn < headerCells.size()) {
+            HeaderRow.HeaderCell headerCell = headerCells.get(firstColumn);
+            String headerText = getHeaderCellText(headerCell);
+            headerTexts.add(headerText);
+
+            int lastColumn = firstColumn;
+            while (headerCell != null
+                    && lastColumn + 1 < headerCells.size()
+                    && headerCells.get(lastColumn + 1) == headerCell) {
+                headerTexts.add("");
+                lastColumn++;
+            }
+
+            if (lastColumn > firstColumn) {
+                mergedRegions.add(new CellRangeAddress(rowNumber, rowNumber, firstColumn, lastColumn));
+            } else {
+                sizers[firstColumn].notifyCellValue(headerText, boldFont);
+            }
+
+            firstColumn = lastColumn + 1;
+        }
+
+        Row row = createHeaderRow(headerTexts, rowNumber);
+
+        // The font of a rich text value is lost in SXSSF workbooks, so set it to the style shared by the row cells.
+        CellStyle headerCellStyle = row.getCell(0).getCellStyle();
+        headerCellStyle.setFont(boldFont);
+
+        CellStyle joinedCellStyle = wb.createCellStyle();
+        joinedCellStyle.cloneStyleFrom(headerCellStyle);
+        joinedCellStyle.setAlignment(HorizontalAlignment.CENTER);
+
+        for (CellRangeAddress mergedRegion : mergedRegions) {
+            sheet.addMergedRegion(mergedRegion);
+            row.getCell(mergedRegion.getFirstColumn()).setCellStyle(joinedCellStyle);
+        }
+    }
+
+    protected void createColumnHeaderRow(Grid<Object> dataGrid, List<Grid.Column<Object>> columns, int rowNumber) {
+        List<String> headerTexts = columns.stream()
+                .map(column -> getColumnHeaderText(dataGrid, column))
+                .toList();
+
+        createHeaderRow(headerTexts, rowNumber);
+
+        for (int c = 0; c < headerTexts.size(); c++) {
+            sizers[c].notifyCellValue(headerTexts.get(c), boldFont);
+        }
+    }
+
+    protected Row createHeaderRow(List<String> headerTexts, int rowNumber) {
+        int lineCount = 1 + headerTexts.stream()
+                .mapToInt(headerText -> StringUtils.countMatches(headerText, "\n"))
+                .max()
+                .orElse(0);
+
+        Row row = sheet.createRow(rowNumber);
+        row.setHeightInPoints(lineCount * sheet.getDefaultRowHeightInPoints());
+
+        CellStyle headerCellStyle = wb.createCellStyle();
+        headerCellStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+        if (lineCount > 1) {
+            headerCellStyle.setWrapText(true);
+        }
+
+        for (int c = 0; c < headerTexts.size(); c++) {
+            RichTextString richTextString = createStringCellValue(headerTexts.get(c));
+            richTextString.applyFont(boldFont);
+
+            Cell cell = row.createCell(c);
+            cell.setCellValue(richTextString);
+            cell.setCellStyle(headerCellStyle);
+        }
+
+        return row;
+    }
+
+    /**
+     * @return header rows located above the default header row, from top to bottom
+     */
+    protected List<HeaderRow> getAdditionalHeaderRows(Grid<?> dataGrid) {
+        HeaderRow defaultHeaderRow = getDefaultHeaderRow(dataGrid);
+        if (defaultHeaderRow == null) {
+            return List.of();
+        }
+
+        return dataGrid.getHeaderRows().stream()
+                .takeWhile(headerRow -> headerRow != defaultHeaderRow)
+                .toList();
+    }
+
+    /**
+     * Returns the cell of the header row that belongs to the exported column. A grouping column is not attached to
+     * the grid and is exported in place of the group column, so it gets the cell of the group column.
+     *
+     * @return header cell or {@code null} if the header row has no cell for the column
+     */
+    protected HeaderRow.@Nullable HeaderCell getHeaderCell(Grid<Object> dataGrid, HeaderRow headerRow,
+                                                           Grid.Column<Object> column) {
+        if (dataGrid instanceof AbstractGroupDataGridAdapter<Object> groupDataGrid
+                && groupDataGrid.getGroupingColumns().contains(column)) {
+            return groupDataGrid.getColumns().stream()
+                    .filter(groupDataGrid::isGroupColumn)
+                    .findFirst()
+                    .map(headerRow::getCell)
+                    .orElse(null);
+        }
+
+        return headerRow.getCell(column);
+    }
+
+    /**
+     * Returns the text of the cell of an additional header row or of its component. The text of a button is not
+     * a header, so it is ignored.
+     */
+    protected String getHeaderCellText(HeaderRow.@Nullable HeaderCell headerCell) {
+        if (headerCell == null) {
+            return "";
+        }
+
+        String headerText = headerCell.getText();
+        if (Strings.isNullOrEmpty(headerText)
+                && headerCell.getComponent() instanceof HasText hasText
+                && !isButton(headerCell.getComponent())) {
+            headerText = hasText.getText();
+        }
+
+        return Strings.nullToEmpty(headerText);
+    }
+
+    protected boolean isButton(Component component) {
+        return component instanceof Button
+                || component instanceof NativeButton
+                || component instanceof AbstractDropdownButton;
     }
 
     protected String getColumnHeaderText(Grid<Object> dataGrid, DataGrid.Column<?> column) {
@@ -362,13 +510,7 @@ public class ExcelExporter extends AbstractDataGridExporter<ExcelExporter> {
             return dataGridColumn.getDefaultHeaderText();
         }
 
-        HeaderRow defaultHeaderRow = null;
-
-        if (column.getGrid() instanceof JmixGrid<?> jmixGrid) {
-            defaultHeaderRow = jmixGrid.getDefaultHeaderRow();
-        } else if (column.getGrid() instanceof JmixTreeGrid<?> jmixTreeGrid) {
-            defaultHeaderRow = jmixTreeGrid.getDefaultHeaderRow();
-        }
+        HeaderRow defaultHeaderRow = getDefaultHeaderRow(column.getGrid());
 
         return defaultHeaderRow == null
                 ? column.getHeaderText()
@@ -381,17 +523,22 @@ public class ExcelExporter extends AbstractDataGridExporter<ExcelExporter> {
             return dataGridColumn.getDefaultHeaderComponent();
         }
 
-        HeaderRow defaultHeaderRow = null;
-
-        if (column.getGrid() instanceof JmixGrid<?> jmixGrid) {
-            defaultHeaderRow = jmixGrid.getDefaultHeaderRow();
-        } else if (column.getGrid() instanceof JmixTreeGrid<?> jmixTreeGrid) {
-            defaultHeaderRow = jmixTreeGrid.getDefaultHeaderRow();
-        }
+        HeaderRow defaultHeaderRow = getDefaultHeaderRow(column.getGrid());
 
         return defaultHeaderRow == null
                 ? column.getHeaderComponent()
                 : defaultHeaderRow.getCell(column).getComponent();
+    }
+
+    @Nullable
+    protected HeaderRow getDefaultHeaderRow(Grid<?> dataGrid) {
+        if (dataGrid instanceof JmixGrid<?> jmixGrid) {
+            return jmixGrid.getDefaultHeaderRow();
+        } else if (dataGrid instanceof JmixTreeGrid<?> jmixTreeGrid) {
+            return jmixTreeGrid.getDefaultHeaderRow();
+        }
+
+        return null;
     }
 
     protected int createDataGridHierarchicalRow(TreeGrid<?> dataGrid, ContainerTreeDataGridItems<Object> treeDataGridItems,

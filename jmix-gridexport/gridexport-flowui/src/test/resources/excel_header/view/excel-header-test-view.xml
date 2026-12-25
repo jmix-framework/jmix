@@ -41,5 +41,43 @@
                 </column>
             </columns>
         </dataGrid>
+        <dataGrid id="headerRowsDataGrid" dataContainer="productsDc">
+            <actions>
+                <action id="excelExportAction" type="grdexp_excelExport"/>
+            </actions>
+            <columns>
+                <column property="name" header="Name"/>
+                <column property="position" header="Position"/>
+                <column key="email" header="Email"/>
+                <column key="phone" header="Phone"/>
+            </columns>
+            <headerRows>
+                <headerRow>
+                    <cell columns="name position email phone" text="Product"/>
+                </headerRow>
+                <headerRow>
+                    <cell columns="name position">
+                        <textField id="filterField"/>
+                    </cell>
+                    <cell columns="email phone">
+                        <button id="clearButton" text="Clear"/>
+                    </cell>
+                </headerRow>
+                <headerRow>
+                    <cell columns="name position">
+                        <nativeButton id="applyButton" text="Apply"/>
+                    </cell>
+                    <cell columns="email phone">
+                        <dropdownButton id="moreButton" text="More"/>
+                    </cell>
+                </headerRow>
+                <headerRow>
+                    <cell columns="name position" text="Main"/>
+                    <cell columns="email phone">
+                        <span id="contactsSpan" text="Contacts"/>
+                    </cell>
+                </headerRow>
+            </headerRows>
+        </dataGrid>
     </layout>
 </view>

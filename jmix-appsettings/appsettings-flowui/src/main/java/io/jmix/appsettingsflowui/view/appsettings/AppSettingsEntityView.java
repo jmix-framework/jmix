@@ -17,10 +17,12 @@
 package io.jmix.appsettingsflowui.view.appsettings;
 
 import com.vaadin.flow.component.AbstractField;
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.HasLabel;
 import com.vaadin.flow.component.ItemLabelGenerator;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Hr;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
@@ -30,6 +32,7 @@ import com.vaadin.flow.router.*;
 import io.jmix.appsettings.AppSettings;
 import io.jmix.appsettings.AppSettingsEntityLoadMode;
 import io.jmix.appsettings.AppSettingsTools;
+import io.jmix.appsettings.annotation.AppSettingsDescription;
 import io.jmix.appsettings.entity.AppSettingsEntity;
 import io.jmix.appsettingsflowui.AppSettingsUiProperties;
 import io.jmix.core.*;
@@ -55,6 +58,8 @@ import io.jmix.flowui.util.OperationResult;
 import io.jmix.flowui.util.UnknownOperationResult;
 import io.jmix.flowui.view.*;
 import io.jmix.flowui.view.navigation.RouteSupport;
+import org.apache.commons.lang3.StringUtils;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import jakarta.persistence.Convert;
@@ -68,7 +73,9 @@ import java.util.stream.Collectors;
 @ViewDescriptor("app-settings-entity-view.xml")
 @DialogMode(width = "50em", height = "37.5em")
 public class AppSettingsEntityView extends StandardView {
+
     protected static final String QUERY_PARAM_SETTINGS_CLASS = "settings";
+    protected static final String PROPERTY_DESCRIPTION_CLASS_NAME = "app-settings-property-description";
     protected static final int FORM_COLUMNS = 3;
 
     @ViewComponent
@@ -353,9 +360,7 @@ public class AppSettingsEntityView extends StandardView {
         }
 
         //add label
-        Span fieldLabel = uiComponents.create(Span.class);
-        fieldLabel.setText(getPropertyCaption(metaClass, metaProperty));
-        formLayout.add(fieldLabel);
+        formLayout.add(createPropertyLabel(metaClass, metaProperty));
 
         //current field
         ValueSource<?> valueSource = new ContainerValueSource<>(container, metaProperty.getName());
@@ -391,8 +396,48 @@ public class AppSettingsEntityView extends StandardView {
         formLayout.setColspan(hr, FORM_COLUMNS);
     }
 
+    protected Component createPropertyLabel(MetaClass metaClass, MetaProperty metaProperty) {
+        Span caption = uiComponents.create(Span.class);
+        caption.setText(getPropertyCaption(metaClass, metaProperty));
+
+        String descriptionText = getPropertyDescription(metaClass, metaProperty);
+        if (StringUtils.isBlank(descriptionText)) {
+            return caption;
+        }
+
+        Div description = uiComponents.create(Div.class);
+        description.setText(descriptionText);
+        description.addClassName(PROPERTY_DESCRIPTION_CLASS_NAME);
+
+        Div label = uiComponents.create(Div.class);
+        label.add(caption, description);
+
+        return label;
+    }
+
     protected String getPropertyCaption(MetaClass metaClass, MetaProperty metaProperty) {
         return messageTools.getPropertyCaption(metaClass, metaProperty.getName());
+    }
+
+    /**
+     * Returns the localized description of a setting, taken from {@link AppSettingsDescription}.
+     *
+     * @param metaClass    meta class of the settings entity
+     * @param metaProperty setting attribute
+     * @return description or {@code null} if the attribute has none
+     */
+    @Nullable
+    protected String getPropertyDescription(MetaClass metaClass, MetaProperty metaProperty) {
+        AppSettingsDescription annotation = metaProperty.getAnnotatedElement()
+                .getAnnotation(AppSettingsDescription.class);
+        if (annotation == null) {
+            return null;
+        }
+
+        Class<?> declaringClass = metaProperty.getDeclaringClass();
+        String messageGroup = (declaringClass != null ? declaringClass : metaClass.getJavaClass()).getPackageName();
+
+        return messageTools.loadString(messageGroup, annotation.value());
     }
 
     @SuppressWarnings({"rawtypes"})

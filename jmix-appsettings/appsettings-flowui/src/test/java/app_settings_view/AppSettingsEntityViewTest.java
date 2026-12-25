@@ -16,6 +16,7 @@
 
 package app_settings_view;
 
+import com.vaadin.flow.component.HasText;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.Span;
@@ -31,6 +32,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import test_support.AppSettingsFlowuiTestConfiguration;
+import test_support.entity.TestMailSettings;
 import test_support.entity.TestSettings;
 
 import java.util.List;
@@ -49,19 +51,63 @@ class AppSettingsEntityViewTest {
 
     @Test
     void propertyCaption_longCaption_shownInFull() {
-        viewNavigationSupport.navigate(AppSettingsEntityView.class);
-        AppSettingsEntityView view = UiTestUtils.getCurrentView();
+        FormLayout formLayout = openSettings(TestSettings.class);
 
-        ComboBox<MetaClass> entitySelector = UiTestUtils.getComponent(view, "entitySelector");
-        entitySelector.setValue(metadata.getClass(TestSettings.class));
-
-        Scroller fieldsScroller = UiTestUtils.getComponent(view, "fieldsScroller");
-        FormLayout formLayout = (FormLayout) Objects.requireNonNull(fieldsScroller.getContent());
         List<String> captions = formLayout.getChildren()
                 .filter(Span.class::isInstance)
                 .map(component -> ((Span) component).getText())
                 .toList();
 
         assertEquals(List.of("Check for spelling errors when you type text on web pages"), captions);
+    }
+
+    @Test
+    void propertyDescription_inheritedMessageReference_shownFromDeclaringClassPackage() {
+        FormLayout formLayout = openSettings(TestMailSettings.class);
+
+        assertEquals(List.of("Subject templates",
+                        "Used to search correspondence. Separated with comma or whitespace."),
+                getLabelCellTexts(formLayout, "Subject templates"));
+    }
+
+    @Test
+    void propertyDescription_literal_shownAsIs() {
+        FormLayout formLayout = openSettings(TestMailSettings.class);
+
+        assertEquals(List.of("Host", "Mail server host"), getLabelCellTexts(formLayout, "Host"));
+    }
+
+    @Test
+    void propertyDescription_empty_notShown() {
+        FormLayout formLayout = openSettings(TestMailSettings.class);
+
+        assertEquals(List.of("Port"), getLabelCellTexts(formLayout, "Port"));
+    }
+
+    FormLayout openSettings(Class<?> settingsClass) {
+        viewNavigationSupport.navigate(AppSettingsEntityView.class);
+        AppSettingsEntityView view = UiTestUtils.getCurrentView();
+
+        ComboBox<MetaClass> entitySelector = UiTestUtils.getComponent(view, "entitySelector");
+        entitySelector.setValue(metadata.getClass(settingsClass));
+
+        Scroller fieldsScroller = UiTestUtils.getComponent(view, "fieldsScroller");
+        return (FormLayout) Objects.requireNonNull(fieldsScroller.getContent());
+    }
+
+    /**
+     * Returns the texts of the form cell that starts with the given caption, top to bottom.
+     */
+    List<String> getLabelCellTexts(FormLayout formLayout, String caption) {
+        return formLayout.getChildren()
+                .map(cell -> cell instanceof HasText hasText && cell.getChildren().findAny().isEmpty()
+                        ? List.of(hasText.getText())
+                        : cell.getChildren()
+                        .filter(HasText.class::isInstance)
+                        .map(child -> ((HasText) child).getText())
+                        .toList())
+                .filter(texts -> !texts.isEmpty() && texts.get(0).equals(caption))
+                .findFirst()
+                .orElseThrow();
     }
 }

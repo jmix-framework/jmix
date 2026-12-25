@@ -441,10 +441,14 @@ public class DynAttrComponentGenerationStrategy implements ComponentGenerationSt
                                               Object oldValue, Object value) {
         AttributeRecalculationManager manager = applicationContext.getBean(AttributeRecalculationManager.class);
 
-        Assert.notNull(((SupportsValueSource<?>) source).getValueSource(), "Not value source for component");
-        applicationContext.getBean(AttributeRecalculationListener.class, manager, attributeDefinition)
-                .accept(new ValueSource.ValueChangeEvent(((SupportsValueSource<?>) source).getValueSource(), oldValue, value));
+        ValueSource<?> valueSource = ((SupportsValueSource<?>) source).getValueSource();
+        Assert.notNull(valueSource, "Not value source for component");
 
+        // A text area shows a null attribute as an empty string, so its event must not replace null.
+        Object attributeValue = "".equals(value) && valueSource.getValue() == null ? null : value;
+
+        applicationContext.getBean(AttributeRecalculationListener.class, manager, attributeDefinition)
+                .accept(new ValueSource.ValueChangeEvent(valueSource, oldValue, attributeValue));
     }
 
     protected void setEditable(HasValueAndElement<?, ?> component, AttributeDefinition attribute) {

@@ -28,6 +28,7 @@ import io.jmix.flowui.component.grid.DataGrid;
 import io.jmix.flowui.component.grid.headerfilter.DataGridHeaderFilter;
 import io.jmix.flowui.component.sidedialog.SideDialog;
 import io.jmix.flowui.component.sidepanellayout.SidePanelLayout;
+import io.jmix.flowui.component.textarea.JmixTextArea;
 import io.jmix.flowui.kit.component.sidedialog.SideDialogPosition;
 import io.jmix.flowui.kit.component.sidepanellayout.SidePanelPosition;
 import jakarta.validation.constraints.NotNull;
@@ -184,6 +185,12 @@ public class UiComponentProperties {
      */
     String inputDialogCancelShortcut;
 
+    /**
+     * Whether a cleared or blank {@link JmixTextArea} with trimming enabled sets the bound attribute to {@code null},
+     * the same as a text field. If {@code false}, the attribute gets an empty string.
+     */
+    boolean textAreaEmptyStringAsNull;
+
     public UiComponentProperties(
             String gridCreateShortcut,
             String gridAddShortcut,
@@ -218,7 +225,8 @@ public class UiComponentProperties {
             @DefaultValue("RIGHT") SidePanelPosition sidePanelLayoutDefaultPlacement,
             @DefaultValue("RIGHT") SideDialogPosition sideDialogDefaultPlacement,
             @Nullable String inputDialogConfirmShortcut,
-            @Nullable String inputDialogCancelShortcut) {
+            @Nullable String inputDialogCancelShortcut,
+            @DefaultValue("true") boolean textAreaEmptyStringAsNull) {
         this.gridCreateShortcut = gridCreateShortcut;
         this.gridAddShortcut = gridAddShortcut;
         this.gridRemoveShortcut = gridRemoveShortcut;
@@ -264,6 +272,8 @@ public class UiComponentProperties {
 
         this.inputDialogConfirmShortcut = inputDialogConfirmShortcut;
         this.inputDialogCancelShortcut = inputDialogCancelShortcut;
+
+        this.textAreaEmptyStringAsNull = textAreaEmptyStringAsNull;
     }
 
     public String getGridCreateShortcut() {
@@ -471,5 +481,12 @@ public class UiComponentProperties {
     @Nullable
     public String getInputDialogCancelShortcut() {
         return inputDialogCancelShortcut;
+    }
+
+    /**
+     * @see #textAreaEmptyStringAsNull
+     */
+    public boolean isTextAreaEmptyStringAsNull() {
+        return textAreaEmptyStringAsNull;
     }
 }

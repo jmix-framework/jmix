@@ -22,7 +22,7 @@ import io.jmix.flowui.data.DataAwareComponentsTools;
 import io.jmix.flowui.data.EntityValueSource;
 import io.jmix.flowui.data.ValueSource;
 import io.jmix.flowui.data.binding.impl.AbstractValueBinding;
-import io.jmix.flowui.data.binding.impl.FieldValueBinding;
+import io.jmix.flowui.data.binding.impl.TextAreaValueBinding;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Scope;
@@ -50,7 +50,7 @@ public class TextAreaFieldDelegate<C extends AbstractField<?, String>, V> extend
     @SuppressWarnings("unchecked")
     @Override
     protected AbstractValueBinding<V> createValueBinding(ValueSource<V> valueSource) {
-        return applicationContext.getBean(FieldValueBinding.class, valueSource, component);
+        return applicationContext.getBean(TextAreaValueBinding.class, valueSource, component);
     }
 
     @Override

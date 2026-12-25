@@ -21,9 +21,11 @@ import com.vaadin.flow.component.Component
 import com.vaadin.flow.internal.nodefeature.ElementPropertyMap
 import component_trim.view.ComponentTrimView
 import io.jmix.core.Metadata
+import io.jmix.flowui.component.textarea.JmixTextArea
 import io.jmix.flowui.data.value.ContainerValueSource
 import io.jmix.flowui.exception.ComponentValidationException
 import io.jmix.flowui.model.DataComponents
+import io.jmix.flowui.model.InstanceContainer
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import test_support.entity.dataaware.TestLengthEntity
@@ -138,24 +140,69 @@ class ComponentTrimTest extends FlowuiTestSpecification {
         textArea.element.getProperty("value") == "value"
     }
 
-    def "TextArea bound to an attribute fires a single event for blank input from the client"() {
+    def "TextArea bound to an attribute sets it to null for blank input from the client"() {
         given: "TextArea bound to an entity attribute with a value"
         def textArea = navigateToView(ComponentTrimView).textArea
-        def container = dataComponents.createInstanceContainer(TestLengthEntity)
-        def entity = metadata.create(TestLengthEntity)
-        entity.lengthAttribute = "value"
-        container.setItem(entity)
-        textArea.valueSource = new ContainerValueSource<>(container, "lengthAttribute")
+        def entity = createEntity("value")
+        bindToAttribute textArea, entity
         def events = []
         textArea.addValueChangeListener { events << it }
 
-        when: "The client sends whitespace only"
-        setValueFromClient textArea, "   "
+        when: "The client sends blank input"
+        setValueFromClient textArea, input
 
-        then: "One event from the client, the attribute gets an empty string"
+        then: "One event from the client, the field is empty and the attribute is null"
         events.size() == 1
         events[0].fromClient
+        textArea.value == ""
+        entity.lengthAttribute == null
+
+        where:
+        input << ["", "   "]
+    }
+
+    def "TextArea bound to an attribute sets it to null when cleared from code"() {
+        given: "TextArea bound to an entity attribute with a value"
+        def textArea = navigateToView(ComponentTrimView).textArea
+        def entity = createEntity("value")
+        bindToAttribute textArea, entity
+
+        when: "The field is cleared from code"
+        textArea.clear()
+
+        then: "The attribute is null"
+        entity.lengthAttribute == null
+    }
+
+    def "TextArea without trimming sets the bound attribute to an empty string when cleared"() {
+        given: "TextArea without trimming bound to an entity attribute with a value"
+        def textArea = navigateToView(ComponentTrimView).textArea
+        textArea.trimEnabled = false
+        def entity = createEntity("value")
+        bindToAttribute textArea, entity
+
+        when: "The client clears the field"
+        setValueFromClient textArea, ""
+
+        then: "The attribute gets an empty string"
         entity.lengthAttribute == ""
+    }
+
+    def "TextArea does not change an empty attribute of an entity set to the container"() {
+        given: "TextArea bound to an entity attribute with a value"
+        def textArea = navigateToView(ComponentTrimView).textArea
+        def container = bindToAttribute textArea, createEntity("value")
+        def entity = createEntity(attributeValue)
+
+        when: "Another entity is set to the container"
+        container.setItem(entity)
+
+        then: "The field is empty, the attribute is not changed"
+        textArea.value == ""
+        entity.lengthAttribute == attributeValue
+
+        where:
+        attributeValue << [null, ""]
     }
 
     def "TextArea fires no event when the trimmed client value equals the current value"() {
@@ -219,6 +266,19 @@ class ComponentTrimTest extends FlowuiTestSpecification {
         textField.value == ""
         textField.typedValue == null
         textField.isEmpty()
+    }
+
+    TestLengthEntity createEntity(String attributeValue) {
+        def entity = metadata.create(TestLengthEntity)
+        entity.lengthAttribute = attributeValue
+        entity
+    }
+
+    InstanceContainer<TestLengthEntity> bindToAttribute(JmixTextArea textArea, TestLengthEntity entity) {
+        def container = dataComponents.createInstanceContainer(TestLengthEntity)
+        container.setItem(entity)
+        textArea.valueSource = new ContainerValueSource<>(container, "lengthAttribute")
+        container
     }
 
     // Applies the value the same way as the RPC handler does for a property synchronized from the client

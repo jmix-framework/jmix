@@ -51,6 +51,8 @@ public class DateTimePickerLoader extends AbstractComponentLoader<TypedDateTimeP
         loadTime(element, "defaultTime", resultComponent::setDefaultTime);
 
         componentLoader().loadDatePickerI18n(element, resultComponent::getDatePickerI18n);
+        componentLoader().loadDisabledDates(element, resultComponent::setDisabledDates);
+        componentLoader().loadDisabledWeekdays(element, resultComponent::setDisabledWeekdays);
         componentLoader().loadLabel(resultComponent, element);
         componentLoader().loadEnabled(resultComponent, element);
         componentLoader().loadTooltip(resultComponent, element);

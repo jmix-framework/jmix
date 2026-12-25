@@ -86,6 +86,7 @@ public class TypedDatePicker<V extends Comparable> extends DatePicker
     protected void initComponent() {
         fieldDelegate = createFieldDelegate();
         fieldDelegate.setToModelConverter(this::convertToModel);
+        fieldDelegate.addValidator(value -> validateDisabledDate());
 
         Locale locale = currentAuthentication.getLocale();
 
@@ -189,6 +190,17 @@ public class TypedDatePicker<V extends Comparable> extends DatePicker
     @Override
     protected void validate() {
         fieldDelegate.updateInvalidState();
+    }
+
+    protected void validateDisabledDate() throws ValidationException {
+        if (isDateDisabled(getValue())) {
+            DatePickerI18n i18n = getI18n();
+            String message = i18n != null ? i18n.getDisabledDateErrorMessage() : null;
+
+            throw new ValidationException(message != null
+                    ? message
+                    : messages.getMessage("validation.constraints.disabledDate"));
+        }
     }
 
     @Override

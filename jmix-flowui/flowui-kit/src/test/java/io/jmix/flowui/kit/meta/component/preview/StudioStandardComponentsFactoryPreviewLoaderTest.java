@@ -18,6 +18,8 @@ package io.jmix.flowui.kit.meta.component.preview;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.datepicker.DatePicker;
+import com.vaadin.flow.component.datetimepicker.DateTimePicker;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.icon.Icon;
@@ -41,9 +43,12 @@ import org.dom4j.Namespace;
 import org.dom4j.tree.BaseElement;
 import org.junit.jupiter.api.Test;
 
+import java.time.DayOfWeek;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -177,6 +182,45 @@ class StudioStandardComponentsFactoryPreviewLoaderTest {
         scrollerElement.addAttribute("scrollBarsDirection", "BOTH");
         Scroller scroller = (Scroller) loader.load(scrollerElement, element("view"), new FakeEnv());
         assertEquals(Scroller.ScrollDirection.BOTH, scroller.getScrollDirection());
+    }
+
+    @Test
+    void testDatePickersLoadDisabledDates() {
+        Set<LocalDate> disabledDates = Set.of(LocalDate.of(2026, 12, 25), LocalDate.of(2027, 1, 1));
+        Set<DayOfWeek> disabledWeekdays = Set.of(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY);
+
+        DatePicker datePicker = (DatePicker) loader.load(
+                pickerElement("datePicker", "2026-12-25, 2027-01-01", "SATURDAY, SUNDAY"), element("view"));
+        assertEquals(disabledDates, datePicker.getDisabledDates());
+        assertEquals(disabledWeekdays, datePicker.getDisabledWeekdays());
+
+        DateTimePicker dateTimePicker = (DateTimePicker) loader.load(
+                pickerElement("dateTimePicker", "2026-12-25, 2027-01-01", "SATURDAY, SUNDAY"), element("view"));
+        assertEquals(disabledDates, dateTimePicker.getDisabledDates());
+        assertEquals(disabledWeekdays, dateTimePicker.getDisabledWeekdays());
+    }
+
+    /**
+     * A date that is still being typed must not hide the picker or its other attributes.
+     */
+    @Test
+    void testDatePickerWithMalformedDisabledDatesRendersAnyway() {
+        DatePicker unfinishedDate = (DatePicker) loader.load(
+                pickerElement("datePicker", "2026-12-25, 2027-01", "SATURDAY"), element("view"));
+        assertTrue(unfinishedDate.getDisabledDates().isEmpty());
+        assertEquals(Set.of(DayOfWeek.SATURDAY), unfinishedDate.getDisabledWeekdays());
+
+        DatePicker unfinishedWeekday = (DatePicker) loader.load(
+                pickerElement("datePicker", "2026-12-25", "SATURDAY, SUN"), element("view"));
+        assertEquals(Set.of(LocalDate.of(2026, 12, 25)), unfinishedWeekday.getDisabledDates());
+        assertTrue(unfinishedWeekday.getDisabledWeekdays().isEmpty());
+    }
+
+    private BaseElement pickerElement(String name, String disabledDates, String disabledWeekdays) {
+        BaseElement element = element(name);
+        element.addAttribute("disabledDates", disabledDates);
+        element.addAttribute("disabledWeekdays", disabledWeekdays);
+        return element;
     }
 
     @Test

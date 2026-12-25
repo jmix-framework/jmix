@@ -61,8 +61,11 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 import java.lang.reflect.InvocationTargetException;
+import java.time.DayOfWeek;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
@@ -442,6 +445,22 @@ public class ComponentLoaderSupport implements ApplicationContextAware {
         loadDateFormat(datePickerI18n, element);
         loaderSupport.loadResourceString(element, "dialogAccessibleName", context.getMessageGroup(),
                 datePickerI18n::setDialogAccessibleName);
+    }
+
+    public void loadDisabledDates(Element element, Consumer<Collection<LocalDate>> setter) {
+        loaderSupport.loadString(element, "disabledDates")
+                .ifPresent(datesString -> setter.accept(
+                        split(datesString).stream()
+                                .map(LocalDate::parse)
+                                .toList()));
+    }
+
+    public void loadDisabledWeekdays(Element element, Consumer<Collection<DayOfWeek>> setter) {
+        loaderSupport.loadString(element, "disabledWeekdays")
+                .ifPresent(weekdaysString -> setter.accept(
+                        split(weekdaysString).stream()
+                                .map(DayOfWeek::valueOf)
+                                .toList()));
     }
 
     @SuppressWarnings({"rawtypes"})

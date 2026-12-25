@@ -1976,6 +1976,26 @@
         </xs:union>
     </xs:simpleType>
 
+    <xs:simpleType name="dayOfWeekEnum">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="MONDAY"/>
+            <xs:enumeration value="TUESDAY"/>
+            <xs:enumeration value="WEDNESDAY"/>
+            <xs:enumeration value="THURSDAY"/>
+            <xs:enumeration value="FRIDAY"/>
+            <xs:enumeration value="SATURDAY"/>
+            <xs:enumeration value="SUNDAY"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="daysOfWeekList">
+        <xs:union memberTypes="dayOfWeekEnum">
+            <xs:simpleType>
+                <xs:restriction base="xs:string"/>
+            </xs:simpleType>
+        </xs:union>
+    </xs:simpleType>
+
     <!-- ThemeNames-->
     <xs:simpleType name="progressBarThemeNames">
         <xs:union>
@@ -2659,6 +2679,11 @@
     <xs:attributeGroup name="hasRequired">
         <xs:attribute name="requiredMessage" type="resourceString"/>
         <xs:attribute name="required" type="xs:boolean"/>
+    </xs:attributeGroup>
+
+    <xs:attributeGroup name="hasDisabledDates">
+        <xs:attribute name="disabledDates" type="xs:string"/>
+        <xs:attribute name="disabledWeekdays" type="daysOfWeekList"/>
     </xs:attributeGroup>
 
     <xs:attributeGroup name="hasIcon">
@@ -4321,6 +4346,7 @@
                 <xs:attribute name="min" type="xs:string"/>
 
                 <xs:attributeGroup ref="hasRequired"/>
+                <xs:attributeGroup ref="hasDisabledDates"/>
                 <xs:attributeGroup ref="hasFocusableAttributes"/>
                 <xs:attributeGroup ref="hasPlaceholder"/>
                 <xs:attributeGroup ref="hasAriaLabel"/>
@@ -4352,6 +4378,7 @@
                 <xs:attribute name="min" type="xs:string"/>
 
                 <xs:attributeGroup ref="hasRequired"/>
+                <xs:attributeGroup ref="hasDisabledDates"/>
                 <xs:attributeGroup ref="hasFocusableAttributes"/>
                 <xs:attributeGroup ref="hasAriaLabel"/>
             </xs:extension>

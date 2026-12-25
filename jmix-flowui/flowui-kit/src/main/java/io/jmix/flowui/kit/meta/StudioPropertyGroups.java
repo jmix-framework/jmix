@@ -3320,6 +3320,22 @@ public final class StudioPropertyGroups {
     @StudioPropertyGroup(
             properties = {
                     @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.DISABLED_DATES,
+                            type = StudioPropertyType.VALUES_LIST,
+                            category = StudioProperty.Category.VALIDATION),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.DISABLED_WEEKDAYS,
+                            type = StudioPropertyType.VALUES_LIST,
+                            category = StudioProperty.Category.VALIDATION,
+                            options = {"MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"})
+            }
+    )
+    public interface DisabledDates {
+    }
+
+    @StudioPropertyGroup(
+            properties = {
+                    @StudioProperty(
                             xmlAttribute = StudioXmlAttributes.DATATYPE,
                             type = StudioPropertyType.ENUMERATION,
                             category = StudioProperty.Category.DATA_BINDING,
@@ -3333,7 +3349,8 @@ public final class StudioPropertyGroups {
     )
     public interface DatePickerComponent extends FieldDefaultProperties, HasAriaDescription, DialogAccessibleName, Name,
             Opened, AutoOpen, Placeholder, WeekNumbersVisible, ClearButtonVisible, AllowedCharPattern,
-            ValidationStringMin, ValidationStringMax, PropertyTypeParameterV, TextInputFieldThemeNames {
+            ValidationStringMin, ValidationStringMax, DisabledDates, PropertyTypeParameterV,
+            TextInputFieldThemeNames {
     }
 
     @StudioPropertyGroup(
@@ -3365,7 +3382,7 @@ public final class StudioPropertyGroups {
             }
     )
     public interface DateTimePickerComponent extends FieldDefaultProperties, DialogAccessibleName, TimeStep, AutoOpen,
-            WeekNumbersVisible, ValidationStringMin, ValidationStringMax, PropertyTypeParameterV,
+            WeekNumbersVisible, ValidationStringMin, ValidationStringMax, DisabledDates, PropertyTypeParameterV,
             TextInputFieldThemeNames {
     }
 

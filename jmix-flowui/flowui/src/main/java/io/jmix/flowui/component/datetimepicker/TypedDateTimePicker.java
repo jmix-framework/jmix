@@ -20,7 +20,10 @@ import com.vaadin.flow.component.AbstractField.ComponentValueChangeEvent;
 import com.vaadin.flow.component.ComponentEventListener;
 import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.HasAriaLabel;
+import com.vaadin.flow.component.datepicker.DateMetadata;
+import com.vaadin.flow.component.datepicker.DateMetadataProvider;
 import com.vaadin.flow.component.datepicker.DatePicker;
+import com.vaadin.flow.component.datepicker.DateRange;
 import com.vaadin.flow.component.datetimepicker.DateTimePicker;
 import com.vaadin.flow.shared.Registration;
 import io.jmix.core.DateTimeTransformations;
@@ -43,10 +46,13 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationContextAware;
 
 import org.jspecify.annotations.Nullable;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.Collection;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -97,6 +103,7 @@ public class TypedDateTimePicker<V extends Comparable> extends DateTimePicker
 
     protected void initComponent() {
         fieldDelegate = createFieldDelegate();
+        fieldDelegate.addValidator(value -> validateDisabledDate());
 
         Locale locale = currentAuthentication.getLocale();
 
@@ -190,6 +197,40 @@ public class TypedDateTimePicker<V extends Comparable> extends DateTimePicker
     @Override
     protected void validate() {
         fieldDelegate.updateInvalidState();
+    }
+
+    protected void validateDisabledDate() throws ValidationException {
+        // The model value may be in another time zone, so check the date that the user sees.
+        LocalDateTime value = getValue();
+        if (value != null && isDateDisabledInternal(value.toLocalDate())) {
+            DateTimePickerI18n i18n = getI18n();
+            String message = i18n != null ? i18n.getDisabledDateErrorMessage() : null;
+
+            throw new ValidationException(message != null
+                    ? message
+                    : messages.getMessage("validation.constraints.disabledDate"));
+        }
+    }
+
+    /**
+     * Repeats {@code DatePicker#isDateDisabled(LocalDate)}, because the inner date picker is not accessible.
+     */
+    protected boolean isDateDisabledInternal(LocalDate date) {
+        if (getDisabledDates().contains(date)
+                || getDisabledWeekdays().contains(date.getDayOfWeek())) {
+            return true;
+        }
+
+        DateMetadataProvider provider = getDateMetadataProvider();
+        if (provider == null) {
+            return false;
+        }
+
+        Collection<DateMetadata> metadata = provider.getDateMetadata(new DateRange(date, date));
+        return metadata != null
+                && metadata.stream()
+                .filter(Objects::nonNull)
+                .anyMatch(entry -> entry.disabled() && date.equals(entry.date()));
     }
 
     @Override

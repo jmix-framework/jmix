@@ -18,9 +18,11 @@ package io.jmix.flowui.kit.meta.component.preview;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Base64;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -742,6 +744,7 @@ final class StudioStandardComponentsPreviewLoader implements StudioPreviewCompon
         loadBoolean(element, "weekNumbersVisible", datePicker::setWeekNumbersVisible);
         loadString(element, "min").ifPresent(min -> parse(min, LocalDate::parse, datePicker::setMin));
         loadString(element, "max").ifPresent(max -> parse(max, LocalDate::parse, datePicker::setMax));
+        loadDisabledDates(element, datePicker::setDisabledDates, datePicker::setDisabledWeekdays);
     }
 
     private void loadDateTimePickerAttributes(DateTimePicker dateTimePicker, Element element) {
@@ -749,6 +752,15 @@ final class StudioStandardComponentsPreviewLoader implements StudioPreviewCompon
         loadBoolean(element, "weekNumbersVisible", dateTimePicker::setWeekNumbersVisible);
         loadString(element, "min").ifPresent(min -> parse(min, LocalDateTime::parse, dateTimePicker::setMin));
         loadString(element, "max").ifPresent(max -> parse(max, LocalDateTime::parse, dateTimePicker::setMax));
+        loadDisabledDates(element, dateTimePicker::setDisabledDates, dateTimePicker::setDisabledWeekdays);
+    }
+
+    private void loadDisabledDates(Element element, Consumer<Collection<LocalDate>> datesSetter,
+                                   Consumer<Collection<DayOfWeek>> weekdaysSetter) {
+        loadString(element, "disabledDates").ifPresent(dates ->
+                parse(dates, value -> split(value).stream().map(LocalDate::parse).toList(), datesSetter));
+        loadString(element, "disabledWeekdays").ifPresent(weekdays ->
+                parse(weekdays, value -> split(value).stream().map(DayOfWeek::valueOf).toList(), weekdaysSetter));
     }
 
     private void loadComboBoxBaseAttributes(ComboBoxBase<?, ?, ?> comboBox, Element element) {

@@ -397,6 +397,12 @@ interface StudioComponents {
                             source = "dataContainer",
                             item = "property"
                     )
+            },
+            supplyHandlers = {
+                    @StudioSupplyHandler(
+                            methodName = "setDateMetadataProvider",
+                            parameterType = "com.vaadin.flow.component.datepicker.DateMetadataProvider"
+                    )
             }
     )
     DatePicker datePicker();
@@ -417,6 +423,12 @@ interface StudioComponents {
                     @StudioPropertiesBinding(
                             source = "dataContainer",
                             item = "property"
+                    )
+            },
+            supplyHandlers = {
+                    @StudioSupplyHandler(
+                            methodName = "setDateMetadataProvider",
+                            parameterType = "com.vaadin.flow.component.datepicker.DateMetadataProvider"
                     )
             }
     )

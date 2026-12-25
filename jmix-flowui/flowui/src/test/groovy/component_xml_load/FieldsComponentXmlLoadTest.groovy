@@ -240,6 +240,8 @@ class FieldsComponentXmlLoadTest extends FlowuiTestSpecification {
             datatype.class == LocalDateDatatype
             i18n.dateFormats.containsAll(["yyyy-MM-dd", "MM/dd/yyyy", "dd.MM.yyyy"])
             i18n.dialogAccessibleName == "dialogAccessibleNameString"
+            disabledDates == [LocalDate.of(2023, 7, 6), LocalDate.of(2023, 12, 25)] as Set
+            disabledWeekdays == [DayOfWeek.SATURDAY, DayOfWeek.SUNDAY] as Set
             enabled
             height == "50px"
             helperText == "helperTextString"
@@ -339,6 +341,8 @@ class FieldsComponentXmlLoadTest extends FlowuiTestSpecification {
             datePlaceholder == "datePlaceholderString"
             datePickerI18n.dateFormats.containsAll(["yyyy-MM-dd", "MM/dd/yyyy", "dd.MM.yyyy"])
             datePickerI18n.dialogAccessibleName == "dialogAccessibleNameString"
+            disabledDates == [LocalDate.of(2023, 7, 6), LocalDate.of(2023, 12, 25)] as Set
+            disabledWeekdays == [DayOfWeek.SATURDAY, DayOfWeek.SUNDAY] as Set
             defaultTime == LocalTime.of(9, 30)
             enabled
             height == "50px"

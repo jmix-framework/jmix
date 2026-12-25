@@ -291,6 +291,8 @@ public final class StudioXmlAttributes {
     public static final String DIMENSION = "dimension";
     public static final String DIRECTION = "direction";
     public static final String DISABLED = "disabled";
+    public static final String DISABLED_DATES = "disabledDates";
+    public static final String DISABLED_WEEKDAYS = "disabledWeekdays";
     public static final String DISABLE_AT_ZOOM = "disableAtZoom";
     public static final String DISABLE_ON_CLICK = "disableOnClick";
     public static final String DISABLE_ON_CLICK_MODE = "disableOnClickMode";

@@ -63,6 +63,8 @@ public class DatePickerLoader extends AbstractComponentLoader<TypedDatePicker<?>
 
         componentLoader().loadPlaceholder(resultComponent, element);
         componentLoader().loadDatePickerI18n(element, resultComponent::getI18n);
+        componentLoader().loadDisabledDates(element, resultComponent::setDisabledDates);
+        componentLoader().loadDisabledWeekdays(element, resultComponent::setDisabledWeekdays);
         componentLoader().loadLabel(resultComponent, element);
         componentLoader().loadEnabled(resultComponent, element);
         componentLoader().loadTooltip(resultComponent, element);

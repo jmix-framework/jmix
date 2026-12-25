@@ -1856,6 +1856,14 @@ public final class StudioPropertyGroups {
             xmlAttribute = StudioXmlAttributes.THEME_NAMES,
             type = StudioPropertyType.VALUES_LIST,
             category = StudioProperty.Category.LOOK_AND_FEEL,
+            options = {"reverse", "small", "icon"}))
+    public interface SwitchThemeNames {
+    }
+
+    @StudioPropertyGroup(properties = @StudioProperty(
+            xmlAttribute = StudioXmlAttributes.THEME_NAMES,
+            type = StudioPropertyType.VALUES_LIST,
+            category = StudioProperty.Category.LOOK_AND_FEEL,
             options = {"filled", "reverse", "small"}))
     public interface DetailsThemeNames {
     }
@@ -2427,7 +2435,7 @@ public final class StudioPropertyGroups {
     }
 
     @StudioPropertyGroup
-    public interface SwitchComponent extends BooleanFieldComponent {
+    public interface SwitchComponent extends BooleanFieldComponent, HasAriaDescription, SwitchThemeNames {
     }
 
     @StudioPropertyGroup

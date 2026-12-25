@@ -199,6 +199,7 @@
         <checkbox id="checkBoxWithDataId" dataContainer="orderDc" property="user.active"/>
 
         <switch id="switchId"
+                ariaDescribedBy="ariaDescribedByString"
                 ariaLabel="ariaLabelString"
                 autofocus="true"
                 classNames="cssClassName1, cssClassName2"
@@ -212,6 +213,7 @@
                 minWidth="80px"
                 readOnly="true"
                 tabIndex="3"
+                themeNames="reverse, small, icon"
                 value="true"
                 visible="true"
                 width="100px">

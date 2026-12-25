@@ -40,11 +40,13 @@ public class SwitchLoader extends AbstractComponentLoader<Switch> {
         componentLoader().loadLabel(resultComponent, element);
         componentLoader().loadEnabled(resultComponent, element);
         componentLoader().loadTooltip(resultComponent, element);
+        componentLoader().loadThemeNames(resultComponent, element);
         componentLoader().loadClassNames(resultComponent, element);
         componentLoader().loadFocusableAttributes(resultComponent, element);
         componentLoader().loadSizeAttributes(resultComponent, element);
         componentLoader().loadValueAndElementAttributes(resultComponent, element);
         componentLoader().loadAriaLabel(resultComponent, element);
+        componentLoader().loadAriaDescription(resultComponent, element);
         componentLoader().loadClickNotifierAttributes(resultComponent, element);
         componentLoader().loadHelperText(resultComponent, element);
         componentLoader().loadRequired(resultComponent, element, context);

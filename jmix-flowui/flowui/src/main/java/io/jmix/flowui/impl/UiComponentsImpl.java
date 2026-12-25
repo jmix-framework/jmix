@@ -135,6 +135,7 @@ public class UiComponentsImpl implements UiComponents {
         register(JmixAccordion.class, Accordion.class);
         register(JmixAccordionPanel.class, AccordionPanel.class);
         register(JmixCheckbox.class, Checkbox.class);
+        register(JmixSwitch.class, com.vaadin.flow.component.checkbox.Switch.class);
         register(Switch.class, JmixSwitch.class);
         register(JmixCheckboxGroup.class, CheckboxGroup.class);
         register(JmixRadioButtonGroup.class, RadioButtonGroup.class);

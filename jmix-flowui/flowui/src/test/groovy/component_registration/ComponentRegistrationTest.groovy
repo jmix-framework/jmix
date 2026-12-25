@@ -19,7 +19,9 @@ package component_registration
 import com.vaadin.flow.component.UI
 import component_registration.screen.ComponentRegistrationTestScreen
 import io.jmix.flowui.UiComponents
+import io.jmix.flowui.component.checkbox.Switch
 import io.jmix.flowui.kit.component.button.JmixButton
+import io.jmix.flowui.kit.component.checkbox.JmixSwitch
 import io.jmix.flowui.view.navigation.ViewNavigationSupport
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -57,6 +59,14 @@ class ComponentRegistrationTest extends FlowuiTestSpecification {
         firstBtn.class == TestSecondJmixButton
         secondBtn.class == TestSecondJmixButton
         thirdBtn.class == TestThirdJmixButton
+    }
+
+    def "Switch replaces #type.name"() {
+        expect: "The component is created with data binding whichever class the application asks for"
+        uiComponents.create(type).class == Switch
+
+        where:
+        type << [com.vaadin.flow.component.checkbox.Switch, JmixSwitch, Switch]
     }
 
     def "Override button loader"() {

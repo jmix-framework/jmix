@@ -2078,6 +2078,21 @@
         </xs:union>
     </xs:simpleType>
 
+    <xs:simpleType name="switchThemeNames">
+        <xs:union>
+            <xs:simpleType>
+                <xs:restriction base="xs:string"/>
+            </xs:simpleType>
+            <xs:simpleType>
+                <xs:restriction base="xs:string">
+                    <xs:enumeration value="reverse"/>
+                    <xs:enumeration value="small"/>
+                    <xs:enumeration value="icon"/>
+                </xs:restriction>
+            </xs:simpleType>
+        </xs:union>
+    </xs:simpleType>
+
     <xs:simpleType name="badgeThemeNames">
         <xs:union>
             <xs:simpleType>
@@ -4044,6 +4059,7 @@
 
                 <xs:attribute name="value" type="xs:boolean"/>
                 <xs:attribute name="autofocus" type="xs:boolean"/>
+                <xs:attribute name="themeNames" type="switchThemeNames"/>
 
                 <xs:attributeGroup ref="hasSize"/>
                 <xs:attributeGroup ref="hasLabel"/>
@@ -4051,6 +4067,7 @@
                 <xs:attributeGroup ref="hasFocusableAttributes"/>
                 <xs:attributeGroup ref="hasEnabled"/>
                 <xs:attributeGroup ref="hasAriaLabel"/>
+                <xs:attributeGroup ref="hasAriaDescription"/>
                 <xs:attributeGroup ref="hasDataContainer"/>
                 <xs:attributeGroup ref="hasValueAndElement"/>
                 <xs:attributeGroup ref="hasClickNotifierAttributes"/>

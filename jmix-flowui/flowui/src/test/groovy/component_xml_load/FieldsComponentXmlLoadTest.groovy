@@ -130,6 +130,7 @@ class FieldsComponentXmlLoadTest extends FlowuiTestSpecification {
             autofocus
             classNames.containsAll(["cssClassName1", "cssClassName2"])
             style.get("color") == "red"
+            ariaDescribedBy.get() == "ariaDescribedByString"
             ariaLabel.get() == "ariaLabelString"
             enabled
             height == "50px"
@@ -140,6 +141,7 @@ class FieldsComponentXmlLoadTest extends FlowuiTestSpecification {
             minWidth == "80px"
             readOnly
             tabIndex == 3
+            themeNames.containsAll(["reverse", "small", "icon"])
             value
             visible
             width == "100px"

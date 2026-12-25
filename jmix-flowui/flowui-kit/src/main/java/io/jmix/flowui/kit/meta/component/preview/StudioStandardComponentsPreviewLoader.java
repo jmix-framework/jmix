@@ -43,6 +43,7 @@ import com.vaadin.flow.component.avatar.Avatar;
 import com.vaadin.flow.component.card.Card;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.checkbox.CheckboxGroup;
+import com.vaadin.flow.component.checkbox.Switch;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.combobox.ComboBoxBase;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
@@ -101,7 +102,6 @@ import io.jmix.flowui.kit.action.BaseAction;
 import io.jmix.flowui.kit.component.ComponentUtils;
 import io.jmix.flowui.kit.component.HasActions;
 import io.jmix.flowui.kit.component.button.JmixButton;
-import io.jmix.flowui.kit.component.checkbox.JmixSwitch;
 import io.jmix.flowui.kit.component.codeeditor.JmixCodeEditor;
 import io.jmix.flowui.kit.component.combobox.ComboBoxPicker;
 import io.jmix.flowui.kit.component.gridlayout.JmixGridLayout;
@@ -199,7 +199,7 @@ final class StudioStandardComponentsPreviewLoader implements StudioPreviewCompon
             Map.entry(StudioXmlElements.DECIMAL_RANGE_SLIDER, DecimalRangeSlider::new),
             Map.entry(StudioXmlElements.TEXT_AREA, TextArea::new),
             Map.entry(StudioXmlElements.CHECKBOX, Checkbox::new),
-            Map.entry(StudioXmlElements.SWITCH, JmixSwitch::new),
+            Map.entry(StudioXmlElements.SWITCH, Switch::new),
             Map.entry(StudioXmlElements.CHECKBOX_GROUP, CheckboxGroup::new),
             Map.entry(StudioXmlElements.RADIO_BUTTON_GROUP, RadioButtonGroup::new),
             Map.entry(StudioXmlElements.LIST_BOX, ListBox::new),

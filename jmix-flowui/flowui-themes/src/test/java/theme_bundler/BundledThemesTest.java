@@ -52,7 +52,7 @@ class BundledThemesTest {
     static final Pattern SCHEME = Pattern.compile("^[a-zA-Z][a-zA-Z0-9+.-]*:");
 
     @ParameterizedTest
-    @CsvSource({"jmix-lumo/jmix-lumo.css,195", "jmix-aura/jmix-aura.css,155"})
+    @CsvSource({"jmix-lumo/jmix-lumo.css,197", "jmix-aura/jmix-aura.css,157"})
     void bundledEntry_inlinesSourceTreeDepthFirst(String entry, int inlinedFiles) {
         List<String> expected = sourceImportOrder(entry);
 

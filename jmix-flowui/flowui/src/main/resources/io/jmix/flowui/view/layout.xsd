@@ -84,6 +84,16 @@
         </xs:restriction>
     </xs:simpleType>
 
+    <xs:simpleType name="tableHeaderCellScopeEnum">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="ROW"/>
+            <xs:enumeration value="COL"/>
+            <xs:enumeration value="ROWGROUP"/>
+            <xs:enumeration value="COLGROUP"/>
+            <xs:enumeration value="AUTO"/>
+        </xs:restriction>
+    </xs:simpleType>
+
     <xs:simpleType name="importanceTypeEnum">
         <xs:restriction base="xs:string">
             <xs:enumeration value="AUTO"/>
@@ -5688,6 +5698,93 @@
         </xs:complexContent>
     </xs:complexType>
 
+    <!-- NativeTable: 'colspan' of the cells is inherited from 'baseComponent' -->
+
+    <xs:complexType name="nativeTableComponent">
+        <xs:complexContent>
+            <xs:extension base="baseHtmlComponent">
+                <xs:sequence>
+                    <xs:element name="tableCaption" type="baseHtmlContainer" minOccurs="0"/>
+                    <xs:element name="tableColumnGroup" type="tableColumnGroupComponent"
+                                minOccurs="0" maxOccurs="unbounded"/>
+                    <xs:element name="tableHead" type="tableRowContainerComponent" minOccurs="0"/>
+                    <xs:element name="tableBody" type="tableRowContainerComponent"
+                                minOccurs="0" maxOccurs="unbounded"/>
+                    <xs:element name="tableFoot" type="tableRowContainerComponent" minOccurs="0"/>
+                </xs:sequence>
+
+                <xs:attributeGroup ref="hasEnabled"/>
+                <xs:attributeGroup ref="hasAriaLabel"/>
+                <xs:attributeGroup ref="hasClickNotifierAttributes"/>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+
+    <xs:complexType name="tableColumnComponent">
+        <xs:complexContent>
+            <xs:extension base="baseHtmlComponent">
+                <xs:attribute name="span" type="xs:positiveInteger"/>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+
+    <xs:complexType name="tableColumnGroupComponent">
+        <xs:complexContent>
+            <xs:extension base="tableColumnComponent">
+                <xs:sequence>
+                    <xs:element name="tableColumn" type="tableColumnComponent" minOccurs="0" maxOccurs="unbounded"/>
+                </xs:sequence>
+
+                <xs:attributeGroup ref="hasEnabled"/>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+
+    <!-- TableHead, TableBody and TableFoot -->
+    <xs:complexType name="tableRowContainerComponent">
+        <xs:complexContent>
+            <xs:extension base="baseHtmlComponent">
+                <xs:sequence>
+                    <xs:element name="tableRow" type="tableRowComponent" minOccurs="0" maxOccurs="unbounded"/>
+                </xs:sequence>
+
+                <xs:attributeGroup ref="hasEnabled"/>
+                <xs:attributeGroup ref="hasClickNotifierAttributes"/>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+
+    <xs:complexType name="tableRowComponent">
+        <xs:complexContent>
+            <xs:extension base="baseHtmlComponent">
+                <xs:choice minOccurs="0" maxOccurs="unbounded">
+                    <xs:element name="tableHeaderCell" type="tableHeaderCellComponent"/>
+                    <xs:element name="tableDataCell" type="tableDataCellComponent"/>
+                </xs:choice>
+
+                <xs:attributeGroup ref="hasEnabled"/>
+                <xs:attributeGroup ref="hasClickNotifierAttributes"/>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+
+    <xs:complexType name="tableDataCellComponent">
+        <xs:complexContent>
+            <xs:extension base="baseClickableHtmlContainer">
+                <xs:attribute name="rowspan" type="xs:nonNegativeInteger"/>
+                <xs:attribute name="headerIds" type="xs:string"/>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+
+    <xs:complexType name="tableHeaderCellComponent">
+        <xs:complexContent>
+            <xs:extension base="tableDataCellComponent">
+                <xs:attribute name="scope" type="tableHeaderCellScopeEnum"/>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+
     <!-- RangeInput -->
 
     <xs:complexType name="rangeInputComponent">
@@ -6085,6 +6182,7 @@
                 <xs:element name="nativeLabel" type="labelComponent"/>
                 <xs:element name="nativeButton" type="nativeButtonComponent"/>
                 <xs:element name="nativeDetails" type="nativeDetailsComponent"/>
+                <xs:element name="nativeTable" type="nativeTableComponent"/>
                 <xs:element name="rangeInput" type="rangeInputComponent"/>
                 <xs:element name="article" type="baseClickableHtmlContainer"/>
                 <xs:element name="input" type="inputHtmlComponent"/>

@@ -229,6 +229,11 @@ final class StudioHtmlComponentPropertyGroups {
             StudioPropertyGroups.ClickShortcut {
     }
 
+    @StudioPropertyGroup
+    public interface NativeTableComponent extends BaseHtmlComponent, StudioPropertyGroups.Enabled,
+            StudioPropertyGroups.HasAriaLabel, StudioPropertyGroups.ClickShortcut {
+    }
+
     @StudioPropertyGroup(properties = @StudioProperty(
             xmlAttribute = StudioXmlAttributes.LEGEND_TEXT,
             type = StudioPropertyType.LOCALIZED_STRING,

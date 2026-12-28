@@ -24,11 +24,24 @@ import com.vaadin.flow.component.html.IFrame;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.RangeInput;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.html.Table;
+import com.vaadin.flow.component.html.TableBody;
+import com.vaadin.flow.component.html.TableCaption;
+import com.vaadin.flow.component.html.TableColumn;
+import com.vaadin.flow.component.html.TableColumnGroup;
+import com.vaadin.flow.component.html.TableDataCell;
+import com.vaadin.flow.component.html.TableFoot;
+import com.vaadin.flow.component.html.TableHead;
+import com.vaadin.flow.component.html.TableHeaderCell;
+import com.vaadin.flow.component.html.TableRow;
 import io.jmix.flowui.kit.meta.component.preview.StudioPreviewEnvironment;
 import org.dom4j.Namespace;
 import org.dom4j.tree.BaseElement;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -239,5 +252,52 @@ class StudioHtmlPreviewLoaderTest {
         Component component = loader.load(element, element("view"));
         assertNotNull(component);
         assertEquals("b", component.getElement().getTag());
+    }
+
+    @Test
+    void testLoadsTableElements() {
+        Map<String, Class<? extends Component>> elements = Map.of(
+                "nativeTable", Table.class, "tableCaption", TableCaption.class,
+                "tableColumnGroup", TableColumnGroup.class, "tableColumn", TableColumn.class,
+                "tableHead", TableHead.class, "tableBody", TableBody.class, "tableFoot", TableFoot.class,
+                "tableRow", TableRow.class, "tableHeaderCell", TableHeaderCell.class,
+                "tableDataCell", TableDataCell.class);
+        elements.forEach((name, type) ->
+                assertInstanceOf(type, loader.load(element(name), element("view"))));
+    }
+
+    @Test
+    void testLoadsTableAttributes() {
+        BaseElement cellElement = element("tableHeaderCell");
+        cellElement.addAttribute("colspan", "2");
+        cellElement.addAttribute("rowspan", "0");
+        cellElement.addAttribute("scope", "ROWGROUP");
+        cellElement.addAttribute("headerIds", "a, b");
+        TableHeaderCell cell = (TableHeaderCell) loader.load(cellElement, element("view"));
+        assertEquals(2, cell.getColspan());
+        assertEquals(0, cell.getRowspan());
+        assertEquals(TableHeaderCell.Scope.ROWGROUP, cell.getScope().orElseThrow());
+        assertEquals(List.of("a", "b"), cell.getHeaderIds());
+
+        BaseElement columnElement = element("tableColumn");
+        columnElement.addAttribute("span", "3");
+        assertEquals(3, ((TableColumn) loader.load(columnElement, element("view"))).getSpan());
+
+        BaseElement tableElement = element("nativeTable");
+        tableElement.addAttribute("enabled", "false");
+        assertFalse(loader.load(tableElement, element("view")).getElement().isEnabled());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"tableDataCell,colspan,0", "tableDataCell,colspan,abc", "tableDataCell,rowspan,-1",
+            "tableColumn,span,0", "tableHeaderCell,scope,X"})
+    void testInvalidTableAttributeIsSkipped(String elementName, String attribute, String value) {
+        BaseElement element = element(elementName);
+        element.addAttribute(attribute, value);
+
+        Component component = loader.load(element, element("view"));
+
+        assertNotNull(component);
+        assertFalse(component.getElement().hasAttribute(attribute));
     }
 }

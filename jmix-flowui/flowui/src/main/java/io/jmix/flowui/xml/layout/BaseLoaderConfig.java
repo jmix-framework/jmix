@@ -171,5 +171,15 @@ public abstract class BaseLoaderConfig {
         loaders.put("nativeLabel", NativeLabelLoader.class);
         loaders.put("nativeButton", NativeButtonLoader.class);
         loaders.put("nativeDetails", NativeDetailsLoader.class);
+        loaders.put("nativeTable", NativeTableLoader.class);
+        loaders.put("tableCaption", NativeTableLoader.TableCaptionLoader.class);
+        loaders.put("tableColumnGroup", NativeTableLoader.TableColumnGroupLoader.class);
+        loaders.put("tableColumn", NativeTableLoader.TableColumnLoader.class);
+        loaders.put("tableHead", NativeTableLoader.TableHeadLoader.class);
+        loaders.put("tableBody", NativeTableLoader.TableBodyLoader.class);
+        loaders.put("tableFoot", NativeTableLoader.TableFootLoader.class);
+        loaders.put("tableRow", NativeTableLoader.TableRowLoader.class);
+        loaders.put("tableHeaderCell", NativeTableLoader.TableHeaderCellLoader.class);
+        loaders.put("tableDataCell", NativeTableLoader.TableDataCellLoader.class);
     }
 }

@@ -1,0 +1,92 @@
+<!--
+  ~ Copyright 2026 Haulmont.
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~     http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  -->
+
+<view xmlns="http://jmix.io/schema/flowui/view">
+    <data>
+        <instance id="fooDc"
+                  class="test_support.entity.Foo">
+            <fetchPlan extends="_base"/>
+            <loader id="fooDl">
+                <query>
+                    <![CDATA[select e from test_Foo e]]>
+                </query>
+            </loader>
+        </instance>
+    </data>
+    <facets>
+        <dataLoadCoordinator auto="true"/>
+    </facets>
+    <layout>
+        <nativeTable id="table" classNames="cssClassName1, cssClassName2" css="color: red;" width="100px"
+                     title="tableTitle" ariaLabel="ariaLabelString" ariaLabelledBy="labelId" clickShortcut="ALT-T">
+            <tableCaption id="caption" text="Caption"/>
+            <tableColumnGroup id="groupWithColumns">
+                <tableColumn span="2" classNames="names"/>
+                <tableColumn/>
+            </tableColumnGroup>
+            <tableColumnGroup id="groupWithSpan" span="3" enabled="false"/>
+            <tableHead id="head" enabled="false" classNames="headClass">
+                <tableRow>
+                    <tableHeaderCell id="headerCell" text="Name" scope="COL" colspan="2" whiteSpace="PRE"/>
+                </tableRow>
+            </tableHead>
+            <tableBody id="body">
+                <tableRow id="bodyRow" enabled="false" classNames="rowClass" clickShortcut="ALT-R">
+                    <tableDataCell id="dataCell" rowspan="0" headerIds="headerCell, otherCell" themeNames="badge"
+                                   classNames="cellClass" clickShortcut="ALT-C"/>
+                    <tableDataCell id="boundCell" dataContainer="fooDc" property="name"/>
+                </tableRow>
+            </tableBody>
+            <tableFoot>
+                <tableRow>
+                    <tableDataCell text="Total"/>
+                </tableRow>
+            </tableFoot>
+        </nativeTable>
+
+        <nativeTable id="disabledTable" enabled="false"/>
+
+        <nativeTable id="formTable">
+            <tableBody>
+                <tableRow>
+                    <tableDataCell>
+                        <textField id="cellField"/>
+                    </tableDataCell>
+                    <tableDataCell>
+                        <button id="cellButton" text="Button"/>
+                    </tableDataCell>
+                </tableRow>
+            </tableBody>
+        </nativeTable>
+
+        <nativeTable id="extensibleTable">
+            <tableHead>
+                <tableRow/>
+            </tableHead>
+            <tableBody id="extBody">
+                <tableRow id="extRow"/>
+            </tableBody>
+        </nativeTable>
+
+        <nativeTable id="partlyEmptyTable">
+            <tableColumnGroup/>
+            <tableHead/>
+            <tableBody>
+                <tableRow/>
+            </tableBody>
+        </nativeTable>
+    </layout>
+</view>

@@ -22,6 +22,9 @@ import java.util.Map;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.html.Image;
+import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.html.Table;
+import com.vaadin.flow.component.html.TableRow;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import io.jmix.flowui.kit.component.stepper.JmixStepper;
@@ -146,6 +149,39 @@ class StudioStandardComponentsPreviewLoaderTest {
 
         assertEquals(2, stepper.getSteps().size());
         assertInstanceOf(VerticalLayout.class, stepper.getSteps().get(0).getContent());
+    }
+
+    @Test
+    void testFragmentContentNativeTableGetsItsPartsAndTheirContent() {
+        String descriptor = """
+                <fragment xmlns="http://jmix.io/schema/flowui/fragment">
+                    <content>
+                        <nativeTable>
+                            <tableBody>
+                                <tableRow>
+                                    <tableDataCell>
+                                        <span/>
+                                    </tableDataCell>
+                                </tableRow>
+                            </tableBody>
+                        </nativeTable>
+                    </content>
+                </fragment>
+                """;
+        FakeEnv environment = new FakeEnv() {
+            @Override
+            public String resolveFragmentDescriptor(String fragmentClassFqn) {
+                return descriptor;
+            }
+        };
+        Element fragment = element("fragment", VIEW_NS);
+        fragment.addAttribute("class", "com.company.TableFragment");
+
+        Table table = (Table) loader.load(fragment, element("view"), environment);
+
+        assertEquals(1, table.getBodyRows().size());
+        TableRow row = table.getBodyRows().get(0);
+        assertInstanceOf(Span.class, row.getDataCells().get(0).getChildren().findFirst().orElseThrow());
     }
 
     // ---- userMenu: fallback items / setUser ----

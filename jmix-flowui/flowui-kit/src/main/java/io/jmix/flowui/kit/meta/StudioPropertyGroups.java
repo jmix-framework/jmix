@@ -2289,6 +2289,61 @@ public final class StudioPropertyGroups {
     }
 
     @StudioPropertyGroup
+    public interface TablePart extends IdAndVisible, ClassNamesAndCss, HasSizeAttributes, Title {
+    }
+
+    @StudioPropertyGroup(properties = @StudioProperty(
+            xmlAttribute = StudioXmlAttributes.SPAN,
+            type = StudioPropertyType.INTEGER,
+            category = StudioProperty.Category.GENERAL,
+            defaultValue = "1"))
+    public interface TableColumnComponent extends TablePart {
+    }
+
+    @StudioPropertyGroup
+    public interface TableColumnGroupComponent extends TableColumnComponent, Enabled {
+    }
+
+    @StudioPropertyGroup
+    public interface ClickableTablePart extends TablePart, Enabled, ClickShortcut {
+    }
+
+    @StudioPropertyGroup
+    public interface TableCaptionComponent extends TablePart, Enabled, DataBindingAttributes, TextAttributes,
+            HtmlComponentThemeNames {
+    }
+
+    @StudioPropertyGroup(
+            properties = {
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.COLSPAN,
+                            type = StudioPropertyType.INTEGER,
+                            category = StudioProperty.Category.GENERAL,
+                            defaultValue = "1"),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.ROWSPAN,
+                            type = StudioPropertyType.INTEGER,
+                            category = StudioProperty.Category.GENERAL,
+                            defaultValue = "1"),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.HEADER_IDS,
+                            type = StudioPropertyType.VALUES_LIST,
+                            category = StudioProperty.Category.GENERAL)
+            }
+    )
+    public interface TableDataCellComponent extends TableCaptionComponent, ClickShortcut {
+    }
+
+    @StudioPropertyGroup(properties = @StudioProperty(
+            xmlAttribute = StudioXmlAttributes.SCOPE,
+            type = StudioPropertyType.ENUMERATION,
+            category = StudioProperty.Category.GENERAL,
+            classFqn = "com.vaadin.flow.component.html.TableHeaderCell$Scope",
+            options = {"ROW", "COL", "ROWGROUP", "COLGROUP", "AUTO"}))
+    public interface TableHeaderCellComponent extends TableDataCellComponent {
+    }
+
+    @StudioPropertyGroup
     public interface EditorActionButtonDefaultProperties extends Title, ShortcutCombination, WhiteSpace,
             ButtonThemeNames, ClassNames, IconAfterText {
     }

@@ -334,6 +334,7 @@ public final class StudioXmlElements {
     public static final String NATIVE_DETAILS = "nativeDetails";
     public static final String NATIVE_JSON = "nativeJson";
     public static final String NATIVE_LABEL = "nativeLabel";
+    public static final String NATIVE_TABLE = "nativeTable";
     public static final String NAV = "nav";
     public static final String NAVIGATION_BAR = "navigationBar";
     public static final String NEGATIVE = "negative";
@@ -458,6 +459,15 @@ public final class StudioXmlElements {
     public static final String SWITCH = "switch";
     public static final String SYMBOL_SIZE_FUNCTION = "symbolSizeFunction";
     public static final String TAB = "tab";
+    public static final String TABLE_BODY = "tableBody";
+    public static final String TABLE_CAPTION = "tableCaption";
+    public static final String TABLE_COLUMN = "tableColumn";
+    public static final String TABLE_COLUMN_GROUP = "tableColumnGroup";
+    public static final String TABLE_DATA_CELL = "tableDataCell";
+    public static final String TABLE_FOOT = "tableFoot";
+    public static final String TABLE_HEAD = "tableHead";
+    public static final String TABLE_HEADER_CELL = "tableHeaderCell";
+    public static final String TABLE_ROW = "tableRow";
     public static final String TABS = "tabs";
     public static final String TAB_SHEET = "tabSheet";
     public static final String TASK_RENDERER_FUNCTION = "taskRendererFunction";

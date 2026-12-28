@@ -77,7 +77,17 @@ class StudioHtmlPreviewLoader implements StudioPreviewComponentLoader {
             Map.entry(StudioXmlElements.PARAM, Param::new),
             Map.entry(StudioXmlElements.NATIVE_LABEL, NativeLabel::new),
             Map.entry(StudioXmlElements.NATIVE_BUTTON, NativeButton::new),
-            Map.entry(StudioXmlElements.NATIVE_DETAILS, NativeDetails::new)
+            Map.entry(StudioXmlElements.NATIVE_DETAILS, NativeDetails::new),
+            Map.entry(StudioXmlElements.NATIVE_TABLE, Table::new),
+            Map.entry(StudioXmlElements.TABLE_CAPTION, TableCaption::new),
+            Map.entry(StudioXmlElements.TABLE_COLUMN_GROUP, TableColumnGroup::new),
+            Map.entry(StudioXmlElements.TABLE_COLUMN, TableColumn::new),
+            Map.entry(StudioXmlElements.TABLE_HEAD, TableHead::new),
+            Map.entry(StudioXmlElements.TABLE_BODY, TableBody::new),
+            Map.entry(StudioXmlElements.TABLE_FOOT, TableFoot::new),
+            Map.entry(StudioXmlElements.TABLE_ROW, TableRow::new),
+            Map.entry(StudioXmlElements.TABLE_HEADER_CELL, TableHeaderCell::new),
+            Map.entry(StudioXmlElements.TABLE_DATA_CELL, TableDataCell::new)
     );
 
     @Override
@@ -166,8 +176,40 @@ class StudioHtmlPreviewLoader implements StudioPreviewComponentLoader {
             loadString(componentElement, "setFor", label::setFor);
         } else if (component instanceof OrderedList list) {
             loadEnum(componentElement, OrderedList.NumberingType.class, "numberingType", list::setType);
+        } else {
+            loadTableAttributes(component, componentElement);
         }
         return component;
+    }
+
+    protected void loadTableAttributes(Component component, Element element) {
+        if (component instanceof Table table) {
+            // Unlike its parts, Table is not HasEnabled
+            loadBoolean(element, "enabled", table.getElement()::setEnabled);
+        } else if (component instanceof TableColumnSpan columnSpan) {
+            skipInvalidValue(() -> loadInteger(element, "span", columnSpan::setSpan));
+        } else if (component instanceof TableCell cell) {
+            skipInvalidValue(() -> loadInteger(element, "colspan", cell::setColspan));
+            skipInvalidValue(() -> loadInteger(element, "rowspan", cell::setRowspan));
+            loadString(element, "headerIds").ifPresent(headerIds -> cell.setHeaderIds(split(headerIds)));
+
+            if (cell instanceof TableHeaderCell headerCell) {
+                skipInvalidValue(() ->
+                        loadEnum(element, TableHeaderCell.Scope.class, "scope", headerCell::setScope));
+            }
+        }
+    }
+
+    /**
+     * Leaves an attribute unset if its value cannot be parsed or is rejected by the component,
+     * e.g. while the value is being typed in Studio.
+     */
+    private void skipInvalidValue(Runnable attributeLoader) {
+        try {
+            attributeLoader.run();
+        } catch (IllegalArgumentException ignored) {
+            // The component is shown without the attribute
+        }
     }
 
     @Nullable

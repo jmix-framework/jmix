@@ -233,7 +233,7 @@ public final class UiComponentUtils {
     public static Collection<Component> getOwnComponents(Component container) {
         if (container instanceof ComponentContainer) {
             return ((ComponentContainer) container).getOwnComponents();
-        } else if (container instanceof HasComponents) {
+        } else if (container instanceof HasComponentsOfType<?>) {
             return container.getChildren().sequential().collect(Collectors.toList());
         } else if (container instanceof View<?> || container instanceof Fragment<?>) {
             return container.getChildren().collect(Collectors.toList());
@@ -294,7 +294,7 @@ public final class UiComponentUtils {
                     .stream()
                     .filter(component -> idComparator.test(component, id))
                     .findFirst();
-        } else if (container instanceof HasComponents) {
+        } else if (container instanceof HasComponentsOfType<?>) {
             return container.getChildren()
                     .filter(component -> idComparator.test(component, id))
                     .findFirst();
@@ -431,7 +431,14 @@ public final class UiComponentUtils {
             }
 
             if (isContainer(child)) {
-                return findFocusComponent(child);
+                Optional<Focusable<?>> focusComponent = findFocusComponent(child);
+                // A container of a certain component type, e.g. breadcrumbs, may never hold a focusable component,
+                // so it doesn't end the search
+                if (focusComponent.isPresent()
+                        || child instanceof ComponentContainer
+                        || child instanceof HasComponents) {
+                    return focusComponent;
+                }
             }
         }
 
@@ -447,7 +454,7 @@ public final class UiComponentUtils {
      */
     public static boolean isContainer(Component component) {
         return component instanceof ComponentContainer
-                || component instanceof HasComponents;
+                || component instanceof HasComponentsOfType<?>;
     }
 
     private static boolean canBeFocused(Component component) {

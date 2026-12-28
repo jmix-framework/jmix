@@ -18,6 +18,8 @@ package io.jmix.flowui.kit.meta.component;
 
 import com.vaadin.flow.component.html.*;
 import io.jmix.flowui.kit.meta.*;
+import io.jmix.flowui.kit.meta.StudioXmlElementInitializer.AttributeInitializer;
+import io.jmix.flowui.kit.meta.StudioXmlElementInitializer.ChildXmlElementInitializer;
 
 @StudioUiKit
 interface StudioHTMLComponents {
@@ -724,6 +726,51 @@ interface StudioHTMLComponents {
             documentationLink = "%VERSION%/flow-ui/vc/html.html",
             propertyGroups = StudioHtmlComponentPropertyGroups.NativeDetailsComponent.class)
     NativeDetails nativeDetails();
+
+    @StudioComponent(
+            name = "NativeTable",
+            classFqn = "io.jmix.flowui.component.nativetable.JmixNativeTable",
+            category = "HTML",
+            xmlElement = StudioXmlElements.NATIVE_TABLE,
+            icon = "io/jmix/flowui/kit/meta/icon/html/htmlComponent.svg",
+            documentationLink = "%VERSION%/flow-ui/vc/html.html",
+            propertyGroups = StudioHtmlComponentPropertyGroups.NativeTableComponent.class,
+            xmlElementInitializer = @StudioXmlElementInitializer(
+                    preview = """
+                            <nativeTable>
+                                <tableHead>
+                                    <tableRow>
+                                        <tableHeaderCell scope="COL"/>
+                                    </tableRow>
+                                </tableHead>
+                                <tableBody>
+                                    <tableRow>
+                                        <tableDataCell/>
+                                    </tableRow>
+                                </tableBody>
+                            </nativeTable>
+                            """,
+                    childElementInitializers = {
+                            @ChildXmlElementInitializer(path = "head", qualifiedName = StudioXmlElements.TABLE_HEAD),
+                            @ChildXmlElementInitializer(
+                                    path = "headRow", parentPath = "head",
+                                    qualifiedName = StudioXmlElements.TABLE_ROW),
+                            @ChildXmlElementInitializer(
+                                    path = "headCell", parentPath = "headRow",
+                                    qualifiedName = StudioXmlElements.TABLE_HEADER_CELL,
+                                    attributeInitializers = @AttributeInitializer(
+                                            qualifiedName = StudioXmlAttributes.SCOPE, attributeValue = "COL")),
+                            @ChildXmlElementInitializer(path = "body", qualifiedName = StudioXmlElements.TABLE_BODY),
+                            @ChildXmlElementInitializer(
+                                    path = "bodyRow", parentPath = "body",
+                                    qualifiedName = StudioXmlElements.TABLE_ROW),
+                            @ChildXmlElementInitializer(
+                                    path = "bodyCell", parentPath = "bodyRow",
+                                    qualifiedName = StudioXmlElements.TABLE_DATA_CELL)
+                    }
+            )
+    )
+    Table nativeTable();
 
     @StudioComponent(
             name = "FieldSet",

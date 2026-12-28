@@ -24,6 +24,16 @@ import com.vaadin.flow.component.details.Details;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.NativeDetails;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.html.Table;
+import com.vaadin.flow.component.html.TableBody;
+import com.vaadin.flow.component.html.TableCaption;
+import com.vaadin.flow.component.html.TableColumn;
+import com.vaadin.flow.component.html.TableColumnGroup;
+import com.vaadin.flow.component.html.TableDataCell;
+import com.vaadin.flow.component.html.TableFoot;
+import com.vaadin.flow.component.html.TableHead;
+import com.vaadin.flow.component.html.TableHeaderCell;
+import com.vaadin.flow.component.html.TableRow;
 import com.vaadin.flow.component.orderedlayout.Scroller;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.splitlayout.SplitLayout;
@@ -272,5 +282,70 @@ class StudioLayoutComponentProcessorTest {
         assertTrue(processor.addChild(stepper, foreign, 1));
         assertEquals(List.of(second, foreign, inserted, first), stepper.getSteps());
         assertTrue(other.getSteps().isEmpty());
+    }
+
+    @Test
+    void testTableAcceptsPartsAtIndexAndRemovesTheNamedOne() {
+        Table table = new Table();
+        TableBody first = new TableBody();
+        TableBody second = new TableBody();
+        TableBody third = new TableBody();
+
+        assertTrue(processor.isSupported(table));
+        assertTrue(processor.addChild(table, first, -1));
+        assertTrue(processor.addChild(table, second, -1));
+        assertTrue(processor.addChild(table, third, 1));
+        assertEquals(List.of(first, third, second), table.getBodies());
+
+        // An index past the end appends
+        TableColumnGroup group = new TableColumnGroup();
+        assertTrue(processor.addChild(table, group, 10));
+        assertEquals(List.of(first, third, second, group), table.getChildren().toList());
+
+        // Studio adds the new head before it removes the old one
+        TableHead oldHead = new TableHead();
+        TableHead newHead = new TableHead();
+        assertTrue(processor.addChild(table, oldHead, -1));
+        assertTrue(processor.addChild(table, newHead, -1));
+        assertTrue(processor.removeChild(table, oldHead));
+        assertSame(newHead, table.getHead());
+        assertFalse(processor.removeChild(table, oldHead));
+        assertSame(newHead, table.getHead());
+
+        assertTrue(processor.addChild(table, new TableCaption(), 0));
+        assertTrue(table.hasCaption());
+
+        long partCount = table.getChildren().count();
+        assertFalse(processor.addChild(table, new Div(), -1));
+        assertEquals(partCount, table.getChildren().count());
+    }
+
+    @Test
+    void testTablePartsAcceptOnlyTheirChildren() {
+        assertAcceptsOnly(new TableHead(), new TableRow(), new TableRow());
+        assertAcceptsOnly(new TableBody(), new TableRow(), new TableRow());
+        assertAcceptsOnly(new TableFoot(), new TableRow(), new TableRow());
+        assertAcceptsOnly(new TableRow(), new TableDataCell(), new TableHeaderCell());
+        assertAcceptsOnly(new TableColumnGroup(), new TableColumn(), new TableColumn());
+    }
+
+    private void assertAcceptsOnly(Component parent, Component existing, Component inserted) {
+        assertTrue(processor.isSupported(parent));
+        assertTrue(processor.addChild(parent, existing, -1));
+        assertTrue(processor.addChild(parent, inserted, 0));
+        assertEquals(List.of(inserted, existing), parent.getChildren().toList());
+
+        assertFalse(processor.addChild(parent, new Div(), -1));
+        assertTrue(processor.removeChild(parent, existing));
+        assertEquals(List.of(inserted), parent.getChildren().toList());
+    }
+
+    @Test
+    void testColumnGroupWithSpanRefusesColumns() {
+        TableColumnGroup group = new TableColumnGroup();
+        group.setSpan(2);
+
+        assertFalse(processor.addChild(group, new TableColumn(), -1));
+        assertTrue(group.getColumns().isEmpty());
     }
 }

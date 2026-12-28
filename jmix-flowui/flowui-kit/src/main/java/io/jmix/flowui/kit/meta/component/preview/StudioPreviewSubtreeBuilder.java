@@ -20,10 +20,15 @@ import java.util.Set;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.HasComponents;
+import com.vaadin.flow.component.html.Table;
+import com.vaadin.flow.component.html.TableColumnGroup;
+import com.vaadin.flow.component.html.TableRow;
+import com.vaadin.flow.component.html.TableRowContainer;
 import com.vaadin.flow.component.orderedlayout.Scroller;
 import io.jmix.flowui.kit.component.stepper.JmixStepper;
 import io.jmix.flowui.kit.component.stepper.StepperStep;
 import io.jmix.flowui.kit.meta.StudioXmlElements;
+import io.jmix.flowui.kit.meta.component.preview.processor.StudioLayoutComponentProcessor;
 import org.jspecify.annotations.Nullable;
 import org.dom4j.Element;
 
@@ -45,6 +50,8 @@ final class StudioPreviewSubtreeBuilder {
             "data", "facets", "actions", "tooltip", "prefix", "suffix", "validators", "formatter",
             StudioXmlElements.COLUMNS, StudioXmlElements.ITEMS, "responsiveSteps", StudioXmlElements.I18N,
             StudioXmlElements.HEADER_ROWS, StudioXmlElements.FOOTER_ROWS);
+
+    private static final StudioLayoutComponentProcessor LAYOUT_PROCESSOR = new StudioLayoutComponentProcessor();
 
     private StudioPreviewSubtreeBuilder() {
     }
@@ -106,6 +113,9 @@ final class StudioPreviewSubtreeBuilder {
                 stepper.add(step);
             } else if (component instanceof StepperStep step) {
                 step.setContent(childComponent);
+            } else if (component instanceof Table || component instanceof TableColumnGroup
+                    || component instanceof TableRowContainer || component instanceof TableRow) {
+                LAYOUT_PROCESSOR.addChild(component, childComponent, -1);
             }
             // other exotic containers are left childless: better a partial fragment than a crash
         }

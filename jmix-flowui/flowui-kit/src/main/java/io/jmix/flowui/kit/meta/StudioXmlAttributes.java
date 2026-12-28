@@ -440,6 +440,7 @@ public final class StudioXmlAttributes {
     public static final String HAS_IN_EXPRESSION = "hasInExpression";
     public static final String HEADER = "header";
     public static final String HEADER_FILTER_APPLY_SHORTCUT = "headerFilterApplyShortcut";
+    public static final String HEADER_IDS = "headerIds";
     public static final String HEADER_NAVIGATION_ENABLED = "headerNavigationEnabled";
     public static final String HEADING_LEVEL = "headingLevel";
     public static final String HEIGHT = "height";
@@ -782,6 +783,7 @@ public final class StudioXmlAttributes {
     public static final String SANDBOX = "sandbox";
     public static final String SCALE = "scale";
     public static final String SCALE_SIZE = "scaleSize";
+    public static final String SCOPE = "scope";
     public static final String SCROLL_BARS_DIRECTION = "scrollBarsDirection";
     public static final String SCROLL_DATA_INDEX = "scrollDataIndex";
     public static final String SCROLL_TIME = "scrollTime";
@@ -886,6 +888,7 @@ public final class StudioXmlAttributes {
     public static final String SORT_BY_GROUP_ENABLED = "sortByGroupEnabled";
     public static final String SORT_FUNCTION = "sortFunction";
     public static final String SPACING = "spacing";
+    public static final String SPAN = "span";
     public static final String SPLITTER_POSITION = "splitterPosition";
     public static final String SPLIT_NUMBER = "splitNumber";
     public static final String STACK = "stack";

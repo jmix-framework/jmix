@@ -23,10 +23,18 @@ import com.vaadin.flow.component.accordion.Accordion;
 import com.vaadin.flow.component.accordion.AccordionPanel;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.NativeDetails;
+import com.vaadin.flow.component.html.Table;
+import com.vaadin.flow.component.html.TableCaption;
+import com.vaadin.flow.component.html.TableCell;
+import com.vaadin.flow.component.html.TableColumn;
+import com.vaadin.flow.component.html.TableColumnGroup;
+import com.vaadin.flow.component.html.TableRow;
+import com.vaadin.flow.component.html.TableRowContainer;
 import com.vaadin.flow.component.orderedlayout.Scroller;
 import com.vaadin.flow.component.splitlayout.SplitLayout;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
+import com.vaadin.flow.dom.Element;
 import io.jmix.flowui.kit.component.stepper.JmixStepper;
 import io.jmix.flowui.kit.component.stepper.StepperStep;
 import io.jmix.flowui.kit.meta.component.preview.StudioPreviewChildProcessor;
@@ -36,8 +44,8 @@ import java.util.List;
 
 /**
  * Studio preview processor for generic layout containers: {@link Scroller}, {@link SplitLayout},
- * {@link Accordion}, {@link Tabs}, {@link JmixStepper} and its {@link StepperStep}s, and any other
- * {@link HasComponents}.
+ * {@link Accordion}, {@link Tabs}, {@link JmixStepper} and its {@link StepperStep}s, {@link Table} and its
+ * parts, and any other {@link HasComponents}.
  */
 public class StudioLayoutComponentProcessor implements StudioPreviewChildProcessor {
 
@@ -50,6 +58,7 @@ public class StudioLayoutComponentProcessor implements StudioPreviewChildProcess
                 || parent instanceof NativeDetails
                 || parent instanceof JmixStepper
                 || parent instanceof StepperStep
+                || isTableContainer(parent)
                 || parent instanceof HasComponents;
     }
 
@@ -120,6 +129,17 @@ public class StudioLayoutComponentProcessor implements StudioPreviewChildProcess
             // gives it up now, so that removing it there later takes nothing away from this step.
             releaseStepContent(child, step);
             step.setContent(child);
+            return true;
+        }
+
+        if (isTableContainer(parent)) {
+            if (!isTableChildAccepted(parent, child)) {
+                return false;
+            }
+            Element parentElement = parent.getElement();
+            int childCount = parentElement.getChildCount();
+            // Table has no method that takes an index
+            parentElement.insertChild(index < 0 ? childCount : Math.min(index, childCount), child.getElement());
             return true;
         }
 
@@ -205,11 +225,42 @@ public class StudioLayoutComponentProcessor implements StudioPreviewChildProcess
             return false;
         }
 
+        if (isTableContainer(parent)) {
+            if (!parent.getElement().equals(child.getElement().getParent())) {
+                return false;
+            }
+            child.getElement().removeFromParent();
+            return true;
+        }
+
         if (parent instanceof HasComponents hasComponents) {
             hasComponents.remove(child);
             return true;
         }
         return false;
+    }
+
+    private boolean isTableContainer(Component component) {
+        return component instanceof Table
+                || component instanceof TableColumnGroup
+                || component instanceof TableRowContainer
+                || component instanceof TableRow;
+    }
+
+    private boolean isTableChildAccepted(Component parent, Component child) {
+        if (parent instanceof Table) {
+            return child instanceof TableCaption
+                    || child instanceof TableColumnGroup
+                    || child instanceof TableRowContainer;
+        }
+        if (parent instanceof TableColumnGroup columnGroup) {
+            // A group has either a span or columns, never both
+            return child instanceof TableColumn && !columnGroup.hasSpan();
+        }
+        if (parent instanceof TableRowContainer) {
+            return child instanceof TableRow;
+        }
+        return parent instanceof TableRow && child instanceof TableCell;
     }
 
     private void releaseStepContent(Component content, StepperStep newStep) {

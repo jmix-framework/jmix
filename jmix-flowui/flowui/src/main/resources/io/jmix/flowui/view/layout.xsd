@@ -4253,6 +4253,7 @@
                     <xs:element name="tooltip" type="tooltipElement"/>
                     <xs:element name="validators" type="collectionValidatorType"/>
                     <xs:element name="fragmentRenderer" type="fragmentRendererElement"/>
+                    <xs:element name="i18n" type="multiSelectComboBoxI18nElement" minOccurs="0"/>
                 </xs:sequence>
 
                 <xs:attribute name="opened" type="xs:boolean"/>
@@ -4281,6 +4282,18 @@
                 <xs:attributeGroup ref="hasPartialMatchMode"/>
             </xs:extension>
         </xs:complexContent>
+    </xs:complexType>
+
+    <xs:complexType name="multiSelectComboBoxI18nElement">
+        <xs:attribute name="selectAll" type="resourceString"/>
+        <xs:attribute name="deselectAll" type="resourceString"/>
+        <xs:attribute name="selectFiltered" type="resourceString"/>
+        <xs:attribute name="deselectFiltered" type="resourceString"/>
+        <xs:attribute name="cleared" type="resourceString"/>
+        <xs:attribute name="focused" type="resourceString"/>
+        <xs:attribute name="selected" type="resourceString"/>
+        <xs:attribute name="deselected" type="resourceString"/>
+        <xs:attribute name="total" type="resourceString"/>
     </xs:complexType>
 
     <!-- MultiSelectComboBoxPicker-->

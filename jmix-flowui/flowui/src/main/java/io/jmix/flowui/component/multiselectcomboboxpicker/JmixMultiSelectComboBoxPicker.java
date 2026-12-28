@@ -21,6 +21,7 @@ import com.vaadin.flow.component.ComponentEventListener;
 import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
+import com.vaadin.flow.component.combobox.MultiSelectComboBoxI18n;
 import com.vaadin.flow.component.combobox.dataview.ComboBoxDataView;
 import com.vaadin.flow.component.combobox.dataview.ComboBoxLazyDataView;
 import com.vaadin.flow.component.combobox.dataview.ComboBoxListDataView;
@@ -29,6 +30,7 @@ import com.vaadin.flow.function.SerializableBiPredicate;
 import com.vaadin.flow.function.SerializableFunction;
 import com.vaadin.flow.function.SerializablePredicate;
 import com.vaadin.flow.shared.Registration;
+import io.jmix.core.Messages;
 import io.jmix.core.common.util.Preconditions;
 import io.jmix.core.metamodel.model.MetaClass;
 import io.jmix.flowui.component.*;
@@ -59,6 +61,7 @@ public class JmixMultiSelectComboBoxPicker<V> extends MultiSelectComboBoxPicker<
         SupportsItemsFetchCallback<V, String>, ApplicationContextAware, InitializingBean {
 
     protected ApplicationContext applicationContext;
+    protected Messages messages;
 
     protected EntityCollectionFieldDelegate<JmixMultiSelectComboBoxPicker<V>, V, V> fieldDelegate;
     protected DataViewDelegate<JmixMultiSelectComboBoxPicker<V>, V> dataViewDelegate;
@@ -80,7 +83,12 @@ public class JmixMultiSelectComboBoxPicker<V> extends MultiSelectComboBoxPicker<
 
     @Override
     public void afterPropertiesSet() throws Exception {
+        autowireDependencies();
         initComponent();
+    }
+
+    protected void autowireDependencies() {
+        messages = applicationContext.getBean(Messages.class);
     }
 
     protected void initComponent() {
@@ -93,6 +101,17 @@ public class JmixMultiSelectComboBoxPicker<V> extends MultiSelectComboBoxPicker<
         dataViewDelegate.addDataRefreshListener(this::onDataProviderDataRefresh);
 
         setItemLabelGenerator(fieldDelegate::applyDefaultValueFormat);
+
+        setI18n(new MultiSelectComboBoxI18n()
+                .setSelectAll(messages.getMessage("multiSelectComboBox.i18n.selectAll"))
+                .setDeselectAll(messages.getMessage("multiSelectComboBox.i18n.deselectAll"))
+                .setSelectFiltered(messages.getMessage("multiSelectComboBox.i18n.selectFiltered"))
+                .setDeselectFiltered(messages.getMessage("multiSelectComboBox.i18n.deselectFiltered"))
+                .setCleared(messages.getMessage("multiSelectComboBox.i18n.cleared"))
+                .setFocused(messages.getMessage("multiSelectComboBox.i18n.focused"))
+                .setSelected(messages.getMessage("multiSelectComboBox.i18n.selected"))
+                .setDeselected(messages.getMessage("multiSelectComboBox.i18n.deselected"))
+                .setTotal(messages.getMessage("multiSelectComboBox.i18n.total")));
 
         attachValueChangeListener();
     }

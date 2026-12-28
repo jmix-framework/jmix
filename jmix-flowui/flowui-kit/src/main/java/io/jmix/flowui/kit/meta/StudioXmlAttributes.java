@@ -169,6 +169,7 @@ public final class StudioXmlAttributes {
     public static final String CLASS_NAME = "className";
     public static final String CLASS_NAMES = "classNames";
     public static final String CLEAR = "clear";
+    public static final String CLEARED = "cleared";
     public static final String CLEAR_BUTTON_ARIA_LABEL = "clearButtonAriaLabel";
     public static final String CLEAR_BUTTON_ICON = "clearButtonIcon";
     public static final String CLEAR_BUTTON_VISIBLE = "clearButtonVisible";
@@ -286,6 +287,9 @@ public final class StudioXmlAttributes {
     public static final String DELAY = "delay";
     public static final String DENSE_LAYOUT = "denseLayout";
     public static final String DESCRIPTION = "description";
+    public static final String DESELECTED = "deselected";
+    public static final String DESELECT_ALL = "deselectAll";
+    public static final String DESELECT_FILTERED = "deselectFiltered";
     public static final String DETAILS_VISIBLE_ON_CLICK = "detailsVisibleOnClick";
     public static final String DIALOG_ACCESSIBLE_NAME = "dialogAccessibleName";
     public static final String DIMENSION = "dimension";
@@ -402,6 +406,7 @@ public final class StudioXmlAttributes {
     public static final String FLEX_GROW = "flexGrow";
     public static final String FLEX_WRAP = "flexWrap";
     public static final String FOCUS = "focus";
+    public static final String FOCUSED = "focused";
     public static final String FOCUS_COMPONENT = "focusComponent";
     public static final String FOCUS_DELAY = "focusDelay";
     public static final String FOCUS_MODE = "focusMode";
@@ -812,6 +817,7 @@ public final class StudioXmlAttributes {
     public static final String SELECT_ALL_UNAVAILABLE = "selectAllUnavailable";
     public static final String SELECT_CONSTRAINT_BUSINESS_HOURS_ENABLED = "selectConstraintBusinessHoursEnabled";
     public static final String SELECT_CONSTRAINT_GROUP_ID = "selectConstraintGroupId";
+    public static final String SELECT_FILTERED = "selectFiltered";
     public static final String SELECT_LONG_PRESS_DELAY = "selectLongPressDelay";
     public static final String SELECT_MIN_DISTANCE = "selectMinDistance";
     public static final String SELECT_MIRROR = "selectMirror";
@@ -978,6 +984,7 @@ public final class StudioXmlAttributes {
     public static final String TOOLBOXES = "toolboxes";
     public static final String TOOLTIP = "tooltip";
     public static final String TOP = "top";
+    public static final String TOTAL = "total";
     public static final String TOUCH_OPTIMIZED = "touchOptimized";
     public static final String TRANSFORMABLE = "transformable";
     public static final String TRANSITION_DURATION = "transitionDuration";

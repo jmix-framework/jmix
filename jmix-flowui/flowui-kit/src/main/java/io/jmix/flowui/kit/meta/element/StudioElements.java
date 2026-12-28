@@ -1419,4 +1419,56 @@ interface StudioElements {
             }
     )
     void dataGridI18n();
+
+    @StudioElement(
+            name = "I18n",
+            classFqn = "com.vaadin.flow.component.combobox.MultiSelectComboBoxI18n",
+            icon = "io/jmix/flowui/kit/meta/icon/element/i18n.svg",
+            xmlElement = StudioXmlElements.I18N,
+            documentationLink = "%VERSION%/flow-ui/vc/components/multiSelectComboBox.html",
+            target = {
+                    "io.jmix.flowui.component.multiselectcombobox.JmixMultiSelectComboBox",
+                    "io.jmix.flowui.component.multiselectcomboboxpicker.JmixMultiSelectComboBoxPicker"
+            },
+            unlimitedCount = false,
+            properties = {
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.SELECT_ALL,
+                            type = StudioPropertyType.LOCALIZED_STRING,
+                            category = StudioProperty.Category.GENERAL),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.DESELECT_ALL,
+                            type = StudioPropertyType.LOCALIZED_STRING,
+                            category = StudioProperty.Category.GENERAL),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.SELECT_FILTERED,
+                            type = StudioPropertyType.LOCALIZED_STRING,
+                            category = StudioProperty.Category.GENERAL),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.DESELECT_FILTERED,
+                            type = StudioPropertyType.LOCALIZED_STRING,
+                            category = StudioProperty.Category.GENERAL),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.CLEARED,
+                            type = StudioPropertyType.LOCALIZED_STRING,
+                            category = StudioProperty.Category.GENERAL),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.FOCUSED,
+                            type = StudioPropertyType.LOCALIZED_STRING,
+                            category = StudioProperty.Category.GENERAL),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.SELECTED,
+                            type = StudioPropertyType.LOCALIZED_STRING,
+                            category = StudioProperty.Category.GENERAL),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.DESELECTED,
+                            type = StudioPropertyType.LOCALIZED_STRING,
+                            category = StudioProperty.Category.GENERAL),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.TOTAL,
+                            type = StudioPropertyType.LOCALIZED_STRING,
+                            category = StudioProperty.Category.GENERAL)
+            }
+    )
+    void multiSelectComboBoxI18n();
 }

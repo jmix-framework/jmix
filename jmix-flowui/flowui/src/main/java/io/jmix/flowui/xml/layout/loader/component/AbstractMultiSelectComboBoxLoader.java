@@ -17,9 +17,13 @@
 package io.jmix.flowui.xml.layout.loader.component;
 
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
+import com.vaadin.flow.component.combobox.MultiSelectComboBoxI18n;
 import com.vaadin.flow.component.combobox.PartialMatchMode;
 import io.jmix.flowui.xml.layout.loader.AbstractComponentLoader;
 import io.jmix.flowui.xml.layout.support.DataLoaderSupport;
+import org.dom4j.Element;
+
+import java.util.Objects;
 
 public abstract class AbstractMultiSelectComboBoxLoader<C extends MultiSelectComboBox<?>>
         extends AbstractComponentLoader<C> {
@@ -63,6 +67,28 @@ public abstract class AbstractMultiSelectComboBoxLoader<C extends MultiSelectCom
         componentLoader().loadAriaDescription(resultComponent, element);
 
         componentLoader().loadFragmentRenderer(element, resultComponent::setRenderer);
+
+        loadI18n();
+    }
+
+    protected void loadI18n() {
+        Element i18nElement = element.element("i18n");
+        if (i18nElement == null) {
+            return;
+        }
+
+        MultiSelectComboBoxI18n i18n = Objects.requireNonNullElseGet(resultComponent.getI18n(),
+                MultiSelectComboBoxI18n::new);
+        loadResourceString(i18nElement, "selectAll", context.getMessageGroup(), i18n::setSelectAll);
+        loadResourceString(i18nElement, "deselectAll", context.getMessageGroup(), i18n::setDeselectAll);
+        loadResourceString(i18nElement, "selectFiltered", context.getMessageGroup(), i18n::setSelectFiltered);
+        loadResourceString(i18nElement, "deselectFiltered", context.getMessageGroup(), i18n::setDeselectFiltered);
+        loadResourceString(i18nElement, "cleared", context.getMessageGroup(), i18n::setCleared);
+        loadResourceString(i18nElement, "focused", context.getMessageGroup(), i18n::setFocused);
+        loadResourceString(i18nElement, "selected", context.getMessageGroup(), i18n::setSelected);
+        loadResourceString(i18nElement, "deselected", context.getMessageGroup(), i18n::setDeselected);
+        loadResourceString(i18nElement, "total", context.getMessageGroup(), i18n::setTotal);
+        resultComponent.setI18n(i18n);
     }
 
     protected DataLoaderSupport getDataLoaderSupport() {

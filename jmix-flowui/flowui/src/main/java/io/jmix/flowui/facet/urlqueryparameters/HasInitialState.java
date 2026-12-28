@@ -16,6 +16,7 @@
 
 package io.jmix.flowui.facet.urlqueryparameters;
 
+import io.jmix.flowui.facet.UrlQueryParametersFacet;
 import org.jspecify.annotations.NullMarked;
 
 /**
@@ -28,6 +29,16 @@ public interface HasInitialState {
      * Saves component's initial state.
      */
     void saveInitialState();
+
+    /**
+     * Returns whether the initial state is already saved. If it isn't, {@link UrlQueryParametersFacet} saves it
+     * before applying query parameters, which makes the binder restorable no matter how it is registered.
+     *
+     * @return {@code true} if the initial state is saved, {@code false} otherwise
+     */
+    default boolean isInitialStateSaved() {
+        return true;
+    }
 
     /**
      * Restores the component to its initial state.

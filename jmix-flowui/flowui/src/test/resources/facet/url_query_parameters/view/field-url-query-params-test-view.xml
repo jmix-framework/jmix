@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!--
+  ~ Copyright 2026 Haulmont.
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~     http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  -->
+
+<view xmlns="http://jmix.io/schema/flowui/view">
+    <data>
+        <instance id="orderDc" class="test_support.entity.sales.Order"/>
+        <collection id="customersDc" class="test_support.entity.sales.Customer">
+            <fetchPlan extends="_base"/>
+            <loader id="customersDl">
+                <query><![CDATA[select e from test_Customer e]]></query>
+            </loader>
+        </collection>
+    </data>
+    <facets>
+        <dataLoadCoordinator auto="true"/>
+        <urlQueryParameters id="urlQueryParameters">
+            <field id="textFieldBinder" component="textField"/>
+            <field id="dependentFieldBinder" component="dependentField"/>
+            <field id="initialTextFieldBinder" component="initialTextField"/>
+            <field id="boundTextFieldBinder" component="boundTextField"/>
+            <field id="decimalFieldBinder" component="decimalField"/>
+            <field id="integerFieldBinder" component="integerField"/>
+            <field id="checkboxBinder" component="checkbox"/>
+            <field id="initialCheckboxBinder" component="initialCheckbox"/>
+            <field id="datePickerBinder" component="datePicker"/>
+            <field id="typedDatePickerBinder" component="typedDatePicker"/>
+            <field id="statusSelectBinder" component="statusSelect"/>
+            <field id="customerPickerBinder" component="customerPicker"/>
+            <field id="customerComboBoxBinder" component="customerComboBox"/>
+            <field id="customerSelectBinder" component="customerSelect"/>
+            <field id="customerRadioBinder" component="customerRadio"/>
+            <field id="customTypeBinder" component="customTypeComboBox" param="customType"/>
+        </urlQueryParameters>
+    </facets>
+    <layout>
+        <textField id="textField"/>
+        <textField id="dependentField"/>
+        <textField id="initialTextField"/>
+        <textField id="boundTextField" dataContainer="orderDc" property="number"/>
+        <textField id="decimalField" datatype="decimal"/>
+        <integerField id="integerField"/>
+        <checkbox id="checkbox"/>
+        <checkbox id="initialCheckbox"/>
+        <datePicker id="datePicker"/>
+        <datePicker id="typedDatePicker" datatype="date"/>
+        <select id="statusSelect" itemsEnum="test_support.entity.sales.Status"/>
+        <comboBox id="customTypeComboBox"/>
+        <entityPicker id="customerPicker" metaClass="test_Customer"/>
+        <entityComboBox id="customerComboBox" metaClass="test_Customer" itemsContainer="customersDc"/>
+        <select id="customerSelect" itemsContainer="customersDc"/>
+        <radioButtonGroup id="customerRadio" itemsContainer="customersDc"/>
+    </layout>
+</view>

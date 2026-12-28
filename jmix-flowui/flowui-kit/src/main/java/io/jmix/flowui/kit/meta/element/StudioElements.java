@@ -623,6 +623,32 @@ interface StudioElements {
     void dataGridFilter();
 
     @StudioElement(
+            name = "TabSheet",
+            classFqn = "io.jmix.flowui.facet.urlqueryparameters.TabSheetUrlQueryParametersBinder",
+            xmlElement = StudioXmlElements.TAB_SHEET,
+            target = {"io.jmix.flowui.facet.UrlQueryParametersFacet"},
+            icon = "io/jmix/flowui/kit/meta/icon/element/tab.svg",
+            propertyGroups = StudioPropertyGroups.FacetTabSheetComponent.class)
+    void facetTabSheet();
+
+    @StudioElement(
+            name = "Field",
+            classFqn = "io.jmix.flowui.facet.urlqueryparameters.FieldUrlQueryParametersBinder",
+            xmlElement = StudioXmlElements.FIELD,
+            target = {"io.jmix.flowui.facet.UrlQueryParametersFacet"},
+            propertyGroups = StudioPropertyGroups.FacetFieldComponent.class)
+    void facetField();
+
+    @StudioElement(
+            name = "Tabs",
+            classFqn = "io.jmix.flowui.facet.urlqueryparameters.TabsUrlQueryParametersBinder",
+            xmlElement = StudioXmlElements.TABS,
+            target = {"io.jmix.flowui.facet.UrlQueryParametersFacet"},
+            icon = "io/jmix/flowui/kit/meta/icon/element/tab.svg",
+            propertyGroups = StudioPropertyGroups.FacetTabsComponent.class)
+    void facetTabs();
+
+    @StudioElement(
             name = "ResponsiveStep",
             classFqn = "com.vaadin.flow.component.formlayout.FormLayout.ResponsiveStep",
             xmlElement = StudioXmlElements.RESPONSIVE_STEP,

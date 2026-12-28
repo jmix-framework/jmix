@@ -32,12 +32,17 @@ import io.jmix.flowui.view.ViewControllerUtils;
 import io.jmix.flowui.view.navigation.RouteSupport;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Implementation of the {@link UrlQueryParametersFacet} interface, which manages
@@ -50,6 +55,7 @@ public class UrlQueryParametersFacetImpl extends AbstractFacet implements UrlQue
     protected final RouteSupport routeSupport;
 
     protected List<Binder> binders = new ArrayList<>();
+    protected Map<Binder, BinderRegistration> binderRegistrations = new HashMap<>();
     protected Registration queryParametersChangeRegistration;
     protected Registration initialComponentsStateRegistration;
     protected Registration postReadyRegistration;
@@ -57,6 +63,11 @@ public class UrlQueryParametersFacetImpl extends AbstractFacet implements UrlQue
 
     protected QueryParameters initialQueryParameters;
     protected QueryParameters postponedQueryParameters;
+    /**
+     * The parameters the view is being opened with, {@code null} if the view is not being opened.
+     */
+    @Nullable
+    protected QueryParameters openingQueryParameters;
     protected boolean ownerReady = false;
 
     public UrlQueryParametersFacetImpl(RouteSupport routeSupport) {
@@ -109,8 +120,14 @@ public class UrlQueryParametersFacetImpl extends AbstractFacet implements UrlQue
 
         log.debug("Updating binders state: {}", queryParametersString(event.getQueryParameters()));
 
-        for (Binder binder : binders) {
-            binder.updateState(event.getQueryParameters());
+        openingQueryParameters = event.getQueryParameters();
+        binders.forEach(this::saveInitialStateIfNeeded);
+
+        for (Binder binder : List.copyOf(binders)) {
+            // Can be removed by another binder that has already applied the parameters
+            if (binders.contains(binder)) {
+                binder.updateState(event.getQueryParameters());
+            }
         }
     }
 
@@ -124,8 +141,11 @@ public class UrlQueryParametersFacetImpl extends AbstractFacet implements UrlQue
         ownerReady = false;
         initialQueryParameters = null;
 
-        for (Binder binder : binders) {
-            if (binder instanceof HasInitialState hasInitialState) {
+        for (Binder binder : List.copyOf(binders)) {
+            // Can be removed by another binder that has already restored its state
+            if (binders.contains(binder)
+                    && binder instanceof HasInitialState hasInitialState
+                    && hasInitialState.isInitialStateSaved()) {
                 hasInitialState.applyInitialState();
             }
         }
@@ -162,6 +182,7 @@ public class UrlQueryParametersFacetImpl extends AbstractFacet implements UrlQue
         }
 
         initialQueryParameters = null;
+        openingQueryParameters = null;
         ownerReady = true;
     }
 
@@ -169,8 +190,51 @@ public class UrlQueryParametersFacetImpl extends AbstractFacet implements UrlQue
     public void registerBinder(Binder binder) {
         Preconditions.checkNotNullArgument(binder);
 
-        binder.addUrlQueryParametersChangeListener(this::onComponentQueryParametersChanged);
+        Set<String> reportedParameters = new HashSet<>();
+        Registration changeListenerRegistration = binder.addUrlQueryParametersChangeListener(event -> {
+            reportedParameters.addAll(event.getQueryParameters().getParameters().keySet());
+            onComponentQueryParametersChanged(event);
+        });
+
         binders.add(binder);
+        binderRegistrations.put(binder, new BinderRegistration(changeListenerRegistration, reportedParameters));
+
+        if (ownerReady || openingQueryParameters != null) {
+            saveInitialStateIfNeeded(binder);
+        }
+
+        if (openingQueryParameters != null) {
+            binder.updateState(openingQueryParameters);
+        }
+    }
+
+    @NullMarked
+    @Override
+    public void removeBinder(Binder binder) {
+        Preconditions.checkNotNullArgument(binder);
+
+        BinderRegistration registration = binderRegistrations.remove(binder);
+        if (registration == null) {
+            return;
+        }
+
+        registration.changeListenerRegistration().remove();
+        binders.remove(binder);
+
+        if (!registration.reportedParameters().isEmpty()) {
+            Map<String, List<String>> emptyParameters = new HashMap<>();
+            registration.reportedParameters().forEach(name -> emptyParameters.put(name, List.of()));
+
+            onComponentQueryParametersChanged(
+                    new UrlQueryParametersChangeEvent(binder, new QueryParameters(emptyParameters)));
+        }
+    }
+
+    protected void saveInitialStateIfNeeded(Binder binder) {
+        if (binder instanceof HasInitialState hasInitialState
+                && !hasInitialState.isInitialStateSaved()) {
+            hasInitialState.saveInitialState();
+        }
     }
 
     protected void onComponentQueryParametersChanged(UrlQueryParametersChangeEvent event) {
@@ -259,5 +323,14 @@ public class UrlQueryParametersFacetImpl extends AbstractFacet implements UrlQue
     protected String queryParametersString(@Nullable QueryParameters queryParameters) {
         String queryString = queryParameters != null ? queryParameters.getQueryString() : "";
         return queryString.isEmpty() ? "<empty>" : queryString;
+    }
+
+    /**
+     * What the facet keeps for a registered binder.
+     *
+     * @param changeListenerRegistration registration of the listener that the facet adds to the binder
+     * @param reportedParameters         names of the parameters that the binder has reported
+     */
+    protected record BinderRegistration(Registration changeListenerRegistration, Set<String> reportedParameters) {
     }
 }

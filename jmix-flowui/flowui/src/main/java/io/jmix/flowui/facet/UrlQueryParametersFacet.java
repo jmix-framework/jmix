@@ -19,6 +19,7 @@ package io.jmix.flowui.facet;
 import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.shared.Registration;
 import io.jmix.flowui.kit.component.HasSubParts;
+import io.jmix.flowui.view.View;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -37,10 +38,26 @@ public interface UrlQueryParametersFacet extends Facet, HasSubParts {
 
     /**
      * Register a new query parameters binder.
+     * <p>
+     * A binder registered after the view has received its query parameters but before the view is opened,
+     * e.g. in {@link View.BeforeShowEvent}, gets these parameters immediately. A binder registered later
+     * gets only the parameters of the next navigation to the same view.
      *
      * @param binder a binder instance to register
      */
     void registerBinder(Binder binder);
+
+    /**
+     * Removes the query parameters binder, e.g. when its component is replaced with another one.
+     * The parameters that the binder has reported are removed from the URL.
+     * Does nothing if the binder is not registered.
+     *
+     * @param binder a binder instance to remove
+     */
+    default void removeBinder(Binder binder) {
+        throw new UnsupportedOperationException("%s doesn't support removing binders"
+                .formatted(getClass().getSimpleName()));
+    }
 
     /**
      * @return a list of registered query parameter binders

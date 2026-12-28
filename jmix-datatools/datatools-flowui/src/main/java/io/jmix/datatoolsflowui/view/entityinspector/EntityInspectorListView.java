@@ -20,24 +20,19 @@ import com.google.common.collect.ImmutableMap;
 import com.google.common.io.Files;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
-import com.vaadin.flow.component.AbstractField;
 import com.vaadin.flow.component.Component;
-import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.router.*;
-import com.vaadin.flow.shared.Registration;
 import io.jmix.core.*;
 import io.jmix.core.accesscontext.ExportImportEntityContext;
 import io.jmix.core.accesscontext.InMemoryCrudEntityContext;
-import io.jmix.core.common.datastruct.Pair;
 import io.jmix.core.entity.EntityValues;
 import io.jmix.core.impl.importexport.EntityImportPlanJsonBuilder;
 import io.jmix.core.metamodel.model.MetaClass;
 import io.jmix.core.metamodel.model.MetaProperty;
-import io.jmix.core.metamodel.model.Session;
 import io.jmix.core.security.EntityOp;
 import io.jmix.data.PersistenceHints;
 import io.jmix.datatools.EntityInspectorSupport;
@@ -79,7 +74,6 @@ import io.jmix.flowui.model.CollectionContainer;
 import io.jmix.flowui.model.CollectionLoader;
 import io.jmix.flowui.model.DataComponents;
 import io.jmix.flowui.view.*;
-import io.jmix.flowui.view.navigation.RouteSupport;
 import io.jmix.flowui.view.navigation.UrlParamSerializer;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -93,8 +87,6 @@ import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
-import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -118,9 +110,6 @@ public class EntityInspectorListView extends StandardListView<Object> {
     protected static final String RESTORE_ACTION_ID = "restore";
     protected static final String WIPE_OUT_ACTION_ID = "wipeOut";
 
-    protected static final String QUERY_PARAM_ENTITY = "entity";
-    protected static final String QUERY_PARAM_MODE = "mode";
-
     protected static final Set<String> EXCLUDED_META_CLASS_NAMES = Set.of(
             "dummyAppSettingsEntity"
     );
@@ -135,6 +124,8 @@ public class EntityInspectorListView extends StandardListView<Object> {
     protected Select<ShowMode> showMode;
     @ViewComponent
     protected JmixButton selectButton;
+    @ViewComponent
+    protected UrlQueryParametersFacet urlQueryParameters;
 
     @ViewComponent
     protected MessageBundle messageBundle;
@@ -177,8 +168,6 @@ public class EntityInspectorListView extends StandardListView<Object> {
     @Autowired
     protected UrlParamSerializer urlParamSerializer;
     @Autowired
-    protected RouteSupport routeSupport;
-    @Autowired
     protected Downloader downloader;
     @Autowired
     protected Icons icons;
@@ -194,9 +183,8 @@ public class EntityInspectorListView extends StandardListView<Object> {
     protected DataGrid<Object> entitiesDataGrid;
     protected GenericFilter entitiesGenericFilter;
 
-    protected Pair<UrlQueryParametersFacet.Binder, Registration> filterQueryParametersChange;
-    protected Pair<UrlQueryParametersFacet.Binder, Registration> paginationQueryParametersChange;
-    protected QueryParameters initialParameters;
+    protected UrlQueryParametersFacet.@Nullable Binder filterBinder;
+    protected UrlQueryParametersFacet.@Nullable Binder paginationBinder;
 
     protected MetaClass selectedMeta;
     protected CollectionLoader entitiesDl;
@@ -206,12 +194,20 @@ public class EntityInspectorListView extends StandardListView<Object> {
 
     protected String entityName;
 
+    protected boolean opening = true;
+
     @Subscribe
     public void onInit(InitEvent event) {
         showMode.setValue(ShowMode.NON_REMOVED);
         getViewData().setDataContext(dataComponents.createDataContext());
         ComponentUtils.setItemsMap(entitiesLookup, getEntitiesLookupFieldOptions());
         applySecurityConstrains();
+
+        entitiesLookup.addValueChangeListener(e -> onFieldValueChange());
+        showMode.addValueChangeListener(e -> onFieldValueChange());
+
+        // The view is opened again when it is navigated to with other query parameters
+        addRestoreComponentsStateEventListener(e -> opening = true);
     }
 
     protected void applySecurityConstrains() {
@@ -221,61 +217,63 @@ public class EntityInspectorListView extends StandardListView<Object> {
         importExportAvailableBySpecificUiPermission = context.isPermitted();
     }
 
-    @Override
-    public void beforeEnter(BeforeEnterEvent event) {
-        applyQueryParameters(event);
-
-        super.beforeEnter(event);
-    }
-
-    @Override
-    protected void processBeforeEnterInternal(BeforeEnterEvent event) {
-        applyQueryParameters(event);
-
-        super.processBeforeEnterInternal(event);
-    }
-
-    protected void applyQueryParameters(BeforeEnterEvent event) {
-        initialParameters = event.getLocation().getQueryParameters();
-        Map<String, List<String>> parameters = initialParameters.getParameters();
-
-        if (parameters.containsKey(QUERY_PARAM_ENTITY)) {
-            parameters.get(QUERY_PARAM_ENTITY).stream()
-                    .findAny()
-                    .ifPresent(this::setEntityName);
-        }
-
-        if (parameters.containsKey(QUERY_PARAM_MODE)) {
-            parameters.get(QUERY_PARAM_MODE).stream()
-                    .findAny()
-                    .ifPresent(this::setShowMode);
-        }
-    }
-
     //to handle the usage of entityName public setter
     @Subscribe
     public void beforeShow(BeforeShowEvent event) {
         if (entityName != null) {
-            Session session = metadata.getSession();
-            selectedMeta = session.getClass(entityName);
-
-            entitiesLookup.setValue(selectedMeta);
-            createEntitiesDataGrid(selectedMeta);
-            entitiesDl.load();
+            entitiesLookup.setValue(metadata.getSession().getClass(entityName));
+            entityName = null;
         }
+
+        // The mode is cleared by an empty query parameter
+        if (showMode.isEmpty()) {
+            showMode.setValue(ShowMode.NON_REMOVED);
+        }
+
+        opening = false;
+        showEntities();
 
         lookupBox.setVisible(!UiComponentUtils.isComponentAttachedToDialog(this));
     }
 
-    @Subscribe
-    public void onReady(ReadyEvent event) {
-        if (!UiComponentUtils.isComponentAttachedToDialog(this)) {
-            entitiesLookup.addValueChangeListener(this::entityChangeListener);
-            showMode.addValueChangeListener(this::showModeChangeListener);
+    protected void onFieldValueChange() {
+        // The query parameters can change both fields, the entities are shown once after that
+        if (!opening) {
+            showEntities();
+        }
+    }
+
+    @Install(to = "urlQueryParameters.entityBinder", subject = "serializer")
+    public String entitySerializer(MetaClass metaClass) {
+        return metaClass.getName();
+    }
+
+    @Nullable
+    @Install(to = "urlQueryParameters.entityBinder", subject = "deserializer")
+    public MetaClass entityDeserializer(String entityName) {
+        return metadata.getSession().findClass(entityName);
+    }
+
+    @Install(to = "urlQueryParameters.modeBinder", subject = "serializer")
+    public String modeSerializer(ShowMode mode) {
+        return mode.getId();
+    }
+
+    @Install(to = "urlQueryParameters.modeBinder", subject = "deserializer")
+    public ShowMode modeDeserializer(String modeId) {
+        ShowMode mode = ShowMode.fromId(modeId);
+        if (mode != null) {
+            return mode;
         }
 
-        entitiesLookup.addValueChangeListener(e -> showEntities());
-        showMode.addValueChangeListener(e -> showEntities());
+        String title = messageBundle.getMessage("showMode.invalidQueryParameterTitle");
+        String message = messageBundle.getMessage("showMode.invalidQueryParameterMessage");
+
+        notifications.create(title, message)
+                .withType(Notifications.Type.WARNING)
+                .show();
+
+        return ShowMode.NON_REMOVED;
     }
 
     @Override
@@ -329,8 +327,34 @@ public class EntityInspectorListView extends StandardListView<Object> {
                 getContent().indexOf(buttonsPanel),
                 entitiesGenericFilter
         );
+    }
 
-        initialParameters = null;
+    protected void removeEntitiesDataGrid() {
+        if (entitiesDataGrid == null) {
+            return;
+        }
+
+        getContent().remove(entitiesDataGrid, entitiesGenericFilter);
+        buttonsPanel.removeAll();
+        entitiesDataGrid = null;
+        entitiesGenericFilter = null;
+
+        filterBinder = replaceBinder(filterBinder, null);
+        paginationBinder = replaceBinder(paginationBinder, null);
+    }
+
+    protected UrlQueryParametersFacet.@Nullable Binder replaceBinder(
+            UrlQueryParametersFacet.@Nullable Binder oldBinder,
+            UrlQueryParametersFacet.@Nullable Binder newBinder) {
+        if (oldBinder != null) {
+            urlQueryParameters.removeBinder(oldBinder);
+        }
+
+        if (newBinder != null) {
+            urlQueryParameters.registerBinder(newBinder);
+        }
+
+        return newBinder;
     }
 
     protected GenericFilter createGenericFilter() {
@@ -338,12 +362,8 @@ public class EntityInspectorListView extends StandardListView<Object> {
         genericFilter.setId("genericFilter");
         genericFilter.setDataLoader(entitiesDl);
 
-        filterQueryParametersChange = initQueryParametersBinder(
-                filterQueryParametersChange,
-                () -> new GenericFilterUrlQueryParametersBinder(
-                        genericFilter, urlParamSerializer, getApplicationContext()
-                )
-        );
+        filterBinder = replaceBinder(filterBinder,
+                new GenericFilterUrlQueryParametersBinder(genericFilter, urlParamSerializer, getApplicationContext()));
 
         return genericFilter;
     }
@@ -362,68 +382,10 @@ public class EntityInspectorListView extends StandardListView<Object> {
                 getApplicationContext().getBean(PaginationDataLoaderImpl.class, entitiesDl);
         pagination.setPaginationLoader(paginationLoader);
 
-        paginationQueryParametersChange = initQueryParametersBinder(
-                paginationQueryParametersChange,
-                () -> new PaginationUrlQueryParametersBinder(pagination, urlParamSerializer)
-        );
+        paginationBinder = replaceBinder(paginationBinder,
+                new PaginationUrlQueryParametersBinder(pagination, urlParamSerializer));
 
         return pagination;
-    }
-
-    protected Pair<UrlQueryParametersFacet.Binder, Registration> initQueryParametersBinder(
-            @Nullable Pair<UrlQueryParametersFacet.Binder, Registration> parameterChangeRegistration,
-            Supplier<UrlQueryParametersFacet.Binder> binderFactory) {
-        UrlQueryParametersFacet.Binder binder = createQueryParametersBinder(binderFactory);
-
-        if (parameterChangeRegistration != null) {
-            parameterChangeRegistration.getSecond().remove();
-        }
-
-        parameterChangeRegistration = new Pair<>(
-                binder,
-                ViewControllerUtils.addQueryParametersChangeListener(this, event -> {
-                    if (UiComponentUtils.isComponentAttachedToDialog(this)) {
-                        return;
-                    }
-
-                    binder.updateState(event.getQueryParameters());
-                })
-        );
-
-        // Lazy update of query parameters for backward navigation
-        if (initialParameters != null) {
-            binder.updateState(initialParameters);
-        }
-
-        return parameterChangeRegistration;
-    }
-
-    protected UrlQueryParametersFacet.Binder createQueryParametersBinder(
-            Supplier<UrlQueryParametersFacet.Binder> binderFactory) {
-        UrlQueryParametersFacet.Binder binder = binderFactory.get();
-        binder.addUrlQueryParametersChangeListener(this::onUrlQueryParametersChange);
-
-        return binder;
-    }
-
-    protected void onUrlQueryParametersChange(UrlQueryParametersFacet.UrlQueryParametersChangeEvent event) {
-        if (UiComponentUtils.isComponentAttachedToDialog(this)) {
-            return;
-        }
-
-        getUI().ifPresent(ui -> {
-            // Required to collect query parameters from fields, since the current
-            // listener is called immediately after changing any query parameters by the
-            // field (see entityChangeListener, showModeChangeListener).
-            // At this point, the previous state is not pushed to the UI, and fields query parameters is not
-            // applied to the URL
-            QueryParameters queryParameters = routeSupport.mergeQueryParameters(
-                    collectQueryParameters(event.getSource()),
-                    event.getQueryParameters()
-            );
-
-            routeSupport.setQueryParameters(ui, queryParameters);
-        });
     }
 
     protected void showEntities() {
@@ -431,6 +393,8 @@ public class EntityInspectorListView extends StandardListView<Object> {
         if (selectedMeta != null) {
             createEntitiesDataGrid(selectedMeta);
             entitiesDl.load();
+        } else {
+            removeEntitiesDataGrid();
         }
     }
 
@@ -822,89 +786,6 @@ public class EntityInspectorListView extends StandardListView<Object> {
         entitiesDataGrid.focus();
     }
 
-    protected void entityChangeListener(
-            AbstractField.ComponentValueChangeEvent<ComboBox<MetaClass>, MetaClass> valueChangeEvent) {
-        getUI().ifPresent(ui -> {
-            MetaClass metaClass = valueChangeEvent.getValue();
-
-            if (metaClass == null) {
-                getContent().remove(entitiesDataGrid);
-                getContent().remove(entitiesGenericFilter);
-                buttonsPanel.removeAll();
-
-                //to remove the current entityName param and restore showMode param
-                routeSupport.fetchCurrentLocation(ui, location -> {
-                    Map<String, List<String>> parametersMap =
-                            new HashMap<>(location.getQueryParameters().getParameters());
-                    parametersMap.remove(QUERY_PARAM_ENTITY);
-                    parametersMap.remove(GenericFilterUrlQueryParametersBinder.DEFAULT_CONFIGURATION_PARAM);
-                    parametersMap.remove(GenericFilterUrlQueryParametersBinder.DEFAULT_CONDITION_PARAM);
-                    routeSupport.setQueryParameters(ui, new QueryParameters(parametersMap));
-                });
-            } else {
-                routeSupport.setQueryParameter(ui, QUERY_PARAM_ENTITY, metaClass.getName());
-            }
-        });
-    }
-
-    protected void showModeChangeListener(
-            AbstractField.ComponentValueChangeEvent<Select<ShowMode>, ShowMode> valueChangeEvent) {
-        getUI().ifPresent(ui -> {
-            String queryParamValue = valueChangeEvent.getValue().getId();
-
-            routeSupport.setQueryParameter(
-                    ui,
-                    QUERY_PARAM_MODE,
-                    queryParamValue
-            );
-        });
-    }
-
-    protected QueryParameters collectQueryParameters(UrlQueryParametersFacet.Binder source) {
-        Map<String, List<String>> parametersMap = new HashMap<>();
-
-        collectFieldQueryParameters(parametersMap);
-
-        if (source instanceof GenericFilterUrlQueryParametersBinder
-                && paginationQueryParametersChange.getFirst() instanceof PaginationUrlQueryParametersBinder
-                paginationBinder
-                && paginationBinder.getComponent() instanceof SimplePagination pagination) {
-            collectPaginationQueryParameters(parametersMap, paginationBinder, pagination);
-
-        } else if (filterQueryParametersChange.getFirst() instanceof GenericFilterUrlQueryParametersBinder
-                filterBinder) {
-            collectFilterQueryParameters(parametersMap, filterBinder);
-        }
-
-        return new QueryParameters(parametersMap);
-    }
-
-    protected void collectFieldQueryParameters(Map<String, List<String>> parametersMap) {
-        MetaClass value = entitiesLookup.getValue();
-        if (value != null) {
-            parametersMap.put(QUERY_PARAM_ENTITY, Collections.singletonList(value.getName()));
-        }
-
-        parametersMap.put(QUERY_PARAM_MODE, Collections.singletonList(showMode.getValue().getId()));
-    }
-
-    protected void collectPaginationQueryParameters(Map<String, List<String>> parametersMap,
-                                                    PaginationUrlQueryParametersBinder paginationBinder,
-                                                    SimplePagination pagination) {
-        Optional.ofNullable(pagination.getPaginationLoader()).ifPresent(paginationLoader -> {
-            Map<String, List<String>> map = paginationBinder.serializeQueryParameters(paginationLoader)
-                    .entrySet()
-                    .stream()
-                    .collect(Collectors.toMap(Map.Entry::getKey, entry -> Collections.singletonList(entry.getValue())));
-            parametersMap.putAll(map);
-        });
-    }
-
-    protected void collectFilterQueryParameters(Map<String, List<String>> parametersMap,
-                                                GenericFilterUrlQueryParametersBinder filterBinder) {
-        parametersMap.putAll(filterBinder.serializeQueryParameters());
-    }
-
     protected void showNotification(String message) {
         notifications.create(messages.getMessage(EntityInspectorListView.class,
                         message))
@@ -984,23 +865,6 @@ public class EntityInspectorListView extends StandardListView<Object> {
             return entityContext.deletePredicate() == null || entityContext.isDeletePermitted(item);
         } else {
             throw new IllegalArgumentException("Unsupported entity operation: " + entityOp);
-        }
-    }
-
-    protected void setShowMode(String showModeParameter) {
-        ShowMode showModeValue = ShowMode.fromId(showModeParameter);
-
-        if (showModeValue != null) {
-            showMode.setValue(showModeValue);
-        } else {
-            showMode.setValue(ShowMode.NON_REMOVED);
-
-            String title = messageBundle.getMessage("showMode.invalidQueryParameterTitle");
-            String message = messageBundle.getMessage("showMode.invalidQueryParameterMessage");
-
-            notifications.create(title, message)
-                    .withType(Notifications.Type.WARNING)
-                    .show();
         }
     }
 

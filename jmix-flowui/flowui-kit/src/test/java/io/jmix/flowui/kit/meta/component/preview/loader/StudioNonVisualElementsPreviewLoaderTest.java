@@ -48,7 +48,7 @@ class StudioNonVisualElementsPreviewLoaderTest {
     @Test
     void testSupportsFacetsBlockElements() {
         for (String name : new String[]{"facets", "dataLoadCoordinator", "refresh",
-                "urlQueryParameters", "pagination", "dataGridFilter", "timer", "settings"}) {
+                "urlQueryParameters", "pagination", "dataGridFilter", "field", "timer", "settings"}) {
             assertTrue(loader.isSupported(element(name)), name);
         }
     }

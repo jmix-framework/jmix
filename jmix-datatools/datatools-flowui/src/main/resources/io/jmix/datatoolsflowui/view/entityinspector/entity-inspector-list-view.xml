@@ -16,6 +16,12 @@
 
 <view xmlns="http://jmix.io/schema/flowui/view"
       title="msg://listTitle">
+    <facets>
+        <urlQueryParameters id="urlQueryParameters">
+            <field id="entityBinder" component="entitiesLookup" param="entity"/>
+            <field id="modeBinder" component="showMode" param="mode"/>
+        </urlQueryParameters>
+    </facets>
     <actions>
         <action id="discardAction" type="lookup_discard"/>
     </actions>

@@ -3025,6 +3025,52 @@ public final class StudioPropertyGroups {
     }
 
     @StudioPropertyGroup(properties = @StudioProperty(
+            xmlAttribute = StudioXmlAttributes.COMPONENT,
+            type = StudioPropertyType.COMPONENT_REF,
+            category = StudioProperty.Category.GENERAL,
+            required = true,
+            componentRefTags = {
+                    StudioXmlElements.BIG_DECIMAL_FIELD,
+                    StudioXmlElements.CHECKBOX,
+                    StudioXmlElements.COMBO_BOX,
+                    StudioXmlElements.DATE_PICKER,
+                    StudioXmlElements.DATE_TIME_PICKER,
+                    StudioXmlElements.DECIMAL_SLIDER,
+                    StudioXmlElements.EMAIL_FIELD,
+                    StudioXmlElements.ENTITY_COMBO_BOX,
+                    StudioXmlElements.ENTITY_PICKER,
+                    StudioXmlElements.INTEGER_FIELD,
+                    StudioXmlElements.INTEGER_SLIDER,
+                    StudioXmlElements.NUMBER_FIELD,
+                    StudioXmlElements.RADIO_BUTTON_GROUP,
+                    StudioXmlElements.SELECT,
+                    StudioXmlElements.SWITCH,
+                    StudioXmlElements.TEXT_AREA,
+                    StudioXmlElements.TEXT_FIELD,
+                    StudioXmlElements.TIME_PICKER,
+                    StudioXmlElements.VALUE_PICKER}))
+    public interface FacetFieldComponent extends IdAndParam {
+    }
+
+    @StudioPropertyGroup(properties = @StudioProperty(
+            xmlAttribute = StudioXmlAttributes.COMPONENT,
+            type = StudioPropertyType.COMPONENT_REF,
+            category = StudioProperty.Category.GENERAL,
+            required = true,
+            componentRefTags = StudioXmlElements.TAB_SHEET))
+    public interface FacetTabSheetComponent extends IdAndParam {
+    }
+
+    @StudioPropertyGroup(properties = @StudioProperty(
+            xmlAttribute = StudioXmlAttributes.COMPONENT,
+            type = StudioPropertyType.COMPONENT_REF,
+            category = StudioProperty.Category.GENERAL,
+            required = true,
+            componentRefTags = StudioXmlElements.TABS))
+    public interface FacetTabsComponent extends IdAndParam {
+    }
+
+    @StudioPropertyGroup(properties = @StudioProperty(
             xmlAttribute = StudioXmlAttributes.LABELS_POSITION,
             type = StudioPropertyType.ENUMERATION,
             category = StudioProperty.Category.LOOK_AND_FEEL,

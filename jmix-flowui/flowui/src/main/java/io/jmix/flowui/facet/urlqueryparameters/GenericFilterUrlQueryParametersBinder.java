@@ -141,6 +141,11 @@ public class GenericFilterUrlQueryParametersBinder extends AbstractUrlQueryParam
         }
     }
 
+    @Override
+    public boolean isInitialStateSaved() {
+        return !initialStates.isEmpty();
+    }
+
     protected List<Configuration> collectConfigurations() {
         List<Configuration> configurations = new ArrayList<>(filter.getConfigurations());
         if (!configurations.contains(filter.getEmptyConfiguration())) {

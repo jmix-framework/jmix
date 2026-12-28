@@ -184,6 +184,7 @@ public final class StudioXmlElements {
     public static final String FACETS = "facets";
     public static final String FEATURES = "features";
     public static final String FETCH_PLAN = "fetchPlan";
+    public static final String FIELD = "field";
     public static final String FIELD_SET = "fieldSet";
     public static final String FILE_STORAGE_UPLOAD_FIELD = "fileStorageUploadField";
     public static final String FILE_UPLOAD_FIELD = "fileUploadField";

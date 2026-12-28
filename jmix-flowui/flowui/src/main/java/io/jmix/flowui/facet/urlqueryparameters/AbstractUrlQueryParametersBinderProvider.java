@@ -17,11 +17,15 @@
 package io.jmix.flowui.facet.urlqueryparameters;
 
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.ComponentUtil;
 import io.jmix.flowui.component.UiComponentUtils;
 import io.jmix.flowui.exception.GuiDevelopmentException;
 import io.jmix.flowui.facet.UrlQueryParametersFacet;
+import io.jmix.flowui.fragment.Fragment;
+import io.jmix.flowui.view.View;
 import io.jmix.flowui.view.navigation.UrlParamSerializer;
 import io.jmix.flowui.xml.layout.ComponentLoader;
+import io.jmix.flowui.xml.layout.inittask.AbstractInitTask;
 import io.jmix.flowui.xml.layout.support.LoaderSupport;
 import org.dom4j.Element;
 import org.jspecify.annotations.Nullable;
@@ -54,6 +58,30 @@ public abstract class AbstractUrlQueryParametersBinderProvider implements UrlQue
     @Nullable
     protected String loadAttribute(Element element, String name) {
         return loaderSupport.loadString(element, name).orElse(null);
+    }
+
+    /**
+     * Adds the action that is run when the controller of the facet owner has initialized its components: after
+     * {@link View.InitEvent} of a view or {@link Fragment.ReadyEvent} of a fragment.
+     *
+     * @param facet   the facet
+     * @param context the loader context
+     * @param action  the action to run
+     */
+    protected static void addOwnerInitializedAction(UrlQueryParametersFacet facet,
+                                                    ComponentLoader.Context context,
+                                                    Runnable action) {
+        context.addInitTask(new AbstractInitTask() {
+            @Override
+            public void execute(ComponentLoader.Context context) {
+                if (facet.getOwner() instanceof Fragment<?> fragment) {
+                    // The controller is already subscribed to the event, so the action is run after its handlers
+                    ComponentUtil.addListener(fragment, Fragment.ReadyEvent.class, __ -> action.run());
+                } else {
+                    action.run();
+                }
+            }
+        });
     }
 
     protected static Component getComponent(Component owner, String componentId) {

@@ -16,16 +16,21 @@
 
 package io.jmix.flowui.facet.urlqueryparameters;
 
+import com.google.common.base.Strings;
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.shared.Registration;
 import io.jmix.flowui.component.UiComponentUtils;
+import io.jmix.flowui.component.tabsheet.JmixTabSheet;
 import io.jmix.flowui.facet.UrlQueryParametersFacet;
 import io.jmix.flowui.facet.UrlQueryParametersFacet.UrlQueryParametersChangeEvent;
 import io.jmix.flowui.fragment.Fragment;
+import io.jmix.flowui.fragment.FragmentUtils;
 import io.jmix.flowui.kit.event.EventBus;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
@@ -58,16 +63,73 @@ public abstract class AbstractUrlQueryParametersBinder implements UrlQueryParame
                 // use default id instead
                 .orElse(defaultComponentId);
 
-        Fragment<?> fragment = UiComponentUtils.findFragment(getComponent());
-        if (fragment != null) {
-            // add fragment ID as a prefix in case of the fragment owner
-            ownerId = fragment.getId()
-                    .orElseThrow(() -> new IllegalStateException("A %s without an id can't use the %s"
-                            .formatted(Fragment.class.getSimpleName(), UrlQueryParametersFacet.class)))
-                    + "_" + ownerId;
+        return addFragmentPrefix(ownerId);
+    }
+
+    /**
+     * Returns the name of the query parameter that holds the whole state of the component: the given name or
+     * the component id if the name is not set. The name is prefixed with the fragment id if the component
+     * belongs to a fragment.
+     *
+     * @param parameter the explicit parameter name
+     * @return the query parameter name
+     * @throws IllegalStateException if neither the parameter name nor the component id is set
+     */
+    protected String getParameterName(@Nullable String parameter) {
+        String parameterName = Strings.isNullOrEmpty(parameter)
+                ? UiComponentUtils.getComponentId(Objects.requireNonNull(getComponent())).orElseThrow(() ->
+                new IllegalStateException("Component has neither id nor explicit url query param"))
+                : parameter;
+
+        return addFragmentPrefix(parameterName);
+    }
+
+    /**
+     * Prefixes the parameter name with the id of the fragment that contains the component. The id of a fragment
+     * declared in the descriptor of another fragment is unique only within that fragment, so the prefix consists
+     * of the ids of both.
+     *
+     * @param parameterName the parameter name
+     * @return the prefixed name or the given name if the component doesn't belong to a fragment
+     * @throws IllegalStateException if the fragment has no id
+     */
+    protected String addFragmentPrefix(String parameterName) {
+        return addFragmentPrefix(getComponent(), parameterName);
+    }
+
+    private String addFragmentPrefix(@Nullable Component component, String parameterName) {
+        Fragment<?> fragment = findFragment(component);
+        if (fragment == null) {
+            return parameterName;
         }
 
-        return ownerId;
+        Optional<String> ownId = fragment.getId();
+        if (ownId.isPresent()) {
+            return ownId.get() + "_" + parameterName;
+        }
+
+        String localId = FragmentUtils.getComponentId(fragment)
+                .orElseThrow(() -> new IllegalStateException("A %s without an id can't use the %s"
+                        .formatted(Fragment.class.getSimpleName(), UrlQueryParametersFacet.class)));
+
+        return addFragmentPrefix(getParentOrOwningTabSheet(fragment), localId + "_" + parameterName);
+    }
+
+    @Nullable
+    private Fragment<?> findFragment(@Nullable Component component) {
+        Component current = component;
+        while (current != null && !(current instanceof Fragment)) {
+            current = getParentOrOwningTabSheet(current);
+        }
+
+        return (Fragment<?>) current;
+    }
+
+    @Nullable
+    private Component getParentOrOwningTabSheet(Component component) {
+        // The content of a tab that has never been selected is not attached to its tab sheet yet
+        return component.getParent()
+                .orElseGet(() -> ComponentUtil.getData(component, JmixTabSheet.class));
     }
 
     protected void fireQueryParametersChanged(UrlQueryParametersChangeEvent event) {

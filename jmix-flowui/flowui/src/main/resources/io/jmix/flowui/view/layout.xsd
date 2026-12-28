@@ -5982,6 +5982,12 @@
                             maxOccurs="unbounded"/>
                 <xs:element name="dataGridFilter" type="dataGridFilterUrlQueryParametersType" minOccurs="0"
                             maxOccurs="unbounded"/>
+                <xs:element name="field" type="fieldUrlQueryParametersType" minOccurs="0"
+                            maxOccurs="unbounded"/>
+                <xs:element name="tabSheet" type="tabsUrlQueryParametersType" minOccurs="0"
+                            maxOccurs="unbounded"/>
+                <xs:element name="tabs" type="tabsUrlQueryParametersType" minOccurs="0"
+                            maxOccurs="unbounded"/>
                 <!-- allow custom component parameters from any namespace -->
                 <xs:any/>
             </xs:choice>
@@ -6011,6 +6017,18 @@
     </xs:complexType>
 
     <xs:complexType name="dataGridFilterUrlQueryParametersType">
+        <xs:attribute name="id" type="xs:string"/>
+        <xs:attribute name="component" type="xs:string" use="required"/>
+        <xs:attribute name="param" type="xs:string"/>
+    </xs:complexType>
+
+    <xs:complexType name="fieldUrlQueryParametersType">
+        <xs:attribute name="id" type="xs:string"/>
+        <xs:attribute name="component" type="xs:string" use="required"/>
+        <xs:attribute name="param" type="xs:string"/>
+    </xs:complexType>
+
+    <xs:complexType name="tabsUrlQueryParametersType">
         <xs:attribute name="id" type="xs:string"/>
         <xs:attribute name="component" type="xs:string" use="required"/>
         <xs:attribute name="param" type="xs:string"/>

@@ -74,6 +74,11 @@ public class PaginationUrlQueryParametersBinder extends AbstractUrlQueryParamete
         );
     }
 
+    @Override
+    public boolean isInitialStateSaved() {
+        return initialState != null;
+    }
+
     protected void onAfterRefresh(PaginationComponent.AfterRefreshEvent<?> event) {
         if (((Component) pagination).isAttached()) {
             getPaginationLoader().ifPresent(paginationLoader -> {

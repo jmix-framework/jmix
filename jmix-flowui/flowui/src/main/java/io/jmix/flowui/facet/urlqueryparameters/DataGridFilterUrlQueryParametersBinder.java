@@ -29,7 +29,6 @@ import io.jmix.flowui.component.grid.headerfilter.DataGridHeaderFilter;
 import io.jmix.flowui.component.propertyfilter.PropertyFilter;
 import io.jmix.flowui.data.grid.ContainerDataGridItems;
 import io.jmix.flowui.facet.UrlQueryParametersFacet;
-import io.jmix.flowui.fragment.Fragment;
 import io.jmix.flowui.view.navigation.RouteSupport;
 import io.jmix.flowui.view.navigation.UrlParamSerializer;
 import org.slf4j.Logger;
@@ -110,6 +109,11 @@ public class DataGridFilterUrlQueryParametersBinder extends AbstractUrlQueryPara
                 );
             }
         }
+    }
+
+    @Override
+    public boolean isInitialStateSaved() {
+        return !initialStates.isEmpty();
     }
 
     protected void setupColumn(DataGridColumn<?> column) {
@@ -265,16 +269,7 @@ public class DataGridFilterUrlQueryParametersBinder extends AbstractUrlQueryPara
                 + "Filter"
                 : parameter;
 
-        Fragment<?> fragment = UiComponentUtils.findFragment(grid);
-        if (fragment != null) {
-            // add fragment ID as a prefix in case of the fragment owner
-            parameterName = fragment.getId()
-                    .orElseThrow(() -> new IllegalStateException("A %s without an id can't use the %s"
-                            .formatted(Fragment.class.getSimpleName(), UrlQueryParametersFacet.class)))
-                    + "_" + parameterName;
-        }
-
-        return parameterName;
+        return addFragmentPrefix(parameterName);
     }
 
     /**

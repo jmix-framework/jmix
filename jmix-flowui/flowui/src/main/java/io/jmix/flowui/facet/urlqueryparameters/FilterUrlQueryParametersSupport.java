@@ -99,18 +99,29 @@ public class FilterUrlQueryParametersSupport {
             return urlParamSerializer.deserialize(type, enumString);
 
         } else if (mppRange.isClass()) {
-            MetaClass propertyMetaClass = mppRange.asClass();
-            MetaProperty idProperty = Objects.requireNonNull(metadataTools.getPrimaryKeyProperty(propertyMetaClass));
-            Object idValue = urlParamSerializer.deserialize(idProperty.getJavaType(), valueString);
-
-            return dataManager.load(Id.of(idValue, propertyMetaClass.getJavaClass()))
-                    .optional().orElseThrow(() ->
-                            new IllegalArgumentException(String.format("Entity with type '%s' and id '%s' isn't found",
-                                    propertyMetaClass.getJavaClass(), idValue)));
+            return loadEntity(mppRange.asClass(), valueString);
 
         } else {
             throw new IllegalStateException("Unsupported property: " + property);
         }
+    }
+
+    /**
+     * Loads an entity by its id.
+     *
+     * @param metaClass    the entity type
+     * @param serializedId the string representation of the entity id
+     * @return the loaded entity
+     * @throws IllegalArgumentException if the entity is not found
+     */
+    protected Object loadEntity(MetaClass metaClass, String serializedId) {
+        MetaProperty idProperty = Objects.requireNonNull(metadataTools.getPrimaryKeyProperty(metaClass));
+        Object id = urlParamSerializer.deserialize(idProperty.getJavaType(), serializedId);
+
+        return dataManager.load(Id.of(id, metaClass.getJavaClass()))
+                .optional().orElseThrow(() ->
+                        new IllegalArgumentException(String.format("Entity with type '%s' and id '%s' isn't found",
+                                metaClass.getJavaClass(), id)));
     }
 
     /**

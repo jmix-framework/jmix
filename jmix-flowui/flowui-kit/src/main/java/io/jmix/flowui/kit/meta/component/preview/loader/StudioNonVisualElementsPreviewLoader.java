@@ -64,6 +64,7 @@ class StudioNonVisualElementsPreviewLoader implements StudioPreviewComponentLoad
             StudioXmlElements.URL_QUERY_PARAMETERS,
             StudioXmlElements.PAGINATION,
             StudioXmlElements.DATA_GRID_FILTER,
+            StudioXmlElements.FIELD,
             StudioXmlElements.TIMER,
             StudioXmlElements.SETTINGS
     );

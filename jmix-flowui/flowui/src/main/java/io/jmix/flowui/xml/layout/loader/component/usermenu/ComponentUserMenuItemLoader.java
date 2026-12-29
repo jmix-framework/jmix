@@ -65,6 +65,7 @@ public class ComponentUserMenuItemLoader extends AbstractUserMenuItemLoader {
         com.vaadin.flow.component.Component content = componentLoader.getResultComponent();
 
         ComponentUserMenuItem item = hasComponentMenuItems.addComponentItem(id, content);
+        componentLoader(context).loadDownloadTarget(item, element);
         loadItem(element, item, context);
     }
 

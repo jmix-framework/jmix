@@ -19,6 +19,7 @@ package io.jmix.flowui.xml.layout.support;
 import com.vaadin.flow.component.*;
 import com.vaadin.flow.component.HasPlaceholder;
 import com.vaadin.flow.component.datepicker.DatePicker;
+import com.vaadin.flow.component.download.DownloadTarget;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.ThemableLayout;
@@ -405,6 +406,10 @@ public class ComponentLoaderSupport implements ApplicationContextAware {
         loadShortcutCombination(element)
                 .map(KeyCombination::create)
                 .ifPresent(component::setShortcutCombination);
+    }
+
+    public void loadDownloadTarget(HasDownloadHandler component, Element element) {
+        loaderSupport.loadEnum(element, DownloadTarget.class, "downloadTarget", component::setDownloadTarget);
     }
 
     public Optional<String> loadShortcut(Element element, String attributeName) {

@@ -28,9 +28,12 @@ import com.vaadin.flow.component.shared.internal.BeforeClientResponseAction;
 import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.function.SerializableConsumer;
 import com.vaadin.flow.function.SerializableRunnable;
+import com.vaadin.flow.server.streams.DownloadHandler;
 import io.jmix.flowui.kit.component.contextmenu.JmixMenuManager;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Stream;
 
 // CAUTION: copied from com.vaadin.flow.component.menubar.MenuBar [last update Vaadin 25.4.0]
@@ -49,6 +52,9 @@ public class JmixMenuBar extends MenuBar
     // item properties on render.
     protected final BeforeClientResponseAction buttonsUpdate = new BeforeClientResponseAction(
             this, () -> getElement().callJsFunction("$connector.generateItems"));
+
+    @Nullable
+    protected Integer attachedUiId;
 
     public JmixMenuBar() {
         initComponent();
@@ -178,6 +184,32 @@ public class JmixMenuBar extends MenuBar
         String appId = attachEvent.getUI().getInternals().getAppId();
         initConnector(appId);
         resetContent();
+
+        int uiId = attachEvent.getUI().getUIId();
+        if (!Objects.equals(attachedUiId, uiId)) {
+            attachedUiId = uiId;
+            renewDownloads(getItems());
+        }
+    }
+
+    /**
+     * Registers the download handlers of the items again. The URL that Vaadin gives to the browser contains the id of
+     * the UI that was current when the handler was set, so it is not served after the menu bar is moved to another UI.
+     * The first attach may be such a move too.
+     */
+    protected void renewDownloads(List<MenuItem> items) {
+        for (MenuItem item : items) {
+            DownloadHandler downloadHandler = item.getDownloadHandler();
+            if (downloadHandler != null) {
+                // The download manager skips an item whose handler did not change.
+                item.setDownloadHandler(null);
+                item.setDownloadHandler(downloadHandler);
+            }
+
+            if (item.isParentItem()) {
+                renewDownloads(item.getSubMenu().getItems());
+            }
+        }
     }
 
     protected void initConnector(String appId) {

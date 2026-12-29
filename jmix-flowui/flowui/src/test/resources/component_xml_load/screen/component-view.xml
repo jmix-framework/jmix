@@ -129,6 +129,7 @@
                 classNames="cssClassName1, cssClassName2"
                 css="color: red;"
                 disableOnClick="true"
+                downloadTarget="NEW_TAB"
                 enabled="true"
                 height="50px"
                 icon="vaadin:youtube"
@@ -913,10 +914,10 @@
                 </actionItem>
                 <separator/>
                 <actionItem id="secondActionItem" ref="buttonAction"/>
-                <componentItem id="componentItem">
+                <componentItem id="componentItem" downloadTarget="NEW_TAB">
                     <span text="content"/>
                 </componentItem>
-                <textItem id="textItem" text="textItemContent" icon="vaadin:file"/>
+                <textItem id="textItem" text="textItemContent" icon="vaadin:file" downloadTarget="NEW_TAB"/>
                 <viewItem id="viewItem" text="viewItemText"
                           viewClass="component_xml_load.screen.ComponentView"
                           openMode="DIALOG"/>
@@ -1000,10 +1001,10 @@
                 </actionItem>
                 <separator/>
                 <actionItem id="secondActionItem" ref="buttonAction"/>
-                <componentItem id="componentItem">
+                <componentItem id="componentItem" downloadTarget="NEW_TAB">
                     <span text="content"/>
                 </componentItem>
-                <textItem id="textItem" text="textItemContent"/>
+                <textItem id="textItem" text="textItemContent" downloadTarget="NEW_TAB"/>
             </items>
         </dropdownButton>
 
@@ -1011,6 +1012,7 @@
                      action="buttonAction"
                      classNames="cssClassName1, cssClassName2"
                      css="color: red;"
+                     downloadTarget="NEW_TAB"
                      dropdownIcon="vaadin:check"
                      shortcutCombination="ALT-L"
                      enabled="true"

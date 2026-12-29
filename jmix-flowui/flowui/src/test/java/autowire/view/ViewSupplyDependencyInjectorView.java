@@ -20,8 +20,13 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.data.renderer.ComponentRenderer;
 import com.vaadin.flow.data.renderer.Renderer;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.server.streams.DownloadHandler;
 import io.jmix.flowui.component.grid.DataGrid;
 import io.jmix.flowui.component.select.JmixSelect;
+import io.jmix.flowui.component.usermenu.UserMenu;
+import io.jmix.flowui.kit.component.button.JmixButton;
+import io.jmix.flowui.kit.component.combobutton.ComboButton;
+import io.jmix.flowui.kit.component.dropdownbutton.DropdownButton;
 import io.jmix.flowui.view.*;
 import test_support.entity.sales.Customer;
 
@@ -34,6 +39,17 @@ public class ViewSupplyDependencyInjectorView extends StandardView {
     public DataGrid<Customer> dataGrid;
     @ViewComponent
     public JmixSelect<Customer> component;
+    @ViewComponent
+    public JmixButton button;
+    @ViewComponent
+    public ComboButton comboButton;
+    @ViewComponent
+    public DropdownButton dropdownButton;
+    @ViewComponent
+    public UserMenu userMenu;
+
+    public DownloadHandler downloadHandler = event -> {
+    };
 
     @Supply(to = "dataGrid.name", subject = "renderer")
     protected Renderer<Customer> dataGridNameRenderer() {
@@ -47,6 +63,31 @@ public class ViewSupplyDependencyInjectorView extends StandardView {
             span.setText(customer.getName());
             return span;
         });
+    }
+
+    @Supply(to = "button", subject = "downloadHandler")
+    protected DownloadHandler buttonDownloadHandler() {
+        return downloadHandler;
+    }
+
+    @Supply(to = "comboButton", subject = "downloadHandler")
+    protected DownloadHandler comboButtonDownloadHandler() {
+        return downloadHandler;
+    }
+
+    @Supply(to = "comboButton.textItem", subject = "downloadHandler")
+    protected DownloadHandler comboButtonTextItemDownloadHandler() {
+        return downloadHandler;
+    }
+
+    @Supply(to = "dropdownButton.componentItem", subject = "downloadHandler")
+    protected DownloadHandler dropdownButtonComponentItemDownloadHandler() {
+        return downloadHandler;
+    }
+
+    @Supply(to = "userMenu.parentItem.childItem", subject = "downloadHandler")
+    protected DownloadHandler userMenuChildItemDownloadHandler() {
+        return downloadHandler;
     }
 
     protected void gradeComponentUpdater(Span span, Customer customer) {

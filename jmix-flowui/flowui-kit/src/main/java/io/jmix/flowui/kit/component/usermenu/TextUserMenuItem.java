@@ -17,13 +17,14 @@
 package io.jmix.flowui.kit.component.usermenu;
 
 import com.vaadin.flow.component.Component;
+import io.jmix.flowui.kit.component.HasDownloadHandler;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Represents a user menu item that contains text and an optional icon.
  */
 public interface TextUserMenuItem extends UserMenuItem,
-        UserMenuItem.HasSubMenu, UserMenuItem.HasClickListener<TextUserMenuItem> {
+        UserMenuItem.HasSubMenu, UserMenuItem.HasClickListener<TextUserMenuItem>, HasDownloadHandler {
 
     String PROP_TEXT = "text";
     String PROP_ICON = "icon";

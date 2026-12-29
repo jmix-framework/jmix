@@ -61,6 +61,7 @@ public class TextUserMenuItemLoader extends AbstractUserMenuItemLoader {
         TextUserMenuItem item = hasTextMenuItems.addTextItem(id, text);
 
         iconLoaderSupport(context).loadIcon(element, item::setIcon);
+        componentLoader(context).loadDownloadTarget(item, element);
         loadItem(element, item, context);
     }
 

@@ -1554,6 +1554,13 @@
         </xs:restriction>
     </xs:simpleType>
 
+    <xs:simpleType name="downloadTargetEnum">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="SAVE_AS_FILE"/>
+            <xs:enumeration value="NEW_TAB"/>
+        </xs:restriction>
+    </xs:simpleType>
+
     <xs:simpleType name="uploadCaptureEnum">
         <xs:restriction base="xs:string">
             <xs:enumeration value="USER"/>
@@ -2748,6 +2755,10 @@
         <xs:attribute name="shortcutCombination" type="xs:string"/>
     </xs:attributeGroup>
 
+    <xs:attributeGroup name="hasDownloadTarget">
+        <xs:attribute name="downloadTarget" type="downloadTargetEnum"/>
+    </xs:attributeGroup>
+
     <xs:attributeGroup name="hasAriaLabel">
         <xs:attribute name="ariaLabel" type="resourceString"/>
         <xs:attribute name="ariaLabelledBy" type="resourceString"/>
@@ -3544,6 +3555,7 @@
                 <xs:attributeGroup ref="hasClassNames"/>
                 <xs:attributeGroup ref="hasFocusableAttributes"/>
                 <xs:attributeGroup ref="hasShortcutCombination"/>
+                <xs:attributeGroup ref="hasDownloadTarget"/>
                 <xs:attributeGroup ref="hasAriaLabel"/>
             </xs:extension>
         </xs:complexContent>
@@ -3651,6 +3663,7 @@
 
                 <xs:attribute name="text" type="resourceString" use="required"/>
                 <xs:attributeGroup ref="hasIcon"/>
+                <xs:attributeGroup ref="hasDownloadTarget"/>
             </xs:extension>
         </xs:complexContent>
     </xs:complexType>
@@ -3675,6 +3688,8 @@
                 <xs:choice>
                     <xs:group ref="singleLayoutOrComponent"/>
                 </xs:choice>
+
+                <xs:attributeGroup ref="hasDownloadTarget"/>
             </xs:extension>
         </xs:complexContent>
     </xs:complexType>
@@ -4197,12 +4212,14 @@
         </xs:choice>
 
         <xs:attributeGroup ref="requiresId"/>
+        <xs:attributeGroup ref="hasDownloadTarget"/>
     </xs:complexType>
 
     <!-- TextItem-->
     <xs:complexType name="dropdownTextItemType">
         <xs:attribute name="text" type="resourceString"/>
         <xs:attributeGroup ref="requiresId"/>
+        <xs:attributeGroup ref="hasDownloadTarget"/>
     </xs:complexType>
 
     <!-- DropdownButton-->
@@ -4226,6 +4243,7 @@
                 <xs:attribute name="dropdownIcon" type="jmixFontIconEnum"/>
 
                 <xs:attributeGroup ref="hasShortcutCombination"/>
+                <xs:attributeGroup ref="hasDownloadTarget"/>
             </xs:extension>
         </xs:complexContent>
     </xs:complexType>

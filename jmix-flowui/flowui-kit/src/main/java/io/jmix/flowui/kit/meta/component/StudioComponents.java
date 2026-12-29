@@ -207,7 +207,10 @@ interface StudioComponents {
             convertStrategy = @StudioConvertStrategy(tagsToConvertInto = {
                     @StudioConvertStrategy.TagInfo(qualifiedName = "comboButton")
             }),
-            propertyGroups = StudioPropertyGroups.ButtonComponent.class)
+            propertyGroups = StudioPropertyGroups.ButtonComponent.class,
+            supplyHandlers = @StudioSupplyHandler(
+                    methodName = "setDownloadHandler",
+                    parameterType = "com.vaadin.flow.server.streams.DownloadHandler"))
     JmixButton button();
 
     @StudioComponent(
@@ -377,7 +380,10 @@ interface StudioComponents {
             convertStrategy = @StudioConvertStrategy(tagsToConvertInto = {
                     @StudioConvertStrategy.TagInfo(qualifiedName = "button")
             }),
-            propertyGroups = StudioPropertyGroups.ComboButtonComponent.class)
+            propertyGroups = StudioPropertyGroups.ComboButtonComponent.class,
+            supplyHandlers = @StudioSupplyHandler(
+                    methodName = "setDownloadHandler",
+                    parameterType = "com.vaadin.flow.server.streams.DownloadHandler"))
     ComboButton comboButton();
 
     @StudioComponent(

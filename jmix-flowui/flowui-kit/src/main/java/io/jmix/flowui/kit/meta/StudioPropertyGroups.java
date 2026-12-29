@@ -1705,6 +1705,16 @@ public final class StudioPropertyGroups {
     }
 
     @StudioPropertyGroup(properties = @StudioProperty(
+            xmlAttribute = StudioXmlAttributes.DOWNLOAD_TARGET,
+            type = StudioPropertyType.ENUMERATION,
+            category = StudioProperty.Category.GENERAL,
+            classFqn = "com.vaadin.flow.component.download.DownloadTarget",
+            defaultValue = "SAVE_AS_FILE",
+            options = {"SAVE_AS_FILE", "NEW_TAB"}))
+    public interface DownloadTarget {
+    }
+
+    @StudioPropertyGroup(properties = @StudioProperty(
             xmlAttribute = StudioXmlAttributes.SHOW_IN_CONTEXT_MENU_ENABLED,
             type = StudioPropertyType.BOOLEAN,
             defaultValue = "true"))
@@ -2988,7 +2998,7 @@ public final class StudioPropertyGroups {
 
     @StudioPropertyGroup
     public interface TextUserItemUserMenuItemComponent extends Icon, Visible, Checked, Checkable, RequiredId,
-            RequiredText, UserMenuItemThemeNames, EnabledWithoutDefaultValue {
+            RequiredText, UserMenuItemThemeNames, EnabledWithoutDefaultValue, DownloadTarget {
     }
 
     @StudioPropertyGroup(properties = @StudioProperty(
@@ -3001,7 +3011,7 @@ public final class StudioPropertyGroups {
 
     @StudioPropertyGroup
     public interface ComponentUserMenuItemComponent extends Visible, Checked, Checkable, RequiredId,
-            UserMenuItemThemeNames, EnabledWithoutDefaultValue {
+            UserMenuItemThemeNames, EnabledWithoutDefaultValue, DownloadTarget {
     }
 
     @StudioPropertyGroup(
@@ -3348,7 +3358,7 @@ public final class StudioPropertyGroups {
             }
     )
     public interface ButtonComponent extends SizedComponentDefaultProperties, HasAriaLabelAndFocusableAttributes,
-            TextAttributes, Title, Action, Autofocus, Icon, IconAfterText, ShortcutCombination {
+            TextAttributes, Title, Action, Autofocus, Icon, IconAfterText, ShortcutCombination, DownloadTarget {
     }
 
     @StudioPropertyGroup(
@@ -3437,7 +3447,8 @@ public final class StudioPropertyGroups {
                                     "contrast", "icon"})
             }
     )
-    public interface ComboButtonComponent extends BaseDropdownButtonComponent, Action, ShortcutCombination {
+    public interface ComboButtonComponent extends BaseDropdownButtonComponent, Action, ShortcutCombination,
+            DownloadTarget {
     }
 
     @StudioPropertyGroup(

@@ -18,12 +18,14 @@ package io.jmix.flowui.kit.component.usermenu;
 
 import com.vaadin.flow.component.Component;
 import io.jmix.flowui.kit.component.HasContent;
+import io.jmix.flowui.kit.component.HasDownloadHandler;
 
 /**
  * Represents a user menu item that can contain a custom UI {@link Component} as its content.
  */
 public interface ComponentUserMenuItem extends UserMenuItem,
-        UserMenuItem.HasSubMenu, UserMenuItem.HasClickListener<ComponentUserMenuItem>, HasContent {
+        UserMenuItem.HasSubMenu, UserMenuItem.HasClickListener<ComponentUserMenuItem>, HasContent,
+        HasDownloadHandler {
 
     /**
      * Returns the content component associated with this menu item.

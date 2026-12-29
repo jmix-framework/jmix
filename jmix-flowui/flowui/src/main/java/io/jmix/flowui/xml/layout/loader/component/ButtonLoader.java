@@ -62,6 +62,7 @@ public class ButtonLoader extends AbstractComponentLoader<JmixButton> {
         componentLoader().loadThemeNames(resultComponent, element);
         componentLoader().loadSizeAttributes(resultComponent, element);
         componentLoader().loadShortcutCombination(resultComponent, element);
+        componentLoader().loadDownloadTarget(resultComponent, element);
         componentLoader().loadAriaLabel(resultComponent, element);
 
         iconLoaderSupport().loadIcon(element, resultComponent::setIcon);

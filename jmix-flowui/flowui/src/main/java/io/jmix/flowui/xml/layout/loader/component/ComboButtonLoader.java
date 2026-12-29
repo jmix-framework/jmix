@@ -33,6 +33,7 @@ public class ComboButtonLoader extends AbstractDropdownButtonLoader<ComboButton>
         super.loadComponent();
 
         componentLoader().loadShortcutCombination(resultComponent, element);
+        componentLoader().loadDownloadTarget(resultComponent, element);
 
         loadDropdownIcon(resultComponent, element);
         loadAction(resultComponent, element);

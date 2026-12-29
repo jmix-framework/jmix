@@ -17,8 +17,10 @@
 package autowire
 
 
+import autowire.view.ViewItemDownloadHandlerView
 import autowire.view.ViewSupplyDependencyInjectorView
 import com.vaadin.flow.data.renderer.ComponentRenderer
+import io.jmix.core.DevelopmentException
 import org.springframework.boot.test.context.SpringBootTest
 import test_support.spec.FlowuiTestSpecification
 
@@ -37,5 +39,26 @@ class ViewSupplyDependencyInjectorTest extends FlowuiTestSpecification {
         then: "The renderers will be set"
         view.dataGrid.getColumnByKey("name").getRenderer() instanceof ComponentRenderer
         view.component.getItemRenderer() instanceof ComponentRenderer
+    }
+
+    def "Autowire download handlers"() {
+        when: "SupplyDependencyInjectorView is opened"
+        def view = navigateToView ViewSupplyDependencyInjectorView
+
+        then: "The components and the items get the supplied handlers"
+        view.button.downloadHandler.is(view.downloadHandler)
+        view.comboButton.downloadHandler.is(view.downloadHandler)
+        view.comboButton.getItem("textItem").downloadHandler.is(view.downloadHandler)
+        view.dropdownButton.getItem("componentItem").downloadHandler.is(view.downloadHandler)
+        view.userMenu.getItem("parentItem").getSubPart("childItem").downloadHandler.is(view.downloadHandler)
+    }
+
+    def "A download handler cannot be supplied to a view item"() {
+        when:
+        navigateToView ViewItemDownloadHandlerView
+
+        then:
+        def exception = thrown(DevelopmentException)
+        exception.message.contains("'downloadHandler'")
     }
 }

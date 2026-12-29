@@ -32,5 +32,27 @@
             </columns>
         </dataGrid>
         <select id="component" itemsContainer="collectionDc"/>
+        <button id="button"/>
+        <comboButton id="comboButton">
+            <items>
+                <textItem id="textItem" text="Item"/>
+            </items>
+        </comboButton>
+        <dropdownButton id="dropdownButton">
+            <items>
+                <componentItem id="componentItem">
+                    <span text="Item"/>
+                </componentItem>
+            </items>
+        </dropdownButton>
+        <userMenu id="userMenu">
+            <items>
+                <textItem id="parentItem" text="Parent">
+                    <items>
+                        <textItem id="childItem" text="Child"/>
+                    </items>
+                </textItem>
+            </items>
+        </userMenu>
     </layout>
 </view>

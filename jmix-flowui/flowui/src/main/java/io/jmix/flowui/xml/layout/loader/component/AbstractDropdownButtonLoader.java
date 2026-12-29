@@ -19,7 +19,9 @@ package io.jmix.flowui.xml.layout.loader.component;
 import com.vaadin.flow.component.Component;
 import io.jmix.flowui.exception.GuiDevelopmentException;
 import io.jmix.flowui.kit.action.Action;
+import io.jmix.flowui.kit.component.HasDownloadHandler;
 import io.jmix.flowui.kit.component.dropdownbutton.AbstractDropdownButton;
+import io.jmix.flowui.kit.component.dropdownbutton.DropdownButtonItem;
 import io.jmix.flowui.xml.layout.ComponentLoader;
 import io.jmix.flowui.xml.layout.inittask.AssignDropdownButtonActionInitTask;
 import io.jmix.flowui.xml.layout.loader.AbstractComponentLoader;
@@ -127,7 +129,8 @@ public abstract class AbstractDropdownButtonLoader<T extends AbstractDropdownBut
 
         Component content = componentLoader.getResultComponent();
 
-        resultComponent.addItem(id, content);
+        DropdownButtonItem item = resultComponent.addItem(id, content);
+        loadDownloadTarget(item, element);
     }
 
     protected void loadTextItem(Element element) {
@@ -138,7 +141,15 @@ public abstract class AbstractDropdownButtonLoader<T extends AbstractDropdownBut
                 .loadResourceString(element, "text", context.getMessageGroup())
                 .orElse(null);
 
-        resultComponent.addItem(id, text);
+        DropdownButtonItem item = resultComponent.addItem(id, text);
+        loadDownloadTarget(item, element);
+    }
+
+    protected void loadDownloadTarget(DropdownButtonItem item, Element element) {
+        // A custom component can return its own type of item
+        if (item instanceof HasDownloadHandler hasDownloadHandler) {
+            componentLoader().loadDownloadTarget(hasDownloadHandler, element);
+        }
     }
 
     protected void loadSeparator() {

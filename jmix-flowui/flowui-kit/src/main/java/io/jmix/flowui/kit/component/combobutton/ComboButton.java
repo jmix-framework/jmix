@@ -18,12 +18,15 @@ package io.jmix.flowui.kit.component.combobutton;
 
 import com.vaadin.flow.component.*;
 import com.vaadin.flow.component.contextmenu.MenuItem;
+import com.vaadin.flow.component.download.DownloadTarget;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.shared.HasThemeVariant;
+import com.vaadin.flow.server.streams.DownloadHandler;
 import com.vaadin.flow.shared.Registration;
 import io.jmix.flowui.kit.action.Action;
 import io.jmix.flowui.kit.component.ComponentUtils;
 import io.jmix.flowui.kit.component.HasAction;
+import io.jmix.flowui.kit.component.HasDownloadHandler;
 import io.jmix.flowui.kit.component.HasShortcutCombination;
 import io.jmix.flowui.kit.component.KeyCombination;
 import io.jmix.flowui.kit.component.dropdownbutton.AbstractDropdownButton;
@@ -39,7 +42,8 @@ import java.util.Objects;
  * allowing users to trigger an action or open a menu of options.
  */
 public class ComboButton extends AbstractDropdownButton
-        implements ClickNotifier<MenuItem>, HasAction, HasShortcutCombination, HasThemeVariant<ComboButtonVariant> {
+        implements ClickNotifier<MenuItem>, HasAction, HasShortcutCombination, HasDownloadHandler,
+        HasThemeVariant<ComboButtonVariant> {
 
     protected static final String ATTRIBUTE_JMIX_ROLE_VALUE = "jmix-combo-button-icon";
 
@@ -127,9 +131,24 @@ public class ComboButton extends AbstractDropdownButton
         return getButtonItem().addClickListener(listener);
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * If a download handler is set, the shortcut also starts the download.
+     */
     @Override
     public ShortcutRegistration addClickShortcut(Key key, KeyModifier... keyModifiers) {
-        return getButtonItem().addClickShortcut(key, keyModifiers);
+        return Shortcuts.addShortcutListener(getButtonItem(), event -> onClickShortcut(), key, keyModifiers)
+                .allowBrowserDefault();
+    }
+
+    protected void onClickShortcut() {
+        if (getDownloadHandler() != null) {
+            // Only a click in the browser starts the download.
+            getButtonItem().getElement().callJsFunction("click");
+        } else {
+            ComponentUtil.fireEvent(getButtonItem(), new ClickEvent<>(getButtonItem()));
+        }
     }
 
     @Override
@@ -215,6 +234,27 @@ public class ComboButton extends AbstractDropdownButton
     @Override
     public KeyCombination getShortcutCombination() {
         return shortcutCombination;
+    }
+
+    @Nullable
+    @Override
+    public DownloadHandler getDownloadHandler() {
+        return getButtonItem().getDownloadHandler();
+    }
+
+    @Override
+    public void setDownloadHandler(@Nullable DownloadHandler downloadHandler) {
+        getButtonItem().setDownloadHandler(downloadHandler);
+    }
+
+    @Override
+    public DownloadTarget getDownloadTarget() {
+        return getButtonItem().getDownloadTarget();
+    }
+
+    @Override
+    public void setDownloadTarget(DownloadTarget downloadTarget) {
+        getButtonItem().setDownloadTarget(downloadTarget);
     }
 
     protected ComboButtonActionSupport getActionSupport() {

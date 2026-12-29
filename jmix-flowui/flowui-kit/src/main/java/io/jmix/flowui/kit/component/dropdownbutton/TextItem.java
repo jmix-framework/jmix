@@ -16,12 +16,14 @@
 
 package io.jmix.flowui.kit.component.dropdownbutton;
 
+import io.jmix.flowui.kit.component.HasDownloadHandler;
+
 /**
  * Represents a text-based item that can be included in a dropdown button component.
  * The {@code TextItem} interface allows setting and retrieving the textual content
  * associated with an item in the dropdown menu.
  */
-public interface TextItem extends DropdownButtonItem {
+public interface TextItem extends DropdownButtonItem, HasDownloadHandler {
 
     /**
      * Sets the text displayed on the component.

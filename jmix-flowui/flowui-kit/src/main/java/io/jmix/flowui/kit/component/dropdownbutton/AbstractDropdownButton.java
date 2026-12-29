@@ -19,10 +19,12 @@ package io.jmix.flowui.kit.component.dropdownbutton;
 import com.vaadin.flow.component.*;
 import com.vaadin.flow.component.contextmenu.MenuItem;
 import com.vaadin.flow.component.dependency.JsModule;
+import com.vaadin.flow.component.download.DownloadTarget;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Hr;
 import com.vaadin.flow.dom.ClassList;
 import com.vaadin.flow.dom.ThemeList;
+import com.vaadin.flow.server.streams.DownloadHandler;
 import com.vaadin.flow.shared.Registration;
 import io.jmix.flowui.kit.action.Action;
 import io.jmix.flowui.kit.component.HasTitle;
@@ -654,6 +656,26 @@ public abstract class AbstractDropdownButton extends Composite<JmixMenuBar>
             return content;
         }
 
+        @Nullable
+        @Override
+        public DownloadHandler getDownloadHandler() {
+            return item.getDownloadHandler();
+        }
+
+        @Override
+        public void setDownloadHandler(@Nullable DownloadHandler downloadHandler) {
+            item.setDownloadHandler(downloadHandler);
+        }
+
+        @Override
+        public DownloadTarget getDownloadTarget() {
+            return item.getDownloadTarget();
+        }
+
+        @Override
+        public void setDownloadTarget(DownloadTarget downloadTarget) {
+            item.setDownloadTarget(downloadTarget);
+        }
     }
 
     protected static class TextItemImpl extends AbstractDropdownButtonItem
@@ -681,6 +703,26 @@ public abstract class AbstractDropdownButton extends Composite<JmixMenuBar>
             return text;
         }
 
+        @Nullable
+        @Override
+        public DownloadHandler getDownloadHandler() {
+            return item.getDownloadHandler();
+        }
+
+        @Override
+        public void setDownloadHandler(@Nullable DownloadHandler downloadHandler) {
+            item.setDownloadHandler(downloadHandler);
+        }
+
+        @Override
+        public DownloadTarget getDownloadTarget() {
+            return item.getDownloadTarget();
+        }
+
+        @Override
+        public void setDownloadTarget(DownloadTarget downloadTarget) {
+            item.setDownloadTarget(downloadTarget);
+        }
     }
 
     protected abstract static class AbstractDropdownButtonItem

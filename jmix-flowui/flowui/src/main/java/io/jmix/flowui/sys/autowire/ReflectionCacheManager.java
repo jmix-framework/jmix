@@ -79,7 +79,7 @@ public class ReflectionCacheManager {
     protected final Function<Class<?>, MethodHandles.Lookup> lambdaLookupProvider;
 
     protected final Set<String> supplyMethodsNames = Sets.newHashSet(
-            "Renderer", "EditorComponent", "DateMetadataProvider"
+            "Renderer", "EditorComponent", "DateMetadataProvider", "DownloadHandler"
     );
 
     public ReflectionCacheManager() {

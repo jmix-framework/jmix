@@ -18,13 +18,14 @@ package io.jmix.flowui.kit.component.dropdownbutton;
 
 import com.vaadin.flow.component.Component;
 import io.jmix.flowui.kit.component.HasContent;
+import io.jmix.flowui.kit.component.HasDownloadHandler;
 
 /**
  * Represents an item in a dropdown button that can display a custom component.
  * The {@code ComponentItem} interface allows associating a UI component with
  * the dropdown item and provides methods to manage its content.
  */
-public interface ComponentItem extends DropdownButtonItem, HasContent {
+public interface ComponentItem extends DropdownButtonItem, HasContent, HasDownloadHandler {
 
     /**
      * Sets the content component for the dropdown item.

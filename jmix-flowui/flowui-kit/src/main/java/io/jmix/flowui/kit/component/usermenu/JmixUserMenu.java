@@ -20,9 +20,11 @@ import com.google.common.base.Preconditions;
 import com.vaadin.flow.component.*;
 import com.vaadin.flow.component.contextmenu.MenuItem;
 import com.vaadin.flow.component.dependency.JsModule;
+import com.vaadin.flow.component.download.DownloadTarget;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.shared.HasThemeVariant;
 import com.vaadin.flow.dom.Element;
+import com.vaadin.flow.server.streams.DownloadHandler;
 import com.vaadin.flow.shared.Registration;
 import io.jmix.flowui.kit.action.Action;
 import io.jmix.flowui.kit.component.HasSubParts;
@@ -458,6 +460,27 @@ public class JmixUserMenu<USER> extends Composite<JmixMenuBar>
         public Registration addClickListener(Consumer<ClickEvent<TextUserMenuItem>> listener) {
             return super.addClickListenerInternal(listener);
         }
+
+        @Nullable
+        @Override
+        public DownloadHandler getDownloadHandler() {
+            return item.getDownloadHandler();
+        }
+
+        @Override
+        public void setDownloadHandler(@Nullable DownloadHandler downloadHandler) {
+            item.setDownloadHandler(downloadHandler);
+        }
+
+        @Override
+        public DownloadTarget getDownloadTarget() {
+            return item.getDownloadTarget();
+        }
+
+        @Override
+        public void setDownloadTarget(DownloadTarget downloadTarget) {
+            item.setDownloadTarget(downloadTarget);
+        }
     }
 
     protected static abstract class AbstractTextUserMenuItem extends AbstractUserMenuItem {
@@ -609,6 +632,27 @@ public class JmixUserMenu<USER> extends Composite<JmixMenuBar>
         @Override
         public Registration addClickListener(Consumer<ClickEvent<ComponentUserMenuItem>> listener) {
             return super.addClickListenerInternal(listener);
+        }
+
+        @Nullable
+        @Override
+        public DownloadHandler getDownloadHandler() {
+            return item.getDownloadHandler();
+        }
+
+        @Override
+        public void setDownloadHandler(@Nullable DownloadHandler downloadHandler) {
+            item.setDownloadHandler(downloadHandler);
+        }
+
+        @Override
+        public DownloadTarget getDownloadTarget() {
+            return item.getDownloadTarget();
+        }
+
+        @Override
+        public void setDownloadTarget(DownloadTarget downloadTarget) {
+            item.setDownloadTarget(downloadTarget);
         }
     }
 

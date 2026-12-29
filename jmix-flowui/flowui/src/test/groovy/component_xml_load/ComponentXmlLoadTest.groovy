@@ -19,6 +19,7 @@ package component_xml_load
 import com.vaadin.flow.component.Component
 import com.vaadin.flow.component.HasText
 import com.vaadin.flow.component.button.Button
+import com.vaadin.flow.component.download.DownloadTarget
 import com.vaadin.flow.component.html.Span
 import com.vaadin.flow.component.icon.VaadinIcon
 import com.vaadin.flow.component.progressbar.ProgressBarVariant
@@ -145,6 +146,7 @@ class ComponentXmlLoadTest extends FlowuiTestSpecification {
             icon.element.getAttribute("icon") ==
                     VaadinIcon.YOUTUBE.create().element.getAttribute("icon")
             disableOnClick
+            downloadTarget == DownloadTarget.NEW_TAB
             enabled
             height == "50px"
             iconAfterText
@@ -304,6 +306,8 @@ class ComponentXmlLoadTest extends FlowuiTestSpecification {
             (getItem("viewItem") as ViewUserMenuItem).getText() == "viewItemText"
             (getItem("viewItem") as ViewUserMenuItem).getViewClass() == ComponentView
             (getItem("viewItem") as ViewUserMenuItem).getOpenMode() == OpenMode.DIALOG
+            (getItem("componentItem") as ComponentUserMenuItem).downloadTarget == DownloadTarget.NEW_TAB
+            (getItem("textItem") as TextUserMenuItem).downloadTarget == DownloadTarget.NEW_TAB
             getItem("secondActionItem").item.element.getProperty("tooltip") == "Action Description"
         }
     }
@@ -340,6 +344,8 @@ class ComponentXmlLoadTest extends FlowuiTestSpecification {
             (getItem("secondActionItem") as ActionItem).getAction().getText() == "Action Text"
             ((getItem("componentItem") as ComponentItem).getContent() as Span).getText() == "content"
             (getItem("textItem") as TextItem).getText() == "textItemContent"
+            (getItem("componentItem") as ComponentItem).downloadTarget == DownloadTarget.NEW_TAB
+            (getItem("textItem") as TextItem).downloadTarget == DownloadTarget.NEW_TAB
             getItem("secondActionItem").item.element.getProperty("tooltip") == "Action Description"
         }
     }
@@ -378,6 +384,8 @@ class ComponentXmlLoadTest extends FlowuiTestSpecification {
             (getItem("secondActionItem") as ActionItem).getAction().getText() == "Action Text"
             ((getItem("componentItem") as ComponentItem).getContent() as Span).getText() == "content"
             (getItem("textItem") as TextItem).getText() == "textItemContent"
+            downloadTarget == DownloadTarget.NEW_TAB
+            (getItem("textItem") as TextItem).downloadTarget == DownloadTarget.SAVE_AS_FILE
             getItem("secondActionItem").item.element.getProperty("tooltip") == "Action Description"
         }
     }

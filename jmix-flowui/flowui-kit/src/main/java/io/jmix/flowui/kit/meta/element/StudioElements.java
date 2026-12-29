@@ -349,8 +349,12 @@ interface StudioElements {
                     )
             ),
             propertyGroups = {
-                    StudioPropertyGroups.RequiredId.class
-            })
+                    StudioPropertyGroups.RequiredId.class,
+                    StudioPropertyGroups.DownloadTarget.class
+            },
+            supplyHandlers = @StudioSupplyHandler(
+                    methodName = "setDownloadHandler",
+                    parameterType = "com.vaadin.flow.server.streams.DownloadHandler"))
     DropdownButtonItem componentItem();
 
     @StudioElement(
@@ -464,8 +468,12 @@ interface StudioElements {
             documentationLink = "%VERSION%/flow-ui/vc/components/dropdownButton.html#textItem",
             propertyGroups = {
                     StudioPropertyGroups.RequiredId.class,
-                    StudioPropertyGroups.Text.class
-            })
+                    StudioPropertyGroups.Text.class,
+                    StudioPropertyGroups.DownloadTarget.class
+            },
+            supplyHandlers = @StudioSupplyHandler(
+                    methodName = "setDownloadHandler",
+                    parameterType = "com.vaadin.flow.server.streams.DownloadHandler"))
     DropdownButtonItem textItem();
 
     @StudioElement(
@@ -485,7 +493,10 @@ interface StudioElements {
             xmlElement = StudioXmlElements.TEXT_ITEM,
             isInjectable = false,
             documentationLink = "%VERSION%/flow-ui/vc/components/userMenu.html#textItem",
-            propertyGroups = StudioPropertyGroups.TextUserItemUserMenuItemComponent.class)
+            propertyGroups = StudioPropertyGroups.TextUserItemUserMenuItemComponent.class,
+            supplyHandlers = @StudioSupplyHandler(
+                    methodName = "setDownloadHandler",
+                    parameterType = "com.vaadin.flow.server.streams.DownloadHandler"))
     UserMenuItem textUserItemUserMenuItem();
 
     @StudioElement(
@@ -525,7 +536,10 @@ interface StudioElements {
                             maxCount = 1
                     )
             ),
-            propertyGroups = StudioPropertyGroups.ComponentUserMenuItemComponent.class)
+            propertyGroups = StudioPropertyGroups.ComponentUserMenuItemComponent.class,
+            supplyHandlers = @StudioSupplyHandler(
+                    methodName = "setDownloadHandler",
+                    parameterType = "com.vaadin.flow.server.streams.DownloadHandler"))
     UserMenuItem componentUserMenuItem();
 
     @StudioElement(

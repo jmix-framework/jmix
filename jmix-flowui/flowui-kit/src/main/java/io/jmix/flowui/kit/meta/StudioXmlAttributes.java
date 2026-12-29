@@ -313,6 +313,7 @@ public final class StudioXmlAttributes {
     public static final String DOWNLOAD_BUTTON_ICON = "downloadButtonIcon";
     public static final String DOWNLOAD_BUTTON_TEXT = "downloadButtonText";
     public static final String DOWNLOAD_BUTTON_VISIBLE = "downloadButtonVisible";
+    public static final String DOWNLOAD_TARGET = "downloadTarget";
     public static final String DRAGGABLE = "draggable";
     public static final String DRAG_ALLOWED = "dragAllowed";
     public static final String DRAG_REVERT_DURATION = "dragRevertDuration";

@@ -23,6 +23,7 @@ import com.vaadin.flow.component.accordion.Accordion;
 import com.vaadin.flow.component.accordion.AccordionPanel;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.NativeDetails;
+import com.vaadin.flow.component.html.NativeForm;
 import com.vaadin.flow.component.html.Table;
 import com.vaadin.flow.component.html.TableCaption;
 import com.vaadin.flow.component.html.TableCell;
@@ -141,6 +142,11 @@ public class StudioLayoutComponentProcessor implements StudioPreviewChildProcess
             // Table has no method that takes an index
             parentElement.insertChild(index < 0 ? childCount : Math.min(index, childCount), child.getElement());
             return true;
+        }
+
+        if (parent instanceof NativeForm && child instanceof NativeForm) {
+            // Vaadin throws an exception for a form inside a form
+            return false;
         }
 
         if (parent instanceof HasComponents hasComponents) {

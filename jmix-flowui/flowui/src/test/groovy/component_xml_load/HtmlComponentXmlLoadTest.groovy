@@ -22,13 +22,18 @@ import com.vaadin.flow.component.HtmlContainer
 import com.vaadin.flow.component.InputMode
 import com.vaadin.flow.component.html.AnchorTarget
 import com.vaadin.flow.component.html.IFrame
+import com.vaadin.flow.component.html.Media
 import com.vaadin.flow.component.html.NativeButton
+import com.vaadin.flow.component.html.NativeForm
 import com.vaadin.flow.component.html.OrderedList
 import com.vaadin.flow.component.html.RangeInput
 import com.vaadin.flow.component.html.Span
 import com.vaadin.flow.data.value.ValueChangeMode
 import component_xml_load.screen.HtmlView
+import component_xml_load.screen.MediaWrongChildView
 import io.jmix.flowui.component.image.JmixImage
+import io.jmix.flowui.component.nativeform.JmixNativeForm
+import io.jmix.flowui.exception.GuiDevelopmentException
 import org.springframework.boot.test.context.SpringBootTest
 import test_support.spec.FlowuiTestSpecification
 
@@ -68,7 +73,7 @@ class HtmlComponentXmlLoadTest extends FlowuiTestSpecification {
         where:
         container << ["article", "aside", "descriptionList", "term", "description", "div", "emphasis", "footer", "h1",
                       "h2", "h3", "h4", "h5", "h6", "header", "listItem", "p", "pre", "section", "span",
-                      "unorderedList", "anchor", "htmlObject", "label", "main", "nav", "orderedList"]
+                      "unorderedList", "anchor", "htmlObject", "label", "main", "nav", "orderedList", "nativeForm"]
     }
 
     def "Load specific anchor attributes from XML"() {
@@ -107,6 +112,20 @@ class HtmlComponentXmlLoadTest extends FlowuiTestSpecification {
         def label = htmlView.labelId
 
         label.getFor().orElse("") == "inputId"
+    }
+
+    def "Load specific nativeForm attributes from XML"() {
+        when: "Open the HtmlView"
+        def htmlView = navigateToView(HtmlView.class)
+
+        then: "Specific nativeForm attributes will be loaded"
+        verifyAll(htmlView.nativeFormId) {
+            it instanceof JmixNativeForm
+            action == "formAction"
+            method == NativeForm.Method.GET
+            enctype == NativeForm.Enctype.MULTIPART
+            target.value == AnchorTarget.BLANK.value
+        }
     }
 
     def "Load specific #container attributes from XML"() {
@@ -149,7 +168,7 @@ class HtmlComponentXmlLoadTest extends FlowuiTestSpecification {
         }
 
         where:
-        component << ["hr", "iframe", "param", "nativeDetails"]
+        component << ["hr", "iframe", "param", "nativeDetails", "video", "audio"]
     }
 
     def "Load specific hr attributes from XML"() {
@@ -320,6 +339,38 @@ class HtmlComponentXmlLoadTest extends FlowuiTestSpecification {
             visible
             width == "100px"
         }
+    }
+
+    def "Load specific media attributes from XML"() {
+        when: "Open the HtmlView"
+        def htmlView = navigateToView(HtmlView.class)
+
+        then: "The attributes and the sources of the players are loaded"
+        verifyAll(htmlView.videoId) {
+            autoplay
+            !controlsVisible
+            loop
+            muted
+            playsInline
+            poster == "poster.jpg"
+            preload == Media.Preload.METADATA
+            ariaLabel.get() == "ariaLabelString"
+            ariaLabelledBy.get() == "self"
+            sources*.src == ["video.webm", "video.mp4"]
+            sources*.type == ["video/webm", "video/mp4"]
+        }
+        htmlView.videoSourceId.is(htmlView.videoId.sources[0])
+        htmlView.audioId.controlsVisible
+        htmlView.audioId.sources*.src == ["audio.mp3"]
+    }
+
+    def "A player accepts only sources"() {
+        when: "Open a view with a span in a video"
+        navigateToView(MediaWrongChildView)
+
+        then: "The message names both elements"
+        def e = thrown(GuiDevelopmentException)
+        e.message == "'video' cannot contain 'span'"
     }
 
     def "Load fieldSetId from XML"() {

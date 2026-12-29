@@ -89,6 +89,7 @@ public final class StudioXmlAttributes {
     public static final String AUTOCOMPLETE = "autocomplete";
     public static final String AUTOCORRECT = "autocorrect";
     public static final String AUTOFOCUS = "autofocus";
+    public static final String AUTOPLAY = "autoplay";
     public static final String AUTOSELECT = "autoselect";
     public static final String AUTOSTART = "autostart";
     public static final String AUTO_APPLY = "autoApply";
@@ -232,6 +233,7 @@ public final class StudioXmlAttributes {
     public static final String CONTAIN_SHAPE = "containShape";
     public static final String CONTENT = "content";
     public static final String CONTENT_ALIGNMENT = "contentAlignment";
+    public static final String CONTROLS_VISIBLE = "controlsVisible";
     public static final String COORDINATE_SYSTEM = "coordinateSystem";
     public static final String CROSS_ORIGIN = "crossOrigin";
     public static final String CSS = "css";
@@ -340,6 +342,7 @@ public final class StudioXmlAttributes {
     public static final String EMPTY_STATE_TEXT = "emptyStateText";
     public static final String ENABLED = "enabled";
     public static final String ENABLED_BY_UI_PERMISSIONS = "enabledByUiPermissions";
+    public static final String ENCTYPE = "enctype";
     public static final String END = "end";
     public static final String END_ANGLE = "endAngle";
     public static final String END_DATE_TIME = "endDateTime";
@@ -554,6 +557,7 @@ public final class StudioXmlAttributes {
     public static final String LOG_BASE = "logBase";
     public static final String LONG_PRESS_DELAY = "longPressDelay";
     public static final String LOOKUP_VIEW_ID = "lookupViewId";
+    public static final String LOOP = "loop";
     public static final String MANUAL = "manual";
     public static final String MARGIN = "margin";
     public static final String MARKDOWN = "markdown";
@@ -593,6 +597,7 @@ public final class StudioXmlAttributes {
     public static final String MESSAGES_GROUP = "messagesGroup";
     public static final String META_CLASS = "metaClass";
     public static final String METERS_PER_UNIT = "metersPerUnit";
+    public static final String METHOD = "method";
     public static final String MIDDLE = "middle";
     public static final String MILLISECONDS = "milliseconds";
     public static final String MIN = "min";
@@ -639,6 +644,7 @@ public final class StudioXmlAttributes {
     public static final String MULTI_SORT = "multiSort";
     public static final String MULTI_SORT_ON_SHIFT_CLICK_ONLY = "multiSortOnShiftClickOnly";
     public static final String MULTI_SORT_PRIORITY = "multiSortPriority";
+    public static final String MUTED = "muted";
     public static final String NAME = "name";
     public static final String NAME_GAP = "nameGap";
     public static final String NAME_LOCATION = "nameLocation";
@@ -709,10 +715,12 @@ public final class StudioXmlAttributes {
     public static final String PERIOD = "period";
     public static final String PIXEL_RATIO = "pixelRatio";
     public static final String PLACEHOLDER = "placeholder";
+    public static final String PLAYS_INLINE = "playsInline";
     public static final String POLAR_INDEX = "polarIndex";
     public static final String POLYGON = "polygon";
     public static final String POSITION = "position";
     public static final String POSITION_COORDINATES = "positionCoordinates";
+    public static final String POSTER = "poster";
     public static final String PRECISION = "precision";
     public static final String PREFIX = "prefix";
     public static final String PRELOAD = "preload";

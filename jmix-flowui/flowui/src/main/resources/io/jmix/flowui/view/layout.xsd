@@ -94,6 +94,30 @@
         </xs:restriction>
     </xs:simpleType>
 
+    <xs:simpleType name="mediaPreloadEnum">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="AUTO"/>
+            <xs:enumeration value="METADATA"/>
+            <xs:enumeration value="NONE"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="nativeFormMethodEnum">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="GET"/>
+            <xs:enumeration value="POST"/>
+            <xs:enumeration value="DIALOG"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="nativeFormEnctypeEnum">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="URLENCODED"/>
+            <xs:enumeration value="MULTIPART"/>
+            <xs:enumeration value="PLAIN"/>
+        </xs:restriction>
+    </xs:simpleType>
+
     <xs:simpleType name="importanceTypeEnum">
         <xs:restriction base="xs:string">
             <xs:enumeration value="AUTO"/>
@@ -5642,6 +5666,45 @@
         </xs:complexContent>
     </xs:complexType>
 
+    <!-- Audio, and the base of Video -->
+    <xs:complexType name="mediaHtmlComponent">
+        <xs:complexContent>
+            <xs:extension base="baseHtmlComponent">
+                <xs:sequence>
+                    <xs:element name="source" type="sourceHtmlComponent" minOccurs="0" maxOccurs="unbounded"/>
+                </xs:sequence>
+
+                <xs:attribute name="autoplay" type="xs:boolean"/>
+                <xs:attribute name="controlsVisible" type="xs:boolean"/>
+                <xs:attribute name="loop" type="xs:boolean"/>
+                <xs:attribute name="muted" type="xs:boolean"/>
+                <xs:attribute name="preload" type="mediaPreloadEnum"/>
+
+                <xs:attributeGroup ref="hasAriaLabel"/>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+
+    <!-- Video -->
+    <xs:complexType name="videoHtmlComponent">
+        <xs:complexContent>
+            <xs:extension base="mediaHtmlComponent">
+                <xs:attribute name="playsInline" type="xs:boolean"/>
+                <xs:attribute name="poster" type="xs:string"/>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+
+    <!-- Source -->
+    <xs:complexType name="sourceHtmlComponent">
+        <xs:complexContent>
+            <xs:extension base="baseHtmlComponent">
+                <xs:attribute name="resource" type="xs:string"/>
+                <xs:attribute name="type" type="xs:string"/>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+
     <!-- HtmlObject-->
     <xs:complexType name="htmlObjectComponent">
         <xs:complexContent>
@@ -5708,6 +5771,19 @@
                 <xs:attribute name="summaryText" type="resourceString"/>
 
                 <xs:attributeGroup ref="hasClickNotifierAttributes"/>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+
+    <!-- NativeForm -->
+
+    <xs:complexType name="nativeFormComponent">
+        <xs:complexContent>
+            <xs:extension base="baseHtmlContainer">
+                <xs:attribute name="action" type="xs:string"/>
+                <xs:attribute name="method" type="nativeFormMethodEnum"/>
+                <xs:attribute name="enctype" type="nativeFormEnctypeEnum"/>
+                <xs:attribute name="target" type="anchorTarget"/>
             </xs:extension>
         </xs:complexContent>
     </xs:complexType>
@@ -6196,11 +6272,14 @@
                 <xs:element name="nativeLabel" type="labelComponent"/>
                 <xs:element name="nativeButton" type="nativeButtonComponent"/>
                 <xs:element name="nativeDetails" type="nativeDetailsComponent"/>
+                <xs:element name="nativeForm" type="nativeFormComponent"/>
                 <xs:element name="nativeTable" type="nativeTableComponent"/>
                 <xs:element name="rangeInput" type="rangeInputComponent"/>
                 <xs:element name="article" type="baseClickableHtmlContainer"/>
                 <xs:element name="input" type="inputHtmlComponent"/>
                 <xs:element name="image" type="imageComponent"/>
+                <xs:element name="video" type="videoHtmlComponent"/>
+                <xs:element name="audio" type="mediaHtmlComponent"/>
                 <xs:element name="iframe" type="iframeHtmlComponent"/>
                 <xs:element name="htmlObject" type="htmlObjectComponent"/>
                 <xs:element name="descriptionList" type="baseClickableHtmlContainer"/>

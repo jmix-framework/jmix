@@ -171,6 +171,7 @@ public abstract class BaseLoaderConfig {
         loaders.put("nativeLabel", NativeLabelLoader.class);
         loaders.put("nativeButton", NativeButtonLoader.class);
         loaders.put("nativeDetails", NativeDetailsLoader.class);
+        loaders.put("nativeForm", NativeFormLoader.class);
         loaders.put("nativeTable", NativeTableLoader.class);
         loaders.put("tableCaption", NativeTableLoader.TableCaptionLoader.class);
         loaders.put("tableColumnGroup", NativeTableLoader.TableColumnGroupLoader.class);
@@ -181,5 +182,9 @@ public abstract class BaseLoaderConfig {
         loaders.put("tableRow", NativeTableLoader.TableRowLoader.class);
         loaders.put("tableHeaderCell", NativeTableLoader.TableHeaderCellLoader.class);
         loaders.put("tableDataCell", NativeTableLoader.TableDataCellLoader.class);
+
+        loaders.put("video", VideoLoader.class);
+        loaders.put("audio", AudioLoader.class);
+        loaders.put("source", SourceLoader.class);
     }
 }

@@ -18,11 +18,14 @@ package io.jmix.flowui.kit.meta.component.preview.loader;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.html.Anchor;
+import com.vaadin.flow.component.html.Audio;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.IFrame;
+import com.vaadin.flow.component.html.NativeForm;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.RangeInput;
+import com.vaadin.flow.component.html.Source;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.html.Table;
 import com.vaadin.flow.component.html.TableBody;
@@ -34,6 +37,7 @@ import com.vaadin.flow.component.html.TableFoot;
 import com.vaadin.flow.component.html.TableHead;
 import com.vaadin.flow.component.html.TableHeaderCell;
 import com.vaadin.flow.component.html.TableRow;
+import com.vaadin.flow.component.html.Video;
 import io.jmix.flowui.kit.meta.component.preview.StudioPreviewEnvironment;
 import org.dom4j.Namespace;
 import org.dom4j.tree.BaseElement;
@@ -180,6 +184,36 @@ class StudioHtmlPreviewLoaderTest {
         assertEquals("example", frame.getName().orElseThrow());
         assertEquals("fullscreen", frame.getAllow().orElseThrow());
         assertEquals("allow-scripts", frame.getElement().getAttribute("sandbox"));
+    }
+
+    @Test
+    void testPlayersLoadAttributesWithoutAutoplay() {
+        BaseElement element = element("video");
+        element.addAttribute("autoplay", "true").addAttribute("controlsVisible", "false")
+                .addAttribute("poster", "poster.jpg").addAttribute("preload", "incomplete");
+        Video video = assertInstanceOf(Video.class, loader.load(element, element("view")));
+        assertFalse(video.isAutoplay());
+        assertFalse(video.isControlsVisible());
+        assertEquals("poster.jpg", video.getPoster());
+        assertNull(video.getPreload());
+
+        BaseElement sourceElement = element("source");
+        sourceElement.addAttribute("resource", "video.mp4").addAttribute("type", "video/mp4");
+        Source source = assertInstanceOf(Source.class, loader.load(sourceElement, element("view")));
+        assertEquals("video.mp4", source.getSrc());
+        assertEquals("video/mp4", source.getType());
+
+        assertInstanceOf(Audio.class, loader.load(element("audio"), element("view")));
+    }
+
+    @Test
+    void testNativeFormIsNotSubmittedInDesigner() {
+        BaseElement element = element("nativeForm");
+        element.addAttribute("action", "import").addAttribute("method", "POST").addAttribute("target", "BLANK");
+        NativeForm form = assertInstanceOf(NativeForm.class, loader.load(element, element("view")));
+        assertNull(form.getAction());
+        assertNull(form.getTarget());
+        assertEquals(NativeForm.Method.DIALOG, form.getMethod());
     }
 
     @Test

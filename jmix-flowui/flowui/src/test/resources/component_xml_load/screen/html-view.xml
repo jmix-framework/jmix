@@ -513,6 +513,27 @@
             <nativeLabel text="labelChild"/>
         </nativeLabel>
 
+        <nativeForm id="nativeFormId"
+                    action="formAction"
+                    classNames="cssClassName1, cssClassName2"
+                    css="color: red;"
+                    enabled="true"
+                    enctype="MULTIPART"
+                    height="50px"
+                    maxHeight="55px"
+                    maxWidth="120px"
+                    method="GET"
+                    minHeight="40px"
+                    minWidth="80px"
+                    target="BLANK"
+                    themeNames="badge, primary, small"
+                    title="nativeFormTitle"
+                    visible="true"
+                    whiteSpace="PRE"
+                    width="100px">
+            <span text="nativeFormChild"/>
+        </nativeForm>
+
         <!--        Components-->
         <hr id="hrId"
             classNames="cssClassName1, cssClassName2"
@@ -544,6 +565,44 @@
                 visible="true"
                 width="100px"
                 ariaLabel="ariaLabelString"/>
+
+        <video id="videoId"
+               ariaLabel="ariaLabelString"
+               ariaLabelledBy="self"
+               autoplay="true"
+               classNames="cssClassName1, cssClassName2"
+               controlsVisible="false"
+               css="color: red;"
+               height="50px"
+               loop="true"
+               maxHeight="55px"
+               maxWidth="120px"
+               minHeight="40px"
+               minWidth="80px"
+               muted="true"
+               playsInline="true"
+               poster="poster.jpg"
+               preload="METADATA"
+               title="videoTitle"
+               visible="true"
+               width="100px">
+            <source id="videoSourceId" resource="video.webm" type="video/webm"/>
+            <source resource="video.mp4" type="video/mp4"/>
+        </video>
+
+        <audio id="audioId"
+               classNames="cssClassName1, cssClassName2"
+               css="color: red;"
+               height="50px"
+               maxHeight="55px"
+               maxWidth="120px"
+               minHeight="40px"
+               minWidth="80px"
+               title="audioTitle"
+               visible="true"
+               width="100px">
+            <source resource="audio.mp3" type="audio/mpeg"/>
+        </audio>
 
         <input id="inputId"
                ariaLabel="ariaLabelString"

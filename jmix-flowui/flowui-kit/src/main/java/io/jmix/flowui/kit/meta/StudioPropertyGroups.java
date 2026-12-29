@@ -2298,6 +2298,11 @@ public final class StudioPropertyGroups {
     }
 
     @StudioPropertyGroup
+    public interface SourceComponent extends IdAndVisible, ClassNamesAndCss, HasSizeAttributes, Title, Resource,
+            StringType {
+    }
+
+    @StudioPropertyGroup
     public interface TablePart extends IdAndVisible, ClassNamesAndCss, HasSizeAttributes, Title {
     }
 

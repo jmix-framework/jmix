@@ -20,6 +20,7 @@ import java.util.Set;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.HasComponents;
+import com.vaadin.flow.component.html.NativeForm;
 import com.vaadin.flow.component.html.Table;
 import com.vaadin.flow.component.html.TableColumnGroup;
 import com.vaadin.flow.component.html.TableRow;
@@ -105,7 +106,9 @@ final class StudioPreviewSubtreeBuilder {
             if (childComponent == null) {
                 continue;
             }
-            if (component instanceof HasComponents hasComponents) {
+            if (component instanceof NativeForm) {
+                LAYOUT_PROCESSOR.addChild(component, childComponent, -1);
+            } else if (component instanceof HasComponents hasComponents) {
                 hasComponents.add(childComponent);
             } else if (component instanceof Scroller scroller) {
                 scroller.setContent(childComponent);

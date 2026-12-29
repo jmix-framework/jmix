@@ -116,12 +116,24 @@ public class HtmlView extends StandardView {
     @ViewComponent
     public NativeLabel labelId;
 
+    @ViewComponent
+    public NativeForm nativeFormId;
+
     //Components
     @ViewComponent
     public Hr hrId;
 
     @ViewComponent
     public IFrame iframeId;
+
+    @ViewComponent
+    public Video videoId;
+
+    @ViewComponent
+    public Source videoSourceId;
+
+    @ViewComponent
+    public Audio audioId;
 
     @ViewComponent
     public Input inputId;

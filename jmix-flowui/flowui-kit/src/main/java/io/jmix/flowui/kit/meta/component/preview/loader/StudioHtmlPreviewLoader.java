@@ -57,6 +57,9 @@ class StudioHtmlPreviewLoader implements StudioPreviewComponentLoader {
             Map.entry(StudioXmlElements.HR, Hr::new),
             Map.entry(StudioXmlElements.ANCHOR, Anchor::new),
             Map.entry(StudioXmlElements.IFRAME, IFrame::new),
+            Map.entry(StudioXmlElements.VIDEO, Video::new),
+            Map.entry(StudioXmlElements.AUDIO, Audio::new),
+            Map.entry(StudioXmlElements.SOURCE, Source::new),
             Map.entry(StudioXmlElements.INPUT, Input::new),
             Map.entry(StudioXmlElements.RANGE_INPUT, RangeInput::new),
             Map.entry(StudioXmlElements.LIST_ITEM, ListItem::new),
@@ -78,6 +81,7 @@ class StudioHtmlPreviewLoader implements StudioPreviewComponentLoader {
             Map.entry(StudioXmlElements.NATIVE_LABEL, NativeLabel::new),
             Map.entry(StudioXmlElements.NATIVE_BUTTON, NativeButton::new),
             Map.entry(StudioXmlElements.NATIVE_DETAILS, NativeDetails::new),
+            Map.entry(StudioXmlElements.NATIVE_FORM, NativeForm::new),
             Map.entry(StudioXmlElements.NATIVE_TABLE, Table::new),
             Map.entry(StudioXmlElements.TABLE_CAPTION, TableCaption::new),
             Map.entry(StudioXmlElements.TABLE_COLUMN_GROUP, TableColumnGroup::new),
@@ -176,10 +180,31 @@ class StudioHtmlPreviewLoader implements StudioPreviewComponentLoader {
             loadString(componentElement, "setFor", label::setFor);
         } else if (component instanceof OrderedList list) {
             loadEnum(componentElement, OrderedList.NumberingType.class, "numberingType", list::setType);
+        } else if (component instanceof Media media) {
+            loadMediaAttributes(media, componentElement);
+        } else if (component instanceof Source source) {
+            loadString(componentElement, "resource", source::setSrc);
+            loadString(componentElement, "type", source::setType);
+        } else if (component instanceof NativeForm form) {
+            // Submitting the form must not leave the page of the designer
+            form.setMethod(NativeForm.Method.DIALOG);
         } else {
             loadTableAttributes(component, componentElement);
         }
         return component;
+    }
+
+    protected void loadMediaAttributes(Media media, Element element) {
+        // Without "autoplay": a player must not start in the designer
+        loadBoolean(element, "controlsVisible", media::setControlsVisible);
+        loadBoolean(element, "loop", media::setLoop);
+        loadBoolean(element, "muted", media::setMuted);
+        skipInvalidValue(() -> loadEnum(element, Media.Preload.class, "preload", media::setPreload));
+
+        if (media instanceof Video video) {
+            loadBoolean(element, "playsInline", video::setPlaysInline);
+            loadString(element, "poster", video::setPoster);
+        }
     }
 
     protected void loadTableAttributes(Component component, Element element) {

@@ -18,6 +18,7 @@ package io.jmix.flowui.kit.meta.component;
 
 import com.vaadin.flow.component.html.*;
 import io.jmix.flowui.kit.meta.*;
+import io.jmix.flowui.kit.meta.StudioAvailableChildrenInfo.TagInfo;
 import io.jmix.flowui.kit.meta.StudioXmlElementInitializer.AttributeInitializer;
 import io.jmix.flowui.kit.meta.StudioXmlElementInitializer.ChildXmlElementInitializer;
 
@@ -420,6 +421,34 @@ interface StudioHTMLComponents {
     Image image();
 
     @StudioComponent(
+            name = "Video",
+            classFqn = "com.vaadin.flow.component.html.Video",
+            category = "HTML",
+            xmlElement = StudioXmlElements.VIDEO,
+            icon = "io/jmix/flowui/kit/meta/icon/html/htmlComponent.svg",
+            documentationLink = "%VERSION%/flow-ui/vc/html.html",
+            propertyGroups = StudioHtmlComponentPropertyGroups.VideoHtmlComponent.class,
+            availableChildren = @StudioAvailableChildrenInfo(
+                    availableTags = @TagInfo(qualifiedName = StudioXmlElements.SOURCE, maxCount = 99999)
+            )
+    )
+    Video video();
+
+    @StudioComponent(
+            name = "Audio",
+            classFqn = "com.vaadin.flow.component.html.Audio",
+            category = "HTML",
+            xmlElement = StudioXmlElements.AUDIO,
+            icon = "io/jmix/flowui/kit/meta/icon/html/htmlComponent.svg",
+            documentationLink = "%VERSION%/flow-ui/vc/html.html",
+            propertyGroups = StudioHtmlComponentPropertyGroups.MediaHtmlComponent.class,
+            availableChildren = @StudioAvailableChildrenInfo(
+                    availableTags = @TagInfo(qualifiedName = StudioXmlElements.SOURCE, maxCount = 99999)
+            )
+    )
+    Audio audio();
+
+    @StudioComponent(
             name = "Input",
             classFqn = "com.vaadin.flow.component.html.Input",
             category = "HTML",
@@ -726,6 +755,23 @@ interface StudioHTMLComponents {
             documentationLink = "%VERSION%/flow-ui/vc/html.html",
             propertyGroups = StudioHtmlComponentPropertyGroups.NativeDetailsComponent.class)
     NativeDetails nativeDetails();
+
+    @StudioComponent(
+            name = "NativeForm",
+            classFqn = "io.jmix.flowui.component.nativeform.JmixNativeForm",
+            category = "HTML",
+            xmlElement = StudioXmlElements.NATIVE_FORM,
+            icon = "io/jmix/flowui/kit/meta/icon/html/htmlComponent.svg",
+            documentationLink = "%VERSION%/flow-ui/vc/html.html",
+            propertyGroups = StudioHtmlComponentPropertyGroups.NativeFormComponent.class,
+            propertiesBindings = {
+                    @StudioPropertiesBinding(
+                            source = "dataContainer",
+                            item = "property"
+                    )
+            }
+    )
+    NativeForm nativeForm();
 
     @StudioComponent(
             name = "NativeTable",

@@ -49,6 +49,7 @@ public final class StudioXmlElements {
     public static final String ARTICLE = "article";
     public static final String ASIDE = "aside";
     public static final String ATTRIBUTES = "attributes";
+    public static final String AUDIO = "audio";
     public static final String AVATAR = "avatar";
     public static final String AXIS_LABEL = "axisLabel";
     public static final String AXIS_LINE = "axisLine";
@@ -332,6 +333,7 @@ public final class StudioXmlElements {
     public static final String NAME_TEXT_STYLE = "nameTextStyle";
     public static final String NATIVE_BUTTON = "nativeButton";
     public static final String NATIVE_DETAILS = "nativeDetails";
+    public static final String NATIVE_FORM = "nativeForm";
     public static final String NATIVE_JSON = "nativeJson";
     public static final String NATIVE_LABEL = "nativeLabel";
     public static final String NATIVE_TABLE = "nativeTable";
@@ -505,6 +507,7 @@ public final class StudioXmlElements {
     public static final String VECTOR = "vector";
     public static final String VECTOR_SOURCE = "vectorSource";
     public static final String VERTICAL = "vertical";
+    public static final String VIDEO = "video";
     public static final String VIEW = "view";
     public static final String VIEW_ITEM = "viewItem";
     public static final String VIRTUAL_LIST = "virtualList";

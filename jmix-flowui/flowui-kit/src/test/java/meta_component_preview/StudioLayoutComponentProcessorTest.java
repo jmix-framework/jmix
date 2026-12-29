@@ -24,6 +24,7 @@ import com.vaadin.flow.component.details.Details;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.NativeDetails;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.html.NativeForm;
 import com.vaadin.flow.component.html.Table;
 import com.vaadin.flow.component.html.TableBody;
 import com.vaadin.flow.component.html.TableCaption;
@@ -282,6 +283,19 @@ class StudioLayoutComponentProcessorTest {
         assertTrue(processor.addChild(stepper, foreign, 1));
         assertEquals(List.of(second, foreign, inserted, first), stepper.getSteps());
         assertTrue(other.getSteps().isEmpty());
+    }
+
+    @Test
+    void testNativeFormRefusesNestedForm() {
+        NativeForm form = new NativeForm();
+        Div existing = new Div();
+        Div inserted = new Div();
+
+        assertTrue(processor.addChild(form, existing, -1));
+        assertTrue(processor.addChild(form, inserted, 0));
+        assertFalse(processor.addChild(form, new NativeForm(), -1));
+        assertFalse(processor.addChild(form, new NativeForm(), 0));
+        assertEquals(List.of(inserted, existing), form.getChildren().toList());
     }
 
     @Test

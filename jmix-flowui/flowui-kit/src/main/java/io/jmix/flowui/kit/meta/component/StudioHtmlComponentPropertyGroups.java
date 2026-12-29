@@ -229,6 +229,86 @@ final class StudioHtmlComponentPropertyGroups {
             StudioPropertyGroups.ClickShortcut {
     }
 
+    @StudioPropertyGroup(
+            properties = {
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.AUTOPLAY,
+                            type = StudioPropertyType.BOOLEAN,
+                            category = StudioProperty.Category.GENERAL,
+                            defaultValue = "false"),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.CONTROLS_VISIBLE,
+                            type = StudioPropertyType.BOOLEAN,
+                            category = StudioProperty.Category.GENERAL,
+                            defaultValue = "true"),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.LOOP,
+                            type = StudioPropertyType.BOOLEAN,
+                            category = StudioProperty.Category.GENERAL,
+                            defaultValue = "false"),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.MUTED,
+                            type = StudioPropertyType.BOOLEAN,
+                            category = StudioProperty.Category.GENERAL,
+                            defaultValue = "false"),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.PRELOAD,
+                            type = StudioPropertyType.ENUMERATION,
+                            category = StudioProperty.Category.GENERAL,
+                            classFqn = "com.vaadin.flow.component.html.Media$Preload",
+                            options = {"AUTO", "METADATA", "NONE"})
+            }
+    )
+    public interface MediaHtmlComponent extends BaseHtmlComponent, StudioPropertyGroups.HasAriaLabel {
+    }
+
+    @StudioPropertyGroup(
+            properties = {
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.PLAYS_INLINE,
+                            type = StudioPropertyType.BOOLEAN,
+                            category = StudioProperty.Category.GENERAL,
+                            defaultValue = "false"),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.POSTER,
+                            type = StudioPropertyType.STRING,
+                            category = StudioProperty.Category.GENERAL)
+            }
+    )
+    public interface VideoHtmlComponent extends MediaHtmlComponent {
+    }
+
+    @StudioPropertyGroup(
+            properties = {
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.ACTION,
+                            type = StudioPropertyType.STRING,
+                            category = StudioProperty.Category.GENERAL),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.METHOD,
+                            type = StudioPropertyType.ENUMERATION,
+                            category = StudioProperty.Category.GENERAL,
+                            classFqn = "com.vaadin.flow.component.html.NativeForm$Method",
+                            defaultValue = "POST",
+                            options = {"GET", "POST", "DIALOG"}),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.ENCTYPE,
+                            type = StudioPropertyType.ENUMERATION,
+                            category = StudioProperty.Category.GENERAL,
+                            classFqn = "com.vaadin.flow.component.html.NativeForm$Enctype",
+                            options = {"URLENCODED", "MULTIPART", "PLAIN"}),
+                    @StudioProperty(
+                            xmlAttribute = StudioXmlAttributes.TARGET,
+                            type = StudioPropertyType.ENUMERATION,
+                            category = StudioProperty.Category.GENERAL,
+                            classFqn = "com.vaadin.flow.component.html.AnchorTarget",
+                            defaultValue = "DEFAULT",
+                            options = {"DEFAULT", "SELF", "BLANK", "PARENT", "TOP"})
+            }
+    )
+    public interface NativeFormComponent extends BaseHtmlContainer {
+    }
+
     @StudioPropertyGroup
     public interface NativeTableComponent extends BaseHtmlComponent, StudioPropertyGroups.Enabled,
             StudioPropertyGroups.HasAriaLabel, StudioPropertyGroups.ClickShortcut {

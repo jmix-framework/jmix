@@ -22,6 +22,7 @@ import java.util.Map;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.html.Image;
+import com.vaadin.flow.component.html.NativeForm;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.html.Table;
 import com.vaadin.flow.component.html.TableRow;
@@ -149,6 +150,33 @@ class StudioStandardComponentsPreviewLoaderTest {
 
         assertEquals(2, stepper.getSteps().size());
         assertInstanceOf(VerticalLayout.class, stepper.getSteps().get(0).getContent());
+    }
+
+    @Test
+    void testFragmentContentIsRenderedWithoutNestedForm() {
+        String descriptor = """
+                <fragment xmlns="http://jmix.io/schema/flowui/fragment">
+                    <content>
+                        <nativeForm>
+                            <nativeForm/>
+                            <span/>
+                        </nativeForm>
+                    </content>
+                </fragment>
+                """;
+        FakeEnv environment = new FakeEnv() {
+            @Override
+            public String resolveFragmentDescriptor(String fragmentClassFqn) {
+                return descriptor;
+            }
+        };
+        Element fragment = element("fragment", VIEW_NS);
+        fragment.addAttribute("class", "com.company.FormFragment");
+
+        NativeForm form = (NativeForm) loader.load(fragment, element("view"), environment);
+
+        assertEquals(1, form.getComponentCount());
+        assertInstanceOf(Span.class, form.getComponentAt(0));
     }
 
     @Test

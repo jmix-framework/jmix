@@ -46,6 +46,15 @@ interface StudioHTMLElements {
     DescriptionList.Term term();
 
     @StudioElement(
+            name = "Source",
+            classFqn = "com.vaadin.flow.component.html.Source",
+            xmlElement = StudioXmlElements.SOURCE,
+            target = {"com.vaadin.flow.component.html.Video", "com.vaadin.flow.component.html.Audio"},
+            visible = true,
+            propertyGroups = StudioPropertyGroups.SourceComponent.class)
+    Source source();
+
+    @StudioElement(
             name = "TableCaption",
             classFqn = "com.vaadin.flow.component.html.TableCaption",
             xmlElement = StudioXmlElements.TABLE_CAPTION,

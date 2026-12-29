@@ -601,6 +601,15 @@ public final class StudioPropertyGroups {
     }
 
     @StudioPropertyGroup(properties = @StudioProperty(
+            xmlAttribute = StudioXmlAttributes.CAPTURE,
+            type = StudioPropertyType.ENUMERATION,
+            category = StudioProperty.Category.GENERAL,
+            classFqn = "com.vaadin.flow.component.upload.UploadCapture",
+            options = {"USER", "ENVIRONMENT"}))
+    public interface Capture {
+    }
+
+    @StudioPropertyGroup(properties = @StudioProperty(
             xmlAttribute = StudioXmlAttributes.CELL_TITLE,
             type = StudioPropertyType.LOCALIZED_STRING))
     public interface CellTitle {
@@ -2634,7 +2643,7 @@ public final class StudioPropertyGroups {
     @StudioPropertyGroup
     public interface FileUploadFieldDefaultProperties extends BaseSizedEnabledComponentWithClassName,
             HasRequiredAndValidationAttributes, AcceptedFileTypes, AcceptedMimeTypes, AcceptedFileExtensions,
-            ClearButtonAriaLabel, ClearButtonVisible,
+            Capture, ClearButtonAriaLabel, ClearButtonVisible,
             ConnectingStatusText, CollectionOrInstanceDataContainer, DropAllowedWithTrueDefaultValue, FileNameVisible,
             FileNotSelectedText, FileTooBigText, HelperText, IncorrectFileTypeText, Label, MaxFileSize,
             ProcessingStatusText, Property, ReadOnly, RemainingTimeText, RemainingTimeUnknownText,
@@ -3799,12 +3808,6 @@ public final class StudioPropertyGroups {
                             type = StudioPropertyType.ICON,
                             category = StudioProperty.Category.LOOK_AND_FEEL),
                     @StudioProperty(
-                            xmlAttribute = StudioXmlAttributes.CAPTURE,
-                            type = StudioPropertyType.ENUMERATION,
-                            category = StudioProperty.Category.GENERAL,
-                            classFqn = "com.vaadin.flow.component.upload.UploadCapture",
-                            options = {"USER", "ENVIRONMENT"}),
-                    @StudioProperty(
                             xmlAttribute = StudioXmlAttributes.MAX_FILES,
                             type = StudioPropertyType.INTEGER,
                             category = StudioProperty.Category.VALIDATION),
@@ -3835,7 +3838,7 @@ public final class StudioPropertyGroups {
             }
     )
     public interface UploadComponent extends SizedComponentDefaultProperties, UploadText, UploadIcon,
-            MaxFileSize, AcceptedFileTypesWithGeneralCategory, DropAllowedWithTrueDefaultValue {
+            MaxFileSize, AcceptedFileTypesWithGeneralCategory, DropAllowedWithTrueDefaultValue, Capture {
     }
 
     @StudioPropertyGroup(properties = @StudioProperty(

@@ -17,6 +17,7 @@
 package io.jmix.flowui.xml.layout.loader.component;
 
 import com.google.common.base.Splitter;
+import com.vaadin.flow.component.upload.UploadCapture;
 import com.vaadin.flow.component.upload.UploadI18N;
 import io.jmix.flowui.data.SupportsValueSource;
 import io.jmix.flowui.kit.component.upload.AbstractSingleUploadField;
@@ -61,6 +62,7 @@ public abstract class AbstractUploadFieldLoader<C extends AbstractSingleUploadFi
                 .ifPresent(types -> resultComponent.setAcceptedFileExtensions(types.toArray(new String[0])));
 
         getLoaderSupport().loadBoolean(element, "dropAllowed", resultComponent::setDropAllowed);
+        getLoaderSupport().loadEnum(element, UploadCapture.class, "capture", resultComponent::setCapture);
 
         getIconLoaderSupport().loadIcon(element, "uploadIcon", resultComponent::setUploadIcon);
 

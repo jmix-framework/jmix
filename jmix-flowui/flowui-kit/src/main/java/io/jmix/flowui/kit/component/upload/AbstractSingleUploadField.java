@@ -27,6 +27,7 @@ import com.vaadin.flow.component.html.NativeButton;
 import com.vaadin.flow.component.shared.HasTooltip;
 import com.vaadin.flow.component.shared.SlotUtils;
 import com.vaadin.flow.component.upload.UploadButton;
+import com.vaadin.flow.component.upload.UploadCapture;
 import com.vaadin.flow.component.upload.UploadI18N;
 import com.vaadin.flow.component.upload.UploadManager;
 import com.vaadin.flow.dom.Element;
@@ -545,6 +546,32 @@ public abstract class AbstractSingleUploadField<C extends AbstractSingleUploadFi
      */
     public void setUploadIcon(@Nullable Component icon) {
         uploadButton.setIcon(icon);
+    }
+
+    /**
+     * @return the device input that is used for capturing a new file or {@code null} if not set
+     */
+    @Nullable
+    public UploadCapture getCapture() {
+        return uploadButton.getCapture();
+    }
+
+    /**
+     * Sets the device input to use for capturing a new file, for example {@link UploadCapture#ENVIRONMENT}
+     * to take a photo with the back camera of a phone. On devices that support it, clicking the upload button
+     * then opens the camera or microphone directly instead of the file browser. The type of input is determined
+     * by the accepted MIME types, for example {@code "image/*"} for the camera,
+     * see {@link #setAcceptedMimeTypes(String...)}.
+     * <p>
+     * This is a hint that only mobile browsers follow. Desktop browsers ignore it, even if the computer
+     * has a camera, and open the file browser. It does not restrict which files can be uploaded.
+     * <p>
+     * The default value is {@code null}, which opens the file browser.
+     *
+     * @param capture the device input to use for capturing a new file or {@code null} to choose existing files
+     */
+    public void setCapture(@Nullable UploadCapture capture) {
+        uploadButton.setCapture(capture);
     }
 
     /**

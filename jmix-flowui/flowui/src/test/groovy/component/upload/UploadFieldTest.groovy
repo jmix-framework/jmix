@@ -21,6 +21,7 @@ import com.vaadin.flow.component.UI
 import com.vaadin.flow.component.icon.VaadinIcon
 import com.vaadin.flow.component.internal.UIInternals
 import com.vaadin.flow.component.upload.UploadButton
+import com.vaadin.flow.component.upload.UploadCapture
 import com.vaadin.flow.component.upload.UploadManager
 import com.vaadin.flow.dom.Element
 import com.vaadin.flow.internal.nodefeature.VirtualChildrenList
@@ -100,6 +101,26 @@ class UploadFieldTest extends FlowuiTestSpecification {
         field.uploadButton.text == "t"
         field.uploadButton.icon.is(icon)
         field.uploadIcon.is(icon)
+    }
+
+    def "Capture goes to the upload button"() {
+        when: "A field is created"
+        def field = uiComponents.create(FileUploadField)
+
+        then: "The upload button opens the file browser"
+        field.uploadButton.capture == null
+
+        when: "Capture is set"
+        field.capture = UploadCapture.ENVIRONMENT
+
+        then: "The upload button has it"
+        field.uploadButton.capture == UploadCapture.ENVIRONMENT
+
+        when: "Capture is cleared"
+        field.capture = null
+
+        then: "The upload button opens the file browser again"
+        field.uploadButton.capture == null
     }
 
     def "I18n is pushed to the client"() {

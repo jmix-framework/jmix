@@ -35,6 +35,7 @@
                          property="preview"/>
         <fileUploadField id="xmlFileUploadField"
                          acceptedFileTypes=".jpg"
+                         capture="ENVIRONMENT"
                          classNames="custom-className"
                          clearButtonAriaLabel="clearButtonAriaLabel"
                          connectingStatusText="connectingStatusText"

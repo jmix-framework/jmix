@@ -18,6 +18,7 @@ package component_xml_load
 
 import com.vaadin.flow.component.shared.Tooltip
 import com.vaadin.flow.component.upload.UploadButton
+import com.vaadin.flow.component.upload.UploadCapture
 import component_xml_load.screen.FileUploadFieldView
 import io.jmix.core.DataManager
 import io.jmix.core.FileRef
@@ -68,6 +69,7 @@ class FileUploadFieldXmlLoadTest extends FlowuiTestSpecification {
         then: "FileUploadField attributes should be loaded"
         def field = view.xmlFileUploadField
         field.acceptedFileTypes[0] == ".jpg"
+        field.capture == UploadCapture.ENVIRONMENT
         field.classNames[0] == "custom-className"
         field.style.get("color") == "red"
         field.clearButtonAriaLabel == "clearButtonAriaLabel"

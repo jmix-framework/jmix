@@ -35,6 +35,7 @@
                                 property="attachment"/>
         <fileStorageUploadField id="xmlFileStorageUploadField"
                                 acceptedFileTypes=".jpg"
+                                capture="ENVIRONMENT"
                                 classNames="custom-className"
                                 clearButtonAriaLabel="clearButtonAriaLabel"
                                 connectingStatusText="connectingStatusText"

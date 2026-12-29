@@ -5270,6 +5270,7 @@
                 <xs:attribute name="acceptedFileExtensions" type="xs:string"/>
                 <xs:attribute name="uploadIcon" type="jmixFontIconEnum"/>
                 <xs:attribute name="dropAllowed" type="xs:boolean"/>
+                <xs:attribute name="capture" type="uploadCaptureEnum"/>
 
                 <xs:attributeGroup ref="hasRequired"/>
                 <xs:attributeGroup ref="hasValidation"/>

@@ -26,6 +26,9 @@ import io.jmix.flowui.data.EntityValueSource;
 import io.jmix.flowui.data.SupportsValueSource;
 import io.jmix.flowui.facet.UrlQueryParametersFacet.UrlQueryParametersChangeEvent;
 import io.jmix.flowui.facet.urlqueryparameters.FieldUrlQueryParametersSupport.ValueType;
+import io.jmix.flowui.model.DataContext;
+import io.jmix.flowui.view.View;
+import io.jmix.flowui.view.ViewControllerUtils;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -44,8 +47,9 @@ import java.util.function.Function;
  * component itself. If it cannot be determined or the field holds a collection, set both
  * {@link #setSerializer(Function) serializer} and {@link #setDeserializer(Function) deserializer}.
  * <p>
- * A field with a data binding changes only the entity that is in the data container when the view is initialized.
- * So the binder suits an object that holds the view parameters, but not the entity edited in a detail view.
+ * A field with a data binding changes only the entity that is in the data container when the view is initialized
+ * and is not tracked by {@link DataContext}. So the binder suits an object that holds the view parameters, but not
+ * the entity edited in a detail view. Create such an object with {@code Metadata} or {@code DataManager}.
  *
  * @param <V> type of the field value; the model value if the component distinguishes it from the presentation one
  */
@@ -102,7 +106,7 @@ public class FieldUrlQueryParametersBinder<V> extends AbstractUrlQueryParameters
     @SuppressWarnings("unchecked")
     @Override
     public void applyInitialState() {
-        if (isAnotherEntityBound()) {
+        if (isBoundEntityProtected()) {
             return;
         }
 
@@ -127,8 +131,8 @@ public class FieldUrlQueryParametersBinder<V> extends AbstractUrlQueryParameters
     }
 
     protected void applyParameterValue(String parameterValue) {
-        if (isAnotherEntityBound()) {
-            log.info("Cannot apply URL parameter '{}'. The field is bound to an entity set after the initialization",
+        if (isBoundEntityProtected()) {
+            log.info("Cannot apply URL parameter '{}'. The field is bound to an entity that the view can save",
                     getParameter());
             return;
         }
@@ -151,11 +155,24 @@ public class FieldUrlQueryParametersBinder<V> extends AbstractUrlQueryParameters
     }
 
     /**
-     * An entity set to the container after the initialization, e.g. the one loaded by a detail view, must not be
-     * changed: the view may save this change to the database later.
+     * An entity that the view edits must not be changed: the view may save this change to the database later.
+     * It is either set to the container after the initialization or, if the binder is registered after that,
+     * already tracked by the data context.
      */
-    protected boolean isAnotherEntityBound() {
-        return initialStateSaved && getBoundEntity() != initialEntity;
+    protected boolean isBoundEntityProtected() {
+        Object entity = getBoundEntity();
+        return initialStateSaved && entity != initialEntity
+                || entity != null && isTrackedByDataContext(entity);
+    }
+
+    protected boolean isTrackedByDataContext(Object entity) {
+        View<?> view = findParent(getComponent(), View.class);
+        if (view == null) {
+            return false;
+        }
+
+        DataContext dataContext = ViewControllerUtils.getViewData(view).getDataContextOrNull();
+        return dataContext != null && dataContext.contains(entity);
     }
 
     @Nullable

@@ -18,6 +18,8 @@ package facet.url_query_parameters
 
 import com.google.common.base.Throwables
 import com.vaadin.flow.router.QueryParameters
+import com.vaadin.flow.router.RouteParameters
+import facet.url_query_parameters.view.EditedEntityUrlQueryParamsTestView
 import facet.url_query_parameters.view.FieldUrlQueryParamsTestView
 import facet.url_query_parameters.view.UnknownTypeFieldUrlQueryParamsTestView
 import io.jmix.core.DataManager
@@ -306,6 +308,23 @@ class FieldUrlQueryParametersBinderTest extends FlowuiTestSpecification {
 
         then:
         loadedOrder.number == "loaded"
+    }
+
+    def "#kind entity is not changed by a binder registered when the view already edits it"() {
+        when: "the field is in a tab that has not been opened"
+        ui.navigate(EditedEntityUrlQueryParamsTestView,
+                new RouteParameters("id", kind == "new" ? "new" : customer.id as String),
+                QueryParameters.simple([nameField: "changed"]))
+        def view = ui.internals.activeRouterTargetsChain.first() as EditedEntityUrlQueryParamsTestView
+
+        then:
+        view.customerDc.item.name == name
+        view.nameField.typedValue == name
+
+        where:
+        kind       || name
+        "existing" || "Bob"
+        "new"      || null
     }
 
     def "view with a field of an unknown type fails to open"() {

@@ -98,7 +98,7 @@ public abstract class AbstractUrlQueryParametersBinder implements UrlQueryParame
     }
 
     private String addFragmentPrefix(@Nullable Component component, String parameterName) {
-        Fragment<?> fragment = findFragment(component);
+        Fragment<?> fragment = findParent(component, Fragment.class);
         if (fragment == null) {
             return parameterName;
         }
@@ -115,14 +115,17 @@ public abstract class AbstractUrlQueryParametersBinder implements UrlQueryParame
         return addFragmentPrefix(getParentOrOwningTabSheet(fragment), localId + "_" + parameterName);
     }
 
+    /**
+     * Returns the closest parent of the given type, even if the component is in a tab that has not been opened yet.
+     */
     @Nullable
-    private Fragment<?> findFragment(@Nullable Component component) {
+    protected <T extends Component> T findParent(@Nullable Component component, Class<T> parentType) {
         Component current = component;
-        while (current != null && !(current instanceof Fragment)) {
+        while (current != null && !parentType.isInstance(current)) {
             current = getParentOrOwningTabSheet(current);
         }
 
-        return (Fragment<?>) current;
+        return parentType.cast(current);
     }
 
     @Nullable

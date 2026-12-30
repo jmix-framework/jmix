@@ -208,6 +208,16 @@ public class TreeDataGrid<E> extends JmixTreeGrid<E> implements ListDataComponen
     }
 
     @Override
+    public boolean isSelectOnItemClick() {
+        return gridDelegate.isSelectOnItemClick();
+    }
+
+    @Override
+    public void setSelectOnItemClick(boolean selectOnItemClick) {
+        gridDelegate.setSelectOnItemClick(selectOnItemClick);
+    }
+
+    @Override
     protected BiFunction<Renderer<E>, String, Column<E>> getDefaultColumnFactory() {
         return gridDelegate.getDefaultColumnFactory();
     }

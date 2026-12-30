@@ -99,6 +99,8 @@ public abstract class AbstractGridDelegate<C extends Grid<E> & ListDataComponent
     // own selection listeners registration is needed to keep listeners if selection model is changed
     protected Set<SelectionListener<Grid<E>, E>> selectionListeners = new HashSet<>();
 
+    protected boolean selectOnItemClick;
+
     protected Set<ComponentEventListener<ItemDoubleClickEvent<E>>> itemDoubleClickListeners = new HashSet<>();
     protected Consumer<EnterPressEvent<C>> enterPressHandler;
 
@@ -371,6 +373,18 @@ public abstract class AbstractGridDelegate<C extends Grid<E> & ListDataComponent
         component.setSelectionMode(multiSelect
                 ? Grid.SelectionMode.MULTI
                 : Grid.SelectionMode.SINGLE);
+    }
+
+    public boolean isSelectOnItemClick() {
+        return selectOnItemClick;
+    }
+
+    public void setSelectOnItemClick(boolean selectOnItemClick) {
+        this.selectOnItemClick = selectOnItemClick;
+
+        if (getSelectionModel() instanceof GridMultiSelectionModel<E> multiSelectionModel) {
+            multiSelectionModel.setSelectOnItemClick(selectOnItemClick);
+        }
     }
 
     public Registration addSelectionListener(SelectionListener<Grid<E>, E> listener) {
@@ -649,6 +663,11 @@ public abstract class AbstractGridDelegate<C extends Grid<E> & ListDataComponent
         if (selectionModel instanceof GridNoneSelectionModel) {
             detachSelectionListener();
             return;
+        }
+
+        // Each change of the selection mode creates a new selection model with default settings.
+        if (selectOnItemClick && selectionModel instanceof GridMultiSelectionModel<E> multiSelectionModel) {
+            multiSelectionModel.setSelectOnItemClick(true);
         }
 
         if (!selectionListeners.isEmpty()) {

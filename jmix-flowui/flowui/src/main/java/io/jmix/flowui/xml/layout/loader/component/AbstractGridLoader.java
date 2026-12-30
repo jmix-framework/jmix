@@ -132,6 +132,7 @@ public abstract class AbstractGridLoader<T extends Grid & EnhancedDataGrid & Has
         loadBoolean(element, "allRowsVisible", resultComponent::setAllRowsVisible);
         loadEnum(element, GridDropMode.class, "dropMode", resultComponent::setDropMode);
         loadBoolean(element, "detailsVisibleOnClick", resultComponent::setDetailsVisibleOnClick);
+        loadBoolean(element, "selectOnItemClick", resultComponent::setSelectOnItemClick);
         loadEnum(element, SelectionMode.class, "selectionMode", this::setSelectionMode);
         loadBoolean(element, "columnReorderingAllowed", resultComponent::setColumnReorderingAllowed);
         loadEnum(element, NestedNullBehavior.class, "nestedNullBehavior", resultComponent::setNestedNullBehavior);

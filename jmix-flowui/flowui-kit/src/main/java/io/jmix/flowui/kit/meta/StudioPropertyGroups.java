@@ -1698,6 +1698,14 @@ public final class StudioPropertyGroups {
     }
 
     @StudioPropertyGroup(properties = @StudioProperty(
+            xmlAttribute = StudioXmlAttributes.SELECT_ON_ITEM_CLICK,
+            type = StudioPropertyType.BOOLEAN,
+            category = StudioProperty.Category.GENERAL,
+            defaultValue = "false"))
+    public interface SelectOnItemClick {
+    }
+
+    @StudioPropertyGroup(properties = @StudioProperty(
             xmlAttribute = StudioXmlAttributes.SHORTCUT_COMBINATION,
             type = StudioPropertyType.SHORTCUT_COMBINATION,
             category = StudioProperty.Category.GENERAL))
@@ -2641,8 +2649,8 @@ public final class StudioPropertyGroups {
             GridAlignSelf, JustifySelf, AriaLabel, AggregationPosition, AllRowsVisible, Colspan,
             ColumnReorderingAllowed, CollectionDataContainer, DropMode, EmptyStateText, HasHeightAttributes, MaxWidth,
             MetaClassTypeParameterE, MultiSort, MultiSortOnShiftClickOnly, MultiSortPriority,
-            NestedNullBehavior, PageSizeWithDefaultValue50, RowsDraggable, SelectionMode, HasFocusableAttributes,
-            GridThemeNames, WidthWithInitialValue100, EditorBuffered, ColumnRendering {
+            NestedNullBehavior, PageSizeWithDefaultValue50, RowsDraggable, SelectionMode, SelectOnItemClick,
+            HasFocusableAttributes, GridThemeNames, WidthWithInitialValue100, EditorBuffered, ColumnRendering {
     }
 
     @StudioPropertyGroup

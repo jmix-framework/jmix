@@ -16,6 +16,7 @@
 
 package component.grid
 
+import com.vaadin.flow.component.grid.GridMultiSelectionModel
 import component.grid.view.DataGridTestView
 import io.jmix.flowui.Actions
 import io.jmix.flowui.UiComponents
@@ -103,5 +104,42 @@ class DataGridTest extends FlowuiTestSpecification {
               """
 
         thrown(IndexOutOfBoundsException)
+    }
+
+    def "Selection on item click is applied to the current selection model"() {
+        def dataGrid = uiComponents.create(DataGrid)
+
+        when: "Multi-selection is enabled"
+        dataGrid.setMultiSelect(true)
+        def selectionModel = dataGrid.selectionModel as GridMultiSelectionModel
+
+        then: "A click on a row does not select it by default"
+        !selectionModel.selectOnItemClick
+
+        when:
+        dataGrid.setSelectOnItemClick(true)
+
+        then:
+        selectionModel.selectOnItemClick
+
+        when:
+        dataGrid.setSelectOnItemClick(false)
+
+        then:
+        !selectionModel.selectOnItemClick
+    }
+
+    def "Selection on item click is kept when the selection mode changes"() {
+        def dataGrid = uiComponents.create(DataGrid)
+        dataGrid.setMultiSelect(true)
+        dataGrid.setSelectOnItemClick(true)
+
+        when: "Multi-selection is disabled and enabled again"
+        dataGrid.setMultiSelect(false)
+        dataGrid.setMultiSelect(true)
+
+        then:
+        dataGrid.selectOnItemClick
+        (dataGrid.selectionModel as GridMultiSelectionModel).selectOnItemClick
     }
 }

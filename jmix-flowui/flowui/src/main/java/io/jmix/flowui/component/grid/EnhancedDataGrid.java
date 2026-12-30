@@ -93,6 +93,30 @@ public interface EnhancedDataGrid<T> {
     JmixGridContextMenu<T> getContextMenu();
 
     /**
+     * @return {@code true} if a click on a row toggles its selection when multi-selection is enabled,
+     * {@code false} otherwise
+     */
+    boolean isSelectOnItemClick();
+
+    /**
+     * Sets whether a click anywhere on a row toggles its selection when multi-selection is enabled.
+     * If {@code false}, a click on a row does not change its selection.
+     * <p>
+     * The setting has no effect in other selection modes, but the grid keeps it and applies it each time
+     * multi-selection is enabled, for example, when a view is opened for lookup.
+     * <p>
+     * If the grid has item details that are shown on click, the same click also opens or closes them, see
+     * {@link Grid#setDetailsVisibleOnClick(boolean)}.
+     * <p>
+     * A double click toggles the selection twice, so selection listeners are notified about both changes.
+     * <p>
+     * The default value is {@code false}.
+     *
+     * @param selectOnItemClick whether a click on a row toggles its selection
+     */
+    void setSelectOnItemClick(boolean selectOnItemClick);
+
+    /**
      * @return a shortcut combination for applying {@link DataGridHeaderFilter}
      */
     @Nullable

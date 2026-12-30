@@ -3834,6 +3834,7 @@
                 <xs:attribute name="allRowsVisible" type="xs:boolean"/>
                 <xs:attribute name="editorBuffered" type="xs:boolean"/>
                 <xs:attribute name="selectionMode" type="gridSelectionMode"/>
+                <xs:attribute name="selectOnItemClick" type="xs:boolean"/>
                 <xs:attribute name="detailsVisibleOnClick" type="xs:boolean"/>
                 <xs:attribute name="columnReorderingAllowed" type="xs:boolean"/>
                 <xs:attribute name="nestedNullBehavior" type="gridNestedNullBehaviorEnum"/>

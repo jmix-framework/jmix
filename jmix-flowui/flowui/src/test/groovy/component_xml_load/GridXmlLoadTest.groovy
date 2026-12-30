@@ -19,6 +19,7 @@ package component_xml_load
 import com.vaadin.flow.component.HasText
 import com.vaadin.flow.component.grid.ColumnTextAlign
 import com.vaadin.flow.component.grid.Grid
+import com.vaadin.flow.component.grid.GridMultiSelectionModel
 import com.vaadin.flow.component.grid.dnd.GridDropMode
 import com.vaadin.flow.component.UI
 import com.vaadin.flow.component.html.Anchor
@@ -110,6 +111,7 @@ class GridXmlLoadTest extends FlowuiTestSpecification {
             pageSize == 20
             rowsDraggable
             emptyStateText == "emptyStateText"
+            (selectionModel as GridMultiSelectionModel).selectOnItemClick
             tabIndex == 3
             themeNames.containsAll(["column-borders", "compact"])
             visible
@@ -436,6 +438,7 @@ class GridXmlLoadTest extends FlowuiTestSpecification {
             pageSize == 20
             rowsDraggable
             emptyStateText == "emptyStateText"
+            (selectionModel as GridMultiSelectionModel).selectOnItemClick
             tabIndex == 3
             themeNames.containsAll(["column-borders", "compact"])
             visible

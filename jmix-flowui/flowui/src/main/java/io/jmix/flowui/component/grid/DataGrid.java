@@ -225,6 +225,16 @@ public class DataGrid<E> extends JmixGrid<E> implements ListDataComponent<E>, Mu
     }
 
     @Override
+    public boolean isSelectOnItemClick() {
+        return gridDelegate.isSelectOnItemClick();
+    }
+
+    @Override
+    public void setSelectOnItemClick(boolean selectOnItemClick) {
+        gridDelegate.setSelectOnItemClick(selectOnItemClick);
+    }
+
+    @Override
     protected BiFunction<Renderer<E>, String, Column<E>> getDefaultColumnFactory() {
         return gridDelegate.getDefaultColumnFactory();
     }

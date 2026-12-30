@@ -830,6 +830,7 @@ public final class StudioXmlAttributes {
     public static final String SELECT_LONG_PRESS_DELAY = "selectLongPressDelay";
     public static final String SELECT_MIN_DISTANCE = "selectMinDistance";
     public static final String SELECT_MIRROR = "selectMirror";
+    public static final String SELECT_ON_ITEM_CLICK = "selectOnItemClick";
     public static final String SELECT_OVERLAP = "selectOverlap";
     public static final String SELECT_ROW = "selectRow";
     public static final String SEPARATOR = "separator";

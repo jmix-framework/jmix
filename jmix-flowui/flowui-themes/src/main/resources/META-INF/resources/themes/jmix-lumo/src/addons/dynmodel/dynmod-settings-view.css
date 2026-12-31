@@ -45,64 +45,62 @@
     }
 }
 
-.dynmod-settings-view .dynmod-attribute-features {
-    display: flex;
-    flex-wrap: nowrap;
-    gap: var(--lumo-space-xs);
-    align-items: center;
-    overflow: hidden;
-}
-
-/* Badges keep their own width and stay on one line, so a row never grows past the standard height. */
-.dynmod-settings-view .dynmod-attribute-features > * {
-    flex: 0 0 auto;
-    white-space: nowrap;
-}
-
 .dynmod-settings-view {
     container-type: inline-size;
     container-name: dynmod-settings-view;
 }
 
 .dynmod-settings-view .header-box {
-    align-items: end;
+    align-items: center;
     flex-wrap: wrap;
-    gap: var(--vaadin-gap-s);
+    gap: var(--lumo-space-s);
     width: 100%;
+    min-height: var(--lumo-size-m);
+    flex: none;
 }
 
-/* The editor mode switch starts the row, and the buttons go to the end. */
-.dynmod-settings-view .header-box .editor-mode-field {
-    margin-inline-end: auto;
+/* The editor mode switch starts the row and the buttons end it, also when they wrap to a row of their own. */
+.dynmod-settings-view .header-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--lumo-space-s);
+    margin-inline-start: auto;
 }
 
-.dynmod-settings-view .entities-layout {
-    display: grid;
-    grid-template-columns: 1fr 2fr;
-    gap: var(--vaadin-gap-s);
+/* The gaps separate the buttons; with margins the row would be higher than in a mode without buttons. */
+.dynmod-settings-view .header-actions vaadin-button {
+    margin-block: 0;
 }
 
-@container dynmod-settings-view (max-width: 1280px) {
-    .dynmod-settings-view .entities-layout {
-        grid-template-columns: 1fr 1fr;
-    }
+/* The number of changes appears and goes without moving anything. On a phone it takes two lines, as high as a button. */
+.dynmod-settings-view .header-actions.apply-actions {
+    flex-wrap: nowrap;
 }
 
-@container dynmod-settings-view (max-width: 1024px) {
-    .dynmod-settings-view .entities-layout {
-        grid-template-columns: 1fr;
-    }
+.dynmod-settings-view .changes-text {
+    align-self: center;
+    min-width: 0;
+    color: var(--lumo-secondary-text-color);
+    line-height: 1.1;
+    text-align: end;
+}
+
+/* The number of problems leads to them, so it is a button. In a phone there is no room for a text beside the number. */
+.dynmod-settings-view .problem-count {
+    display: none;
 }
 
 @container dynmod-settings-view (max-width: 640px) {
-    .dynmod-settings-view .header-box {
-        flex-direction: column;
-        align-items: start;
+    .dynmod-settings-view .header-box .editor-mode-field {
+        flex: 1 0 100%;
     }
 
-    .dynmod-settings-view .header-box .editor-mode-field {
-        align-self: stretch;
-        margin-inline-end: 0;
+    .dynmod-settings-view .problems-button::part(label) {
+        display: none;
+    }
+
+    .dynmod-settings-view .problem-count {
+        display: inline;
     }
 }
 

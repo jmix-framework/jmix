@@ -1,0 +1,654 @@
+/*
+ * Copyright 2026 Haulmont.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/* Visual mode of the Dynamic Model settings view. */
+
+/* The tree and the form of the selected element stand side by side, and one under the other in a narrow view. */
+.dynmod-visual-editor {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: var(--lumo-space-m);
+}
+
+@container dynmod-settings-view (max-width: 1024px) {
+    .dynmod-visual-editor {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    }
+}
+
+/* The buttons stay above the tree, which takes the rest of the height and scrolls its rows itself. */
+.dynmod-visual-editor .model-tree-box {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-s);
+    min-height: 0;
+}
+
+/* All the buttons fit in one row above the narrowest tree that stands beside the form. */
+.dynmod-visual-editor .model-tree-box .buttons-panel {
+    gap: var(--lumo-space-s);
+}
+
+.dynmod-visual-editor .model-tree {
+    flex: 1 1 0;
+    min-height: 0;
+}
+
+/* The border is the one of the tree. */
+.dynmod-visual-editor .element-form-box {
+    display: flex;
+    box-sizing: border-box;
+    overflow: auto;
+    border: 1px solid var(--lumo-contrast-20pct);
+    padding: var(--lumo-space-m);
+}
+
+.dynmod-visual-editor .no-selection-text {
+    margin: auto;
+    color: var(--lumo-secondary-text-color);
+    text-align: center;
+}
+
+/* The header says which element is selected. The kind follows the name on the same line, or goes below a long name. */
+.dynmod-visual-editor .element-box {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-l);
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.dynmod-visual-editor .element-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--lumo-space-xs) var(--lumo-space-s);
+}
+
+.dynmod-visual-editor .element-icon {
+    flex: none;
+    --vaadin-icon-size: var(--lumo-icon-size-s);
+    color: var(--lumo-secondary-text-color);
+}
+
+.dynmod-visual-editor .element-title {
+    flex: 1 1 8em;
+    min-width: 0;
+    margin: 0;
+    font-size: var(--lumo-font-size-xl);
+    overflow-wrap: anywhere;
+}
+
+.dynmod-visual-editor .element-title.placeholder,
+.dynmod-visual-editor .element-kind,
+.dynmod-visual-editor .element-path {
+    color: var(--lumo-secondary-text-color);
+}
+
+.dynmod-visual-editor .element-path {
+    flex: 1 0 100%;
+    font-size: var(--lumo-font-size-s);
+    overflow-wrap: anywhere;
+}
+
+/* The badge with the problems that no field of the form shows. */
+.dynmod-visual-editor .element-problems {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Several problems in one badge. The gap tells where the next one begins when a text wraps. */
+.dynmod-visual-editor .element-problems .problem-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-xs);
+}
+
+/* The form of an element: groups of fields one under another, and texts between them. In Lumo a field with a label has a
+   space above the label, so the groups need no gap, and the first one stands closer to the header. */
+.dynmod-visual-editor .element-form {
+    display: flex;
+    flex-direction: column;
+    margin-block-start: calc(-1 * var(--lumo-space-m));
+}
+
+.dynmod-visual-editor .element-form .form-text {
+    margin-block-start: var(--lumo-space-m);
+    color: var(--lumo-secondary-text-color);
+}
+
+/* Lumo hides the placeholder of a read-only field, but in a form it says what an empty value means. */
+.dynmod-visual-editor .element-form [readonly] > input:placeholder-shown {
+    opacity: 1;
+}
+
+/* In Lumo a read-only value has the color of a placeholder, so the placeholder would look like a value. */
+.dynmod-visual-editor .element-form [readonly] > :is(input, textarea):not(:placeholder-shown),
+.dynmod-visual-editor .element-form [readonly] > [slot="value"]:not([placeholder]) {
+    color: var(--lumo-body-text-color);
+}
+
+/* The title of a part of a long form. */
+.dynmod-visual-editor .form-section-title {
+    margin: var(--lumo-space-m) 0 0;
+    padding-block-start: var(--lumo-space-m);
+    border-block-start: 1px solid var(--lumo-contrast-10pct);
+    font-size: var(--lumo-font-size-l);
+}
+
+/* A badge that explains the fields below it. It stands out among the helper texts, and its text may take several lines. */
+.dynmod-visual-editor .form-notice {
+    align-self: center;
+    align-items: flex-start;
+    max-width: 100%;
+    height: auto;
+    margin-block-start: var(--lumo-space-m);
+    white-space: normal;
+    padding-block: var(--lumo-space-xs);
+    /* The corners do not grow with the number of lines. Otherwise they come near the icon, which is at the first one. */
+    border-radius: 0.6lh;
+}
+
+.dynmod-visual-editor .element-problems .form-notice {
+    margin-block-start: 0;
+}
+
+/* The notice, the language and the expression are groups of the form themselves, so the box around them has no layout.
+   So are the notice and the field of an element that is only code, and the parts of the menu item, of the descriptor and
+   of the labels of a view. */
+.dynmod-visual-editor .element-form .expression-box,
+.dynmod-visual-editor .element-form .code-box,
+.dynmod-visual-editor .element-form .menu-item-box,
+.dynmod-visual-editor .element-form .descriptor-box,
+.dynmod-visual-editor .element-form .view-labels-box {
+    display: contents;
+}
+
+/* A switch has no label above it, and it would be too close to the title of its section. It is as wide as its text, so
+   that a click on the empty place beside it does not switch it. */
+.dynmod-visual-editor .section-switch {
+    align-self: flex-start;
+    margin-block-start: var(--lumo-space-s);
+}
+
+/* Several lines of code with the label and the helper text. */
+.dynmod-visual-editor .element-form .expression-field {
+    height: 13em;
+}
+
+/* A handler has more room, since its Groovy code can have many lines. */
+.dynmod-visual-editor .element-form .handler-field {
+    height: clamp(13em, 34vh, 32em);
+}
+
+/* The code of an operation or a hook takes the rest of the height of the form area. */
+.dynmod-visual-editor .element-content:has(.code-field) {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+}
+
+.dynmod-visual-editor .element-form:has(.code-field) {
+    flex: 1 0 auto;
+}
+
+.dynmod-visual-editor .element-form .code-field {
+    flex: 1 0 22em;
+    width: 100%;
+    height: auto;
+}
+
+/* A segment group has no padding, and its label would be too close to the field above. A field with a label has this one
+   in Lumo. */
+.dynmod-visual-editor .element-form .segment-group[has-label] {
+    padding-top: var(--lumo-space-m);
+}
+
+/* The XML of a view. The form scrolls when the pointer is outside the editor, so in a low window the editor is lower than
+   the form area. */
+.dynmod-visual-editor .element-form .source-field {
+    width: 100%;
+    height: clamp(20em, 60vh, 48em);
+}
+
+@container dynmod-settings-view (max-width: 1024px) {
+    .dynmod-visual-editor .element-form .source-field {
+        height: clamp(16em, 32vh, 32em);
+    }
+}
+
+/* The button that opens the text in a large window. It takes a column of the editor, which is kept narrow. */
+.dynmod-visual-editor .large-editor-button {
+    --lumo-button-size: var(--lumo-size-xs);
+    min-width: var(--lumo-button-size);
+    height: var(--lumo-button-size);
+    margin: 0;
+    padding: 0;
+}
+
+/* The button that removes what the badge above it names. */
+.dynmod-visual-editor .remove-settings-button {
+    align-self: center;
+    margin-block-start: var(--lumo-space-m);
+}
+
+/* The button that makes the XML, and what it does. The text looks like the helper text of a field, and so do the texts of
+   a table below. */
+.dynmod-visual-editor .generate-source-box {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lumo-space-xs) var(--lumo-space-s);
+    margin-block-start: var(--lumo-space-m);
+}
+
+.dynmod-visual-editor .generate-source-text {
+    flex: 1 1 16em;
+    color: var(--lumo-secondary-text-color);
+    font-size: var(--lumo-font-size-xs);
+    line-height: var(--lumo-line-height-xs);
+}
+
+/* A table of fields in a form: the rows of a list, a title above them and a button below them. */
+.dynmod-visual-editor .editable-table {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--lumo-space-s);
+    margin-block-start: var(--lumo-space-m);
+    container: dynmod-editable-table / inline-size;
+}
+
+.dynmod-visual-editor .editable-table-title {
+    font-weight: 500;
+}
+
+.dynmod-visual-editor .editable-table-helper-text {
+    color: var(--lumo-secondary-text-color);
+    font-size: var(--lumo-font-size-xs);
+    line-height: var(--lumo-line-height-xs);
+    overflow-wrap: anywhere;
+}
+
+/* The frame is the one of the tree. The title above it and the button below it stand at its edge. */
+.dynmod-visual-editor .editable-table-rows {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: 100%;
+    border: 1px solid var(--lumo-contrast-20pct);
+    padding-block-end: var(--lumo-space-xs);
+}
+
+/* The handle and the button of a row stay beside its first line of fields, and the header leaves the same room. */
+.dynmod-visual-editor .editable-table-row {
+    display: grid;
+    grid-template-columns: 1.5em minmax(0, 1fr) 2.5em;
+    align-items: start;
+    column-gap: var(--lumo-space-xs);
+    padding: 0 var(--lumo-space-xs);
+}
+
+.dynmod-visual-editor .editable-table-cells {
+    display: flex;
+    grid-column: 2;
+    gap: var(--lumo-space-s);
+}
+
+/* A table of a list whose order has no effect. */
+.dynmod-visual-editor .editable-table-rows.without-handles .editable-table-row {
+    grid-template-columns: minmax(0, 1fr) 2.5em;
+    padding-inline-start: var(--lumo-space-s);
+}
+
+.dynmod-visual-editor .editable-table-rows.without-handles .editable-table-cells {
+    grid-column: 1;
+}
+
+/* A row has a button that does something with it, besides the one that removes it. */
+.dynmod-visual-editor .editable-table-rows.without-handles.with-row-action .editable-table-row {
+    grid-template-columns: minmax(0, 1fr) 2.5em 2.5em;
+}
+
+.dynmod-visual-editor .editable-table-cells > * {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.dynmod-visual-editor .editable-table-cells > * > * {
+    width: 100%;
+}
+
+.dynmod-visual-editor .editable-table-header {
+    color: var(--lumo-secondary-text-color);
+    font-size: var(--lumo-font-size-s);
+    margin-block-end: var(--lumo-space-xs);
+    border-block-end: 1px solid var(--lumo-contrast-20pct);
+    padding-block: var(--lumo-space-s);
+}
+
+/* In a narrow table the first two fields share a line, and the other ones go below them. */
+@container dynmod-editable-table (max-width: 28em) {
+    .dynmod-visual-editor .editable-table-cells {
+        flex-wrap: wrap;
+    }
+
+    .dynmod-visual-editor .editable-table-cells > * {
+        flex: 1 1 40%;
+    }
+
+    /* The two buttons of a row leave less place, so each field has a line of its own. */
+    .dynmod-visual-editor .with-row-action .editable-table-cells > * {
+        flex-basis: 100%;
+    }
+
+    .dynmod-visual-editor .editable-table-row {
+        padding-block: var(--lumo-space-s);
+    }
+
+    .dynmod-visual-editor .editable-table-row:not(:last-child) {
+        border-block-end: 1px solid var(--lumo-contrast-20pct);
+    }
+
+    .dynmod-visual-editor .editable-table-header {
+        margin-block-end: 0;
+    }
+}
+
+/* A narrow button as high as a field, so that the icon is in the middle of it. */
+.dynmod-visual-editor .editable-table-handle {
+    width: 100%;
+    min-width: 0;
+    height: calc(var(--lumo-size-m) + 2 * var(--lumo-space-xs));
+    margin: 0;
+    padding: 0;
+}
+
+.dynmod-visual-editor .editable-table-handle:not([disabled]) {
+    color: var(--lumo-secondary-text-color);
+    cursor: grab;
+}
+
+/* A line shows where the dragged row goes: above the row under the pointer, or below it when the row comes from above. */
+.dynmod-visual-editor .editable-table-row:has(.v-dragged) {
+    opacity: .5;
+}
+
+.dynmod-visual-editor .editable-table-rows:has(.v-dragged) .editable-table-row.v-drag-over-target {
+    box-shadow: 0 -3px 0 -1px var(--lumo-primary-color);
+}
+
+.dynmod-visual-editor .editable-table-row:has(.v-dragged) ~ .editable-table-row.v-drag-over-target {
+    box-shadow: 0 3px 0 -1px var(--lumo-primary-color);
+}
+
+.dynmod-visual-editor .editable-table-rows .editable-table-row.v-drag-over-target:has(.v-dragged) {
+    box-shadow: none;
+}
+
+.dynmod-visual-editor .editable-table-error {
+    color: var(--lumo-error-text-color);
+    font-size: var(--lumo-font-size-xs);
+    line-height: var(--lumo-line-height-xs);
+}
+
+/* The list of a type is wider than its cell, so that the category stands beside the name. */
+.dynmod-visual-editor .parameter-type-field {
+    --vaadin-combo-box-overlay-width: min(28em, 90vw);
+}
+
+/* An item of the list: the name of a type and its category at the end of the line. A long name of a class takes several
+   lines, so that its last part can be read too. */
+.dynmod-visual-editor .type-item {
+    display: flex;
+    width: 100%;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--lumo-space-s);
+}
+
+.dynmod-visual-editor .type-item > :first-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.dynmod-visual-editor .type-item-category {
+    flex: none;
+    color: var(--lumo-secondary-text-color);
+    font-size: var(--lumo-font-size-s);
+}
+
+/* A disabled item of a menu ignores the pointer, so its tooltip with the reason would never open. The menus are not inside
+   the editor. Lumo highlights the item under the pointer, which a disabled one should not be. */
+.dynmod-forbidden-menu-item[disabled] {
+    pointer-events: auto;
+    background-color: transparent;
+}
+
+/* What a group shows instead of a form: a text and the button that adds an element. */
+.dynmod-visual-editor .group-content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--lumo-space-m);
+}
+
+/* A click on the content of a hierarchy column expands the row instead of selecting it. So a layer of the cell covers
+   the content, and only the arrow stands above it. */
+.dynmod-visual-editor .model-tree vaadin-grid-cell-content {
+    position: relative;
+}
+
+.dynmod-visual-editor .model-tree vaadin-grid-cell-content::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+/* Lumo shifts the toggle with a transform, which would keep the arrow below the layer. The margin shifts it as much. */
+.dynmod-visual-editor .model-tree vaadin-grid-tree-toggle {
+    transform: none;
+    margin-inline-start: calc(-1 * var(--lumo-space-s));
+}
+
+.dynmod-visual-editor .model-tree vaadin-grid-tree-toggle::part(toggle) {
+    position: relative;
+    z-index: 1;
+}
+
+/* Only a group of conditions can be dropped on. On top of another row means below it, so it has the same line. */
+.dynmod-visual-editor .model-tree::part(dragover-on-top-row-cell)::after {
+    inset-block: 100% auto;
+    height: 3px;
+    margin-block-start: -1px;
+    opacity: 1;
+}
+
+/* The line where a dragged row goes is drawn over the whole row. But the end of a group of conditions and the place after
+   the group are at the same height, so where a condition goes, the line starts under the icon of a row of the same level.
+   The top condition of a rule is on the level 4 of the tree, and the deepest level here is the one of
+   ModelRowCellSupport. */
+.dynmod-visual-editor .model-tree::part(condition dragover-above-row-cell)::after,
+.dynmod-visual-editor .model-tree::part(condition dragover-below-row-cell)::after,
+.dynmod-visual-editor .model-tree::part(condition dragover-on-top-row-cell)::after {
+    inset-inline-start: calc(var(--dynmod-drop-line-level) * 2em + 2.5em);
+}
+
+/* Below an expanded group is the first place inside it. */
+.dynmod-visual-editor .model-tree::part(condition-group expanded-row-cell dragover-below-row-cell)::after {
+    inset-inline-start: calc((var(--dynmod-drop-line-level) + 1) * 2em + 2.5em);
+}
+
+.dynmod-visual-editor .model-tree::part(condition-group dragover-on-top-row-cell)::after {
+    inset: 0;
+    height: 100%;
+    margin: 0;
+    opacity: .5;
+}
+
+/* Most places in a list of handlers mean nothing for the dragged one, and have no line. The rows beside the other places
+   have part names. */
+.dynmod-visual-editor .marked-drop-places::part(dragover-above-row-cell)::after,
+.dynmod-visual-editor .marked-drop-places::part(dragover-below-row-cell)::after {
+    content: none;
+}
+
+.dynmod-visual-editor .marked-drop-places::part(drop-place-above dragover-above-row-cell)::after,
+.dynmod-visual-editor .marked-drop-places::part(drop-place-below dragover-below-row-cell)::after {
+    content: "";
+}
+
+.dynmod-visual-editor .model-tree::part(condition-level-0) {
+    --dynmod-drop-line-level: 4;
+}
+
+.dynmod-visual-editor .model-tree::part(condition-level-1) {
+    --dynmod-drop-line-level: 5;
+}
+
+.dynmod-visual-editor .model-tree::part(condition-level-2) {
+    --dynmod-drop-line-level: 6;
+}
+
+.dynmod-visual-editor .model-tree::part(condition-level-3) {
+    --dynmod-drop-line-level: 7;
+}
+
+.dynmod-visual-editor .model-tree::part(condition-level-4) {
+    --dynmod-drop-line-level: 8;
+}
+
+.dynmod-visual-editor .model-tree::part(condition-level-5) {
+    --dynmod-drop-line-level: 9;
+}
+
+.dynmod-visual-editor .model-tree::part(condition-level-6) {
+    --dynmod-drop-line-level: 10;
+}
+
+.dynmod-visual-editor .model-tree::part(condition-level-7) {
+    --dynmod-drop-line-level: 11;
+}
+
+/* While the list of a field is open, the whole page ignores the pointer, and a click only closes the list. The tree toggle
+   does not follow the page, so a row would be selected before the field has written what is typed there. A layer over the
+   tree takes such a click instead. */
+.dynmod-visual-editor .model-tree-box {
+    position: relative;
+}
+
+body[style*="pointer-events: none"] .dynmod-visual-editor .model-tree-box::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: auto;
+}
+
+/* A row of the model tree: the icon, the name and the secondary text on one line. When they do not fit, the secondary
+   text is cut first, and the name only after it. In Lumo the toggle gives the row only the width that it asks for, so it
+   asks for more than there is. */
+.dynmod-visual-editor .model-row {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--lumo-space-s);
+    box-sizing: border-box;
+    min-width: 0;
+    width: 100vw;
+    max-width: 100%;
+    vertical-align: middle;
+}
+
+/* The box of the icon is larger than its glyph: what goes beyond the box is cut by the tree. */
+.dynmod-visual-editor .model-row-icon {
+    flex: none;
+    --vaadin-icon-size: var(--lumo-icon-size-s);
+    color: var(--lumo-secondary-text-color);
+}
+
+/* A long text loses its end and not its beginning, also a name in Latin letters on a page that goes from right to left. */
+.dynmod-visual-editor .model-row-name,
+.dynmod-visual-editor .model-row-details {
+    overflow: hidden;
+    min-width: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    unicode-bidi: plaintext;
+}
+
+/* Even a name that gives up a part of a pixel gets an ellipsis, so the factor is large enough to round it to zero. */
+.dynmod-visual-editor .model-row-details {
+    flex-shrink: 1000000;
+}
+
+.dynmod-visual-editor .model-row-name.placeholder,
+.dynmod-visual-editor .model-row-details {
+    color: var(--lumo-secondary-text-color);
+}
+
+/* The asterisk belongs to the name, so it stands closer to it than the texts stand to each other. */
+.dynmod-visual-editor .model-row-required {
+    flex: none;
+    margin-inline-start: calc(-1 * var(--lumo-space-xs));
+    color: var(--lumo-error-text-color);
+}
+
+/* The attribute that gives the records their names. The icon is a mark of the name, so it is smaller than the main one. */
+.dynmod-visual-editor .model-row-instance-name {
+    flex: none;
+    --vaadin-icon-size: 1em;
+    color: var(--lumo-primary-text-color);
+}
+
+/* The marks are at the end of the row, so that they stand one under another in all the rows. They are never cut. */
+.dynmod-visual-editor .model-tree vaadin-grid-tree-toggle {
+    width: 100%;
+}
+
+.dynmod-visual-editor .model-row-marks {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--lumo-space-xs);
+    margin-inline-start: auto;
+}
+
+/* The icon of a problem, a little larger than the dot of a change that stands beside it. */
+.dynmod-visual-editor .model-row-problem {
+    flex: none;
+    --vaadin-icon-size: 1em;
+    color: var(--lumo-error-text-color);
+}
+
+/* Without a dot the icon leaves its place empty, so that the icons stand one under another too. */
+.dynmod-visual-editor .model-row-problem:only-child {
+    margin-inline-end: calc(.5em + var(--lumo-space-xs));
+}
+
+/* The dot of a change. It is drawn with the border, which is also visible with forced colors. A ring says that the
+   change is somewhere inside. */
+.dynmod-visual-editor .model-row-change {
+    box-sizing: border-box;
+    width: .5em;
+    height: .5em;
+    border: .25em solid var(--lumo-primary-text-color);
+    border-radius: 50%;
+}
+
+.dynmod-visual-editor .model-row-change.inside {
+    border-width: .1em;
+}

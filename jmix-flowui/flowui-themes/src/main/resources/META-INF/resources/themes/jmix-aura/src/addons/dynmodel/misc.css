@@ -30,3 +30,8 @@ vaadin-button.picker-button {
 .dynmod-icon-renderer-icon {
     margin-inline-end: var(--vaadin-padding-xs);
 }
+
+/* The texts in all languages. In Aura a field has no space of its own above the label. */
+.localized-string-editor-content {
+    gap: var(--vaadin-gap-m);
+}

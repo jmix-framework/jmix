@@ -25,6 +25,8 @@ import io.jmix.core.entity.EntitySystemAccess;
 import io.jmix.core.entity.EntityValues;
 import io.jmix.core.entity.SecurityState;
 import io.jmix.core.impl.serialization.EntityTokenException;
+import io.jmix.core.impl.validation.RequiredLoadedProperties;
+import io.jmix.core.impl.validation.RequiredLoadedPropertiesSupport;
 import io.jmix.core.metamodel.model.MetaClass;
 import io.jmix.core.metamodel.model.MetaProperty;
 import io.jmix.core.metamodel.model.Range;
@@ -107,6 +109,9 @@ public class EntityImportExportImpl implements EntityImportExport {
 
     @Autowired
     protected EntityAttributeImportExtensionResolver extensionResolver;
+
+    @Autowired
+    protected RequiredLoadedPropertiesSupport requiredLoadedPropertiesSupport;
 
     @Override
     public byte[] exportEntitiesToZIP(Collection<?> entities, FetchPlan fetchPlan) {
@@ -235,6 +240,10 @@ public class EntityImportExportImpl implements EntityImportExport {
         SaveContext saveContext = new SaveContext();
         saveContext.setHint("jmix.softDeletion", false);
 
+        RequiredLoadedProperties requiredProperties = validate ?
+                requiredLoadedPropertiesSupport.getRequiredProperties(importPlan) :
+                RequiredLoadedProperties.EMPTY;
+
         //import is performed in two steps. We have to do so, because imported entity may have a reference to
         //the reference that is imported in the same batch.
         //
@@ -249,7 +258,7 @@ public class EntityImportExportImpl implements EntityImportExport {
             Object entityId = EntityValues.getId(srcEntity);
             if (entityId != null) {
                 LoadContext<?> ctx = new LoadContext<>(metadata.getClass(srcEntity))
-                        .setFetchPlan(fetchPlan)
+                        .setFetchPlan(addRequiredProperties(fetchPlan, importPlan, requiredProperties))
                         .setHint("jmix.dynattr", true)
                         .setHint("jmix.softDeletion", false)
                         .setId(entityId)
@@ -263,9 +272,9 @@ public class EntityImportExportImpl implements EntityImportExport {
 
         //store a list of loaded entities in the collection to prevent unnecessary database requests for searching the
         //same instance
-        Set<Object> loadedEntities = new HashSet<>();
+        List<Object> loadedEntities = new ArrayList<>();
         for (ReferenceInfo referenceInfo : referenceInfoList) {
-            processReferenceInfo(referenceInfo, saveContext, loadedEntities);
+            processReferenceInfo(referenceInfo, saveContext, loadedEntities, requiredProperties);
         }
 
         for (Object instance : saveContext.getEntitiesToSave()) {
@@ -311,8 +320,12 @@ public class EntityImportExportImpl implements EntityImportExport {
 
         FetchPlan fetchPlan = constructFetchPlanFromImportPlan(importPlan).build();
 
+        //load attributes required by validators regardless of the 'validate' parameter, because the caller can validate
+        //the entities of the save context later
+        RequiredLoadedProperties requiredProperties = requiredLoadedPropertiesSupport.getRequiredProperties(importPlan);
+
         LoadContext<?> ctx = new LoadContext<>(metadata.getClass(srcEntity))
-                .setFetchPlan(fetchPlan)
+                .setFetchPlan(addRequiredProperties(fetchPlan, importPlan, requiredProperties))
                 .setHint("jmix.dynattr", true)
                 .setHint("jmix.softDeletion", false)
                 .setId(id)
@@ -321,9 +334,9 @@ public class EntityImportExportImpl implements EntityImportExport {
 
         importEntity(srcEntity, dstEntity, importPlan, fetchPlan, saveContext, referenceInfoList, optimisticLocking, additionComposition);
 
-        Set<Object> loadedEntities = new HashSet<>();
+        List<Object> loadedEntities = new ArrayList<>();
         for (ReferenceInfo referenceInfo : referenceInfoList) {
-            processReferenceInfo(referenceInfo, saveContext, loadedEntities);
+            processReferenceInfo(referenceInfo, saveContext, loadedEntities, requiredProperties);
         }
 
         for (Object instance : saveContext.getEntitiesToSave()) {
@@ -643,9 +656,11 @@ public class EntityImportExportImpl implements EntityImportExport {
      * Method finds and set a reference value to the entity or throws EntityImportException if ERROR_ON_MISSING policy
      * is violated
      */
-    protected void processReferenceInfo(ReferenceInfo referenceInfo, SaveContext saveContext, Set<Object> loadedEntities) {
+    protected void processReferenceInfo(ReferenceInfo referenceInfo, SaveContext saveContext,
+                                        List<Object> loadedEntities, RequiredLoadedProperties requiredProperties) {
         Object entity = referenceInfo.getEntity();
         EntityImportPlanProperty importPlanProperty = referenceInfo.getPlanProperty();
+        Set<String> requiredPaths = requiredProperties.getReferencePaths(importPlanProperty);
         MetaProperty metaProperty = metadata.getClass(entity).getProperty(importPlanProperty.getName());
 
         Collection<Object> dstFilteredIds = getFilteredIds(getSecurityState(entity), metaProperty.getName());
@@ -664,7 +679,7 @@ public class EntityImportExportImpl implements EntityImportExport {
             CollectionCompare.with()
                     .onCreate(e -> {
                         if (!dstFilteredIds.contains(referenceToEntitySupport.getReferenceId(e))) {
-                            Object result = findReferenceEntity(e, importPlanProperty, saveContext, loadedEntities);
+                            Object result = findReferenceEntity(e, importPlanProperty, saveContext, loadedEntities, requiredPaths);
                             if (result != null) {
                                 newCollectionValue.add(result);
                             }
@@ -672,7 +687,7 @@ public class EntityImportExportImpl implements EntityImportExport {
                     })
                     .onUpdate((src, dst) -> {
                         if (!dstFilteredIds.contains(referenceToEntitySupport.getReferenceId(dst))) {
-                            Object result = findReferenceEntity(src, importPlanProperty, saveContext, loadedEntities);
+                            Object result = findReferenceEntity(src, importPlanProperty, saveContext, loadedEntities, requiredPaths);
                             if (result != null) {
                                 newCollectionValue.add(result);
                             }
@@ -707,7 +722,7 @@ public class EntityImportExportImpl implements EntityImportExport {
                 }
             } else {
                 if (dstFilteredIds.isEmpty()) {
-                    Object result = findReferenceEntity(entityValue, importPlanProperty, saveContext, loadedEntities);
+                    Object result = findReferenceEntity(entityValue, importPlanProperty, saveContext, loadedEntities, requiredPaths);
                     if (result != null) {
                         EntityValues.setValue(entity, metaProperty.getName(), result);
                     }
@@ -739,6 +754,21 @@ public class EntityImportExportImpl implements EntityImportExport {
         return fetchPlanBuilder;
     }
 
+    /**
+     * Returns a fetch plan for loading an existing entity: the given fetch plan of the import plan plus the attributes
+     * required by validators.
+     */
+    protected FetchPlan addRequiredProperties(FetchPlan fetchPlan, EntityImportPlan importPlan,
+                                              RequiredLoadedProperties requiredProperties) {
+        if (requiredProperties.getPaths().isEmpty()) {
+            return fetchPlan;
+        }
+        FetchPlanBuilder fetchPlanBuilder = constructFetchPlanFromImportPlan(importPlan);
+        requiredLoadedPropertiesSupport.addToFetchPlan(fetchPlanBuilder,
+                metadata.getClass(importPlan.getEntityClass()), requiredProperties.getPaths());
+        return fetchPlanBuilder.build();
+    }
+
     protected Collection<Object> getFilteredIds(@Nullable SecurityState securityState, String propertyName) {
         if (securityState != null) {
             return Optional.ofNullable(securityState.getErasedData())
@@ -763,19 +793,26 @@ public class EntityImportExportImpl implements EntityImportExport {
 
     @Nullable
     protected Object findReferenceEntity(Object entity, EntityImportPlanProperty importPlanProperty, SaveContext saveContext,
-                                         Set<Object> loadedEntities) {
+                                         List<Object> loadedEntities, Set<String> requiredPaths) {
         if (!isStored(entity)) {
             return entity;
         }
-        Object result = Stream.concat(loadedEntities.stream(), saveContext.getEntitiesToSave().stream())
-                .filter(item -> item.equals(entity))
+        MetaClass metaClass = metadata.getClass(entity);
+        FetchPlan requiredFetchPlan = createRequiredFetchPlan(metaClass, requiredPaths);
+        //the same entity can be loaded several times with attributes required by different references
+        Object result = Stream.concat(
+                        loadedEntities.stream()
+                                .filter(item -> item.equals(entity))
+                                .filter(item -> requiredFetchPlan == null || isLoadedWithRequired(item, requiredFetchPlan)),
+                        saveContext.getEntitiesToSave().stream()
+                                .filter(item -> item.equals(entity)))
                 .findFirst().orElse(null);
         if (result == null) {
             Object id = EntityValues.getId(entity);
             Preconditions.checkNotNullArgument(id, "entity id is null");
-            LoadContext<?> ctx = new LoadContext<>(metadata.getClass(entity))
+            LoadContext<?> ctx = new LoadContext<>(metaClass)
                     .setHint("jmix.softDeletion", false)
-                    .setFetchPlan(fetchPlanRepository.getFetchPlan(metadata.getClass(entity).getJavaClass(), FetchPlan.INSTANCE_NAME))
+                    .setFetchPlan(createReferenceFetchPlan(metaClass, requiredFetchPlan))
                     .setId(id);
             result = dataManager.load(ctx);
             if (result == null) {
@@ -788,6 +825,48 @@ public class EntityImportExportImpl implements EntityImportExport {
             }
         }
         return result;
+    }
+
+    protected boolean isLoadedWithRequired(Object entity, FetchPlan requiredFetchPlan) {
+        //EntityStates does not check nested fetch plans of non-JPA references
+        boolean checkable = metadataTools.isJpaEntity(metadata.getClass(entity))
+                || requiredFetchPlan.getProperties().stream().allMatch(property -> property.getFetchPlan() == null);
+        return checkable && entityStates.isLoadedWithFetchPlan(entity, requiredFetchPlan);
+    }
+
+    /**
+     * Uses a named fetch plan if possible, because the REST data store sends its name to the remote application, which
+     * can prohibit unnamed fetch plans.
+     */
+    protected FetchPlan createReferenceFetchPlan(MetaClass metaClass, @Nullable FetchPlan requiredFetchPlan) {
+        FetchPlan instanceNameFetchPlan = fetchPlanRepository.getFetchPlan(metaClass, FetchPlan.INSTANCE_NAME);
+        if (requiredFetchPlan == null) {
+            return instanceNameFetchPlan;
+        }
+        if (!metadataTools.isJpaEntity(metaClass)) {
+            FetchPlan baseFetchPlan = fetchPlanRepository.getFetchPlan(metaClass, FetchPlan.BASE);
+            if (mergeFetchPlans(metaClass, baseFetchPlan, requiredFetchPlan).contentEquals(baseFetchPlan)) {
+                return baseFetchPlan;
+            }
+        }
+        return mergeFetchPlans(metaClass, instanceNameFetchPlan, requiredFetchPlan);
+    }
+
+    protected FetchPlan mergeFetchPlans(MetaClass metaClass, FetchPlan fetchPlan1, FetchPlan fetchPlan2) {
+        return fetchPlans.builder(metaClass.getJavaClass())
+                .addFetchPlan(fetchPlan1)
+                .merge(fetchPlan2)
+                .build();
+    }
+
+    @Nullable
+    protected FetchPlan createRequiredFetchPlan(MetaClass metaClass, Set<String> requiredPaths) {
+        if (requiredPaths.isEmpty()) {
+            return null;
+        }
+        FetchPlanBuilder fetchPlanBuilder = fetchPlans.builder(metaClass.getJavaClass());
+        requiredLoadedPropertiesSupport.addToFetchPlan(fetchPlanBuilder, metaClass, requiredPaths);
+        return fetchPlanBuilder.build();
     }
 
     private boolean isStored(Object entity) {

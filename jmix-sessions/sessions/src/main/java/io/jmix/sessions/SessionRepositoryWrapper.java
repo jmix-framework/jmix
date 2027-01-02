@@ -20,7 +20,6 @@ import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
 import com.google.common.cache.LoadingCache;
 import io.jmix.core.annotation.Internal;
-import io.jmix.core.security.SecurityContextHelper;
 import io.jmix.sessions.events.JmixSessionCreatedEvent;
 import io.jmix.sessions.events.JmixSessionDestroyedEvent;
 import io.jmix.sessions.events.JmixSessionRestoredEvent;
@@ -28,12 +27,13 @@ import io.jmix.sessions.validators.SessionAttributePersistenceValidator;
 import io.jmix.sessions.validators.VaadinSessionAttributesValidator;
 import jakarta.servlet.http.HttpSessionBindingEvent;
 import jakarta.servlet.http.HttpSessionBindingListener;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.ApplicationListener;
 import org.springframework.core.Ordered;
+import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.session.SessionRegistry;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.session.FindByIndexNameSessionRepository;
 import org.springframework.session.Session;
 import org.springframework.session.SessionRepository;
@@ -52,7 +52,6 @@ public class SessionRepositoryWrapper<S extends Session>
         implements FindByIndexNameSessionRepository<SessionRepositoryWrapper<S>.SessionWrapper>,
         ApplicationListener<SessionDestroyedEvent>, Ordered {
 
-    private static final Logger log = LoggerFactory.getLogger(SessionRepositoryWrapper.class);
     private List<SessionAttributePersistenceValidator> attributePersistenceValidators = new ArrayList<>();
 
     protected Map<String, Map<String, Object>> nonPersistentSessionAttributesMap = new ConcurrentHashMap<>();
@@ -70,8 +69,6 @@ public class SessionRepositoryWrapper<S extends Session>
 
     protected ApplicationEventPublisher applicationEventPublisher;
 
-    protected ThreadLocal<Boolean> findByIdInProgress = new ThreadLocal<>();
-
     public List<SessionAttributePersistenceValidator> getAttributePersistenceValidators() {
         return attributePersistenceValidators;
     }
@@ -88,7 +85,6 @@ public class SessionRepositoryWrapper<S extends Session>
         this.delegate = delegate;
         this.sessionRegistry = sessionRegistry;
         this.applicationEventPublisher = applicationEventPublisher;
-        findByIdInProgress.set(false);
     }
 
     @Override
@@ -120,6 +116,10 @@ public class SessionRepositoryWrapper<S extends Session>
             // then.
             saveNonPersistenceAttributes(session);
             delegate.save(session.getSession());
+            if (!session.originalId.equals(id)) {
+                // The default store does not report the removal of the original id
+                sessionRegistry.removeSessionInformation(session.originalId);
+            }
         } finally {
             deleted.lock.unlock();
         }
@@ -162,35 +162,76 @@ public class SessionRepositoryWrapper<S extends Session>
 
     @Override
     public SessionWrapper findById(String id) {
+        SessionWrapper session = loadSession(id);
+        if (session != null) {
+            registerRestoredSession(session);
+        }
+        return session;
+    }
+
+    @Nullable
+    private SessionWrapper loadSession(String id) {
         // Taken before the session is loaded: a copy that is loaded while the session is being deleted gets the flag
         // that the deletion sets
         DeletedFlag deleted = deletedFlags.getUnchecked(id);
         S session = delegate.findById(id);
-        if (session != null) {
-            SessionWrapper sessionWrapper = new SessionWrapper(session, deleted);
-            restoreNonPersistentAttributes(sessionWrapper);
+        if (session == null) {
+            return null;
+        }
+        SessionWrapper sessionWrapper = new SessionWrapper(session, deleted);
+        restoreNonPersistentAttributes(sessionWrapper);
+        return sessionWrapper;
+    }
 
-            if (Boolean.FALSE.equals(findByIdInProgress.get())) {
-                try {
-                    findByIdInProgress.set(true);
-                    if (SecurityContextHelper.getAuthentication() != null) {
-                        Object principal = SecurityContextHelper.getAuthentication().getPrincipal();
-                        if (principal != null && sessionRegistry.getSessionInformation(id) == null) {
-                            sessionRegistry.registerNewSession(id, principal);
-                            applicationEventPublisher.publishEvent(new JmixSessionRestoredEvent<>(sessionWrapper));
-                        }
-                    }
-                } catch (IllegalStateException e) {
-                    if (e.getMessage().contains("invalidated")) {
-                        log.debug("This IllegalStateException should occur once. In case of frequent exceptions - investigate.");
-                    } else {
-                        throw e;
-                    }
-                } finally {
-                    findByIdInProgress.remove();
+    /**
+     * Registers a session of a logged-in user that the session registry of this JVM does not know: the user logged in
+     * on another cluster member, or the store kept the session over a restart.
+     * <p>
+     * The user is taken from the session itself. The current authentication may belong to somebody else, e.g. to
+     * an OAuth2 client that refreshes a token, or may be not loaded yet, because it is loaded from this session.
+     */
+    private void registerRestoredSession(SessionWrapper session) {
+        String id = session.getId();
+        if (sessionRegistry.getSessionInformation(id) != null) {
+            return;
+        }
+        Object principal = getPrincipal(session);
+        if (principal == null) {
+            return;
+        }
+
+        // Only one of the concurrent requests registers the session, and none does while deleteById() is ending it
+        DeletedFlag deleted = session.deleted;
+        deleted.lock.lock();
+        try {
+            if (deleted.runningDeletions > 0 || sessionRegistry.getSessionInformation(id) != null) {
+                return;
+            }
+            sessionRegistry.registerNewSession(id, principal);
+            boolean alive = false;
+            try {
+                alive = delegate.findById(id) != null;
+            } finally {
+                if (!alive) {
+                    // The session ended after it had been loaded. The registry was told about that before
+                    // the registration and will not be told again.
+                    sessionRegistry.removeSessionInformation(id);
                 }
             }
-            return sessionWrapper;
+            if (!alive) {
+                return;
+            }
+        } finally {
+            deleted.lock.unlock();
+        }
+        applicationEventPublisher.publishEvent(new JmixSessionRestoredEvent<>(session));
+    }
+
+    @Nullable
+    private Object getPrincipal(SessionWrapper session) {
+        Object securityContext = session.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
+        if (securityContext instanceof SecurityContext context && context.getAuthentication() != null) {
+            return context.getAuthentication().getPrincipal();
         }
         return null;
     }
@@ -199,7 +240,11 @@ public class SessionRepositoryWrapper<S extends Session>
     public void deleteById(String id) {
         DeletedFlag deleted = deletedFlags.getUnchecked(id);
         try {
-            SessionWrapper session = findById(id);
+            // Must go before the event, on which the registry forgets the session: a request that loads the session
+            // until the store deletes it must not register it again
+            deleted.deletionStarted();
+
+            SessionWrapper session = loadSession(id);
             if (session != null) {
                 applicationEventPublisher.publishEvent(new JmixSessionDestroyedEvent<>(session));
             }
@@ -225,6 +270,9 @@ public class SessionRepositoryWrapper<S extends Session>
                 }
             }
         } finally {
+            // The session is either gone from the store or, if a listener has failed, still alive
+            deleted.deletionFinished();
+
             // deletedFlags holds the flags weakly. Without this fence the flag could be garbage collected before
             // delegate.deleteById() returns, while the store still has the session: a request that loaded the
             // session then would get a new, unset flag and could save the session back.
@@ -290,7 +338,8 @@ public class SessionRepositoryWrapper<S extends Session>
     /**
      * Whether the session with a given id has been deleted, shared by all the copies of the session that are in use.
      * Its lock makes the check of the flag and the write of the session in {@code save()} one step for
-     * {@code deleteById()}, which sets the flag under the same lock.
+     * {@code deleteById()}, which sets the flag under the same lock. The registration of a restored session goes under
+     * this lock too.
      */
     protected static final class DeletedFlag {
 
@@ -298,6 +347,27 @@ public class SessionRepositoryWrapper<S extends Session>
 
         // Guarded by the lock
         private boolean deleted;
+
+        // The number of deleteById() calls that are running for the session. Guarded by the lock.
+        private int runningDeletions;
+
+        private void deletionStarted() {
+            lock.lock();
+            try {
+                runningDeletions++;
+            } finally {
+                lock.unlock();
+            }
+        }
+
+        private void deletionFinished() {
+            lock.lock();
+            try {
+                runningDeletions--;
+            } finally {
+                lock.unlock();
+            }
+        }
     }
 
     public final class SessionWrapper implements Session {

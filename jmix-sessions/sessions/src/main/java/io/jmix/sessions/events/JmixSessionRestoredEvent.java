@@ -22,9 +22,12 @@ import org.springframework.security.core.session.SessionCreationEvent;
 import org.springframework.session.Session;
 
 /**
- * Published by the {@link SessionRepositoryWrapper} when an {@code Session} is
- * restored from the Spring session repository
- *
+ * Published by the {@link SessionRepositoryWrapper} when a {@code Session} of a logged-in user is
+ * restored from the Spring session repository: the session registry of this JVM did not know it, for example because
+ * the user logged in on another cluster member.
+ * <p>
+ * The request is still loading the session at this moment. A listener that changes the session must do it through
+ * {@link #getSession()}: changes made through the {@code HttpSession} of the current request are lost.
  */
 public class JmixSessionRestoredEvent<S extends Session> extends ApplicationEvent {
 
